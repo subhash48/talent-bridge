@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     # uses the browser's own speech recognition where there is one.
     groq_transcription_model: str = "whisper-large-v3-turbo"
     ai_timeout_seconds: float = 30.0
+    # The audit trail (services/audit.py) keeps screening decisions this long, then the retention purge removes them.
+    audit_retention_days: int = 730
 
     # Email to candidates (Resend). Recruiter-approved messages always reach the candidate portal; with
     # both of these set they're also emailed. EMAIL_FROM is a sender on a domain verified in Resend,

@@ -4,6 +4,7 @@ from app.models.activity import CandidateActivity
 from app.models.ai_analysis import AIAnalysis
 from app.models.application import Application, CandidateStageHistory
 from app.models.assistant import AssistantAction
+from app.models.audit import AIGeneration, AuditEvent
 from app.models.base import Base
 from app.models.candidate import Candidate
 from app.models.communication import CommunicationDraft, CommunicationRule, MessageDelivery
@@ -21,10 +22,12 @@ from app.models.user import User
 
 __all__ = [
     "AIAnalysis",
+    "AIGeneration",
     "Application",
     "AshbySyncState",
     "AshbyWebhookEvent",
     "AssistantAction",
+    "AuditEvent",
     "Base",
     "Candidate",
     "CandidateActivity",

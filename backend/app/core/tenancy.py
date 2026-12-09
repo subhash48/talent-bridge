@@ -38,6 +38,7 @@ from app.models import (
     AIAnalysis,
     Application,
     AssistantAction,
+    AuditEvent,
     Candidate,
     CandidateActivity,
     CandidateDemographics,
@@ -128,6 +129,8 @@ def criteria(company_id: uuid.UUID) -> list[ExecutableOption]:
         with_loader_criteria(CandidateDemographics, CandidateDemographics.candidate_id.in_(candidate_ids)),
         with_loader_criteria(CommunicationRule, CommunicationRule.company_id == company_id),
         with_loader_criteria(AssistantAction, AssistantAction.recruiter_id.in_(staff_ids)),
+        # The audit trail: this workspace's own events only, never a candidate's private ones (company_id null).
+        with_loader_criteria(AuditEvent, AuditEvent.company_id == company_id),
         with_loader_criteria(DemoJobPosting, DemoJobPosting.job_id.in_(job_ids)),
         with_loader_criteria(DemoApplication, DemoApplication.job_id.in_(job_ids)),
         with_loader_criteria(DemoResume, DemoResume.demo_application_id.in_(demo_application_ids)),

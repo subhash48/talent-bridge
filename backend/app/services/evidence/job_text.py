@@ -61,10 +61,16 @@ def _heading(line: str) -> str | None:
 def sections(description: str | None) -> JobSections:
     result = JobSections()
     current = "about"
+    bulleted = after_blank = False  # whether the section's items were bullets; whether a blank line came just before
     for raw in (description or "").splitlines():
         line = raw.strip()
         if not line:
+            after_blank = True
             continue
+        # A plain paragraph after a blank line ends a bulleted list: it's the text after the list, not an item.
+        if bulleted and after_blank and not _BULLET.match(line) and current != "about":
+            current, bulleted = "about", False
+        after_blank = False
         inline = _INLINE.match(line)
         if inline and not _BULLET.match(line):
             target = "preferred" if inline.group(1).lower().startswith(("preferred", "nice")) else "requirements"
@@ -73,8 +79,9 @@ def sections(description: str | None) -> JobSections:
             continue
         heading = _heading(line)
         if heading is not None:
-            current = heading
+            current, bulleted = heading, False
             continue
+        bulleted = bulleted or bool(_BULLET.match(line))
         item = _BULLET.sub("", line)[:MAX_ITEM]
         if current == "other" or not item:
             continue

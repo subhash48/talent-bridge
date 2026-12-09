@@ -63,3 +63,9 @@ Benefits
 def test_an_inline_requirements_line_is_split_on_commas() -> None:
     parts = job_text.sections("Join us.\n\nRequirements: Figma, design systems; user research.")
     assert parts.requirements == ["Figma", "design systems", "user research"]
+
+
+def test_a_paragraph_after_a_bulleted_list_is_not_one_of_its_items() -> None:
+    parts = job_text.sections("Requirements:\n- SQL\n- Python\n\nWe sponsor learning budgets.")
+    assert parts.requirements == ["SQL", "Python"]
+    assert parts.about == ["We sponsor learning budgets."]

@@ -397,6 +397,13 @@ async def test_the_careers_site_lists_published_roles_only(
         "shift": None,
         "work_days": [],
         "openings": None,
+        # Where a job comes from: a demo job is Hirvello's own, with none of a career-site job's provenance.
+        "origin": "hirvello",
+        "source_provider": None,
+        "posting_url": None,
+        "apply_url": None,
+        "first_seen_at": None,
+        "last_verified_at": None,
     }
     detail = (await anonymous.get(f"{API}/demo/careers/jobs/{older}")).json()
     assert detail["responsibilities"] == ["Train ranking models", "Run evaluation studies"]

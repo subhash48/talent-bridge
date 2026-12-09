@@ -13,6 +13,7 @@ from app.api import (
     assistant,
     auth,
     candidate,
+    candidate_screening,
     candidates,
     career,
     careers,
@@ -29,6 +30,7 @@ from app.api import (
     messages,
     portal_access,
     resumes,
+    screening,
     workspace,
 )
 from app.core.dependencies import require_candidate, require_demo_enabled, require_workspace
@@ -48,11 +50,12 @@ for module in (
     dashboard,
     assistant,
     resumes,
+    screening,
     workspace,
 ):
     api_router.include_router(module.router, dependencies=[Depends(require_workspace)])
 # The candidate portal: the signed-in candidate, scoped to their own record.
-for module in (candidate, career, copilot):
+for module in (candidate, candidate_screening, career, copilot):
     api_router.include_router(module.router, dependencies=[Depends(require_candidate)])
 # Guarded route by route: /me is for anyone signed in; the Ashby webhook checks Ashby's signature
 # and the other Ashby routes require staff of the company Ashby is connected for.

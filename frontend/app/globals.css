@@ -35,8 +35,8 @@
   --color-ink: #14233b;
   --color-ink-bright: #0b1730;
   --color-charcoal: #2a3a52;
-  --color-stone: #6b778c;
-  --color-faint: #8a94a6;
+  --color-stone: #5f6b80; /* 5.0:1 on the mist background */
+  --color-faint: #66728a; /* 4.5:1 on the mist background: still readable for small labels */
 
   --color-brand: #2d69fc;
   --color-brand-hover: #255ce6;

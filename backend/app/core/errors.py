@@ -40,6 +40,13 @@ class InvalidStageTransitionError(BadRequestError):
     code = "invalid_stage_transition"
 
 
+class UnprocessableError(AppError):
+    """Well-formed, but its content isn't allowed (a screening criterion about a person rather than the job)."""
+
+    status_code = 422
+    code = "unprocessable"
+
+
 class UnauthorizedError(AppError):
     status_code = 401
     code = "unauthorized"

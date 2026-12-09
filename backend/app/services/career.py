@@ -195,14 +195,14 @@ async def _board_jobs(session: AsyncSession, refs: list[JobRef]) -> dict[uuid.UU
     return found
 
 
-def _columns(ref: JobRef) -> dict[str, uuid.UUID | None]:
+def job_columns(ref: JobRef) -> dict[str, uuid.UUID | None]:
     return {
         "job_id": ref.job_id if ref.origin == "hirvello" else None,
         "external_job_id": ref.job_id if ref.origin == "career_site" else None,
     }
 
 
-def _ref_of(row: SavedJob | JobView | TrackedApplication | CopilotDocument | CareerProject) -> JobRef | None:
+def job_ref_of(row: SavedJob | JobView | TrackedApplication | CopilotDocument | CareerProject) -> JobRef | None:
     if row.job_id is not None:
         return JobRef(job_id=row.job_id, origin="hirvello")
     if row.external_job_id is not None:
@@ -225,7 +225,7 @@ async def save_job(session: AsyncSession, candidate: Candidate, ref: JobRef) -> 
         raise NotFoundError(NOT_ON_BOARD, code="job_not_found")
     row = await session.scalar(_matching(SavedJob, candidate, ref))
     if row is None:
-        row = SavedJob(id=uuid.uuid4(), candidate_id=candidate.id, created_at=utcnow(), **_columns(ref))
+        row = SavedJob(id=uuid.uuid4(), candidate_id=candidate.id, created_at=utcnow(), **job_columns(ref))
         session.add(row)
         await session.commit()
     return SavedJobItem(job_id=ref.job_id, origin=ref.origin, saved_at=row.created_at, job=job)
@@ -244,12 +244,12 @@ async def saved_jobs(session: AsyncSession, candidate: Candidate) -> list[SavedJ
             select(SavedJob).where(SavedJob.candidate_id == candidate.id).order_by(SavedJob.created_at.desc())
         )
     )
-    refs = [ref for row in rows if (ref := _ref_of(row)) is not None]
+    refs = [ref for row in rows if (ref := job_ref_of(row)) is not None]
     jobs = await _board_jobs(session, refs)
     return [
         SavedJobItem(job_id=ref.job_id, origin=ref.origin, saved_at=row.created_at, job=jobs.get(ref.job_id))
         for row in rows
-        if (ref := _ref_of(row)) is not None
+        if (ref := job_ref_of(row)) is not None
     ]
 
 
@@ -262,7 +262,7 @@ async def record_view(session: AsyncSession, candidate: Candidate, ref: JobRef) 
         raise NotFoundError(NOT_ON_BOARD, code="job_not_found")
     row = await session.scalar(_matching(JobView, candidate, ref))
     if row is None:
-        session.add(JobView(id=uuid.uuid4(), candidate_id=candidate.id, viewed_at=utcnow(), **_columns(ref)))
+        session.add(JobView(id=uuid.uuid4(), candidate_id=candidate.id, viewed_at=utcnow(), **job_columns(ref)))
     else:
         row.viewed_at = utcnow()
     await session.flush()
@@ -286,7 +286,7 @@ async def recent_views(session: AsyncSession, candidate: Candidate, limit: int =
             .limit(MAX_VIEWS)
         )
     )
-    refs = [ref for row in rows if (ref := _ref_of(row)) is not None]
+    refs = [ref for row in rows if (ref := job_ref_of(row)) is not None]
     jobs = await _board_jobs(session, refs)
     return [jobs[ref.job_id] for ref in refs if ref.job_id in jobs][:limit]
 
@@ -381,7 +381,7 @@ async def delete_alert(session: AsyncSession, candidate: Candidate, alert_id: uu
 
 
 def _tracked(row: TrackedApplication) -> TrackedItem:
-    ref = _ref_of(row)
+    ref = job_ref_of(row)
     return TrackedItem(
         id=row.id,
         company=row.company,
@@ -452,7 +452,7 @@ async def _own_tracked(session: AsyncSession, candidate: Candidate, tracked_id: 
 async def track(session: AsyncSession, candidate: Candidate, body: TrackedCreate) -> TrackedItem:
     values = body.model_dump(exclude={"job"})
     row = TrackedApplication(
-        id=uuid.uuid4(), candidate_id=candidate.id, **values, **(_columns(body.job) if body.job else {})
+        id=uuid.uuid4(), candidate_id=candidate.id, **values, **(job_columns(body.job) if body.job else {})
     )
     session.add(row)
     await session.commit()

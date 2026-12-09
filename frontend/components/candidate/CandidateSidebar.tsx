@@ -1,15 +1,22 @@
 "use client";
 
 import {
+  Bookmark,
   BriefcaseBusiness,
   Building2,
   CalendarDays,
   ChevronsUpDown,
+  ClipboardList,
+  FileText,
+  FolderKanban,
   LayoutDashboard,
   LifeBuoy,
   LoaderCircle,
   LogOut,
   MessageSquareText,
+  NotebookPen,
+  Search,
+  ShieldCheck,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -36,19 +43,47 @@ import {
 import { useSignOut } from "@/hooks/useSignOut";
 import { pluralize } from "@/lib/format";
 
-// Each page and the addresses that belong to it: one application lives under Applications, and
-// interview prep (opened from Interviews and the dashboard's next step) under Interviews.
-const NAV = [
-  { href: "/candidate", label: "Dashboard", icon: LayoutDashboard, matches: [] },
-  { href: "/candidate/applications", label: "Applications", icon: BriefcaseBusiness, matches: ["/candidate/application"] },
-  { href: "/candidate/interviews", label: "Interviews", icon: CalendarDays, matches: ["/candidate/prep"] },
-  { href: "/candidate/messages", label: "Messages", icon: MessageSquareText, matches: [] },
-  { href: "/candidate/company", label: "Company", icon: Building2, matches: [] },
-  { href: "/candidate/ai", label: "Ask AI", icon: Sparkles, matches: [] },
-  { href: "/candidate/profile", label: "Profile", icon: UserRound, matches: [] },
-] as const;
+type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; matches: readonly string[] };
 
-function isActive(pathname: string, { href, matches }: (typeof NAV)[number]): boolean {
+// Each page and the addresses that belong to it: one application lives under Applications, and
+// interview prep (opened from Interviews and the dashboard's next step) under Interviews. Grouped so the
+// candidate's applications, their own career tools and their account read as three short lists.
+const SECTIONS: { title: string | null; items: NavItem[] }[] = [
+  {
+    title: null,
+    items: [{ href: "/candidate", label: "Dashboard", icon: LayoutDashboard, matches: [] }],
+  },
+  {
+    title: "Applications",
+    items: [
+      { href: "/candidate/applications", label: "Applications", icon: BriefcaseBusiness, matches: ["/candidate/application"] },
+      { href: "/candidate/interviews", label: "Interviews", icon: CalendarDays, matches: ["/candidate/prep"] },
+      { href: "/candidate/messages", label: "Messages", icon: MessageSquareText, matches: [] },
+      { href: "/candidate/company", label: "Company", icon: Building2, matches: [] },
+      { href: "/candidate/tracker", label: "Tracker", icon: ClipboardList, matches: [] },
+    ],
+  },
+  {
+    title: "Your career",
+    items: [
+      { href: "/jobs", label: "Find jobs", icon: Search, matches: [] },
+      { href: "/candidate/saved", label: "Saved & alerts", icon: Bookmark, matches: [] },
+      { href: "/candidate/resumes", label: "Résumés", icon: FileText, matches: [] },
+      { href: "/candidate/projects", label: "Projects", icon: FolderKanban, matches: [] },
+      { href: "/candidate/drafts", label: "Drafts", icon: NotebookPen, matches: [] },
+      { href: "/candidate/ai", label: "Ask AI", icon: Sparkles, matches: [] },
+    ],
+  },
+  {
+    title: "Account",
+    items: [
+      { href: "/candidate/profile", label: "Profile", icon: UserRound, matches: [] },
+      { href: "/candidate/privacy", label: "Privacy", icon: ShieldCheck, matches: [] },
+    ],
+  },
+];
+
+function isActive(pathname: string, { href, matches }: NavItem): boolean {
   if (href === "/candidate") return pathname === href;
   return [href, ...matches].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
@@ -68,17 +103,22 @@ export function CandidateSidebarContent({ onNavigate }: { onNavigate?: () => voi
       <p className={me.applications.length > 0 ? "mb-6 px-3 text-xs text-faint" : "mb-8 px-3 text-xs text-faint"}>Candidate portal</p>
       <ApplicationContext onNavigate={onNavigate} />
 
-      <nav aria-label="Candidate portal" className="flex flex-col gap-1">
-        {NAV.map((item) => (
-          <SidebarNavItem
-            key={item.href}
-            href={item.href}
-            label={item.label}
-            icon={item.icon}
-            active={isActive(pathname, item)}
-            badge={item.href === "/candidate/messages" ? { count: unread, label: `${unread} unread message${unread === 1 ? "" : "s"}` } : undefined}
-            onNavigate={onNavigate}
-          />
+      <nav aria-label="Candidate portal" className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1">
+        {SECTIONS.map((section) => (
+          <div key={section.title ?? "home"} className="flex flex-col gap-1">
+            {section.title && <p className="px-3 pb-0.5 text-[11.5px] font-medium tracking-wide text-faint uppercase">{section.title}</p>}
+            {section.items.map((item) => (
+              <SidebarNavItem
+                key={item.href}
+                href={item.href}
+                label={item.label}
+                icon={item.icon}
+                active={isActive(pathname, item)}
+                badge={item.href === "/candidate/messages" ? { count: unread, label: `${unread} unread message${unread === 1 ? "" : "s"}` } : undefined}
+                onNavigate={onNavigate}
+              />
+            ))}
+          </div>
         ))}
       </nav>
 

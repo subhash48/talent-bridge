@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect } from "react";
 
 import { ActivityList } from "@/components/candidate/ActivityList";
+import { ApplicationMaterial } from "@/components/candidate/ApplicationMaterial";
 import { ApplicationProgress } from "@/components/candidate/ApplicationProgress";
 import { useCandidatePortal } from "@/components/candidate/CandidatePortalProvider";
 import { CandidateHeader } from "@/components/candidate/CandidateHeader";
@@ -158,6 +159,7 @@ export function ApplicationView({ applicationId, initialDetail }: ApplicationVie
                 </Link>
               </Card>
             )}
+            <ApplicationMaterial applicationId={application.id} />
           </div>
         </div>
       </div>

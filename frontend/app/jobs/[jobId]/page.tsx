@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Banknote } from "lucide-react";
 
 import { RoleSections } from "@/components/careers/CareerJobView";
+import { CareerCopilot } from "@/components/copilot/CareerCopilot";
 import { ClosingDate } from "@/components/jobs/ClosingDate";
 import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { JobTags } from "@/components/jobs/JobTags";
@@ -12,6 +13,8 @@ import { CareerSiteBadge, SourceBadge } from "@/components/jobs/SourceBadge";
 import { boardFrom, jobHref, postedLabel } from "@/components/jobs/board";
 import { getPublicJob } from "@/components/jobs/getPublicJob";
 import { buttonStyles } from "@/components/ui/Button";
+import { loginPath } from "@/lib/auth";
+import { getSignedInUser } from "@/lib/session";
 
 type Props = { params: Promise<{ jobId: string }>; searchParams: Promise<{ from?: string | string[] }> };
 
@@ -21,8 +24,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function JobPage({ params, searchParams }: Props) {
-  const job = await getPublicJob((await params).jobId);
+  const [job, user] = await Promise.all([getPublicJob((await params).jobId), getSignedInUser()]);
   if (!job) notFound();
+  const viewer = user?.role === "candidate" ? "candidate" : user ? "employer" : "anonymous";
   const from = boardFrom((await searchParams).from);
   const apply = jobHref(job.id, from, "apply");
   const pay = job.salary ?? job.pay;
@@ -52,6 +56,15 @@ export default async function JobPage({ params, searchParams }: Props) {
             job.skills.length > 0 || job.aboutTeam) && (
             <div className="sky-card mt-7 flex flex-col gap-7 rounded-[20px] p-5 sm:p-7"><RoleSections job={job} /></div>
           )}
+          <CareerCopilot
+            jobId={job.id}
+            origin={job.origin}
+            jobTitle={job.title}
+            company={job.company}
+            applyUrl={job.applyUrl}
+            viewer={viewer}
+            signInHref={loginPath({ audience: "candidate", next: `/jobs/${job.id}` })}
+          />
         </div>
         <aside aria-label="Apply" className={careerSite ? "sky-card hidden h-fit rounded-[20px] p-6 lg:sticky lg:top-24 lg:block" : "sky-card h-fit rounded-[20px] p-6 lg:sticky lg:top-24"}>
           {careerSite ? (

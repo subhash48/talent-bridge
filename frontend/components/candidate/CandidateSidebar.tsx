@@ -9,12 +9,15 @@ import {
   ClipboardList,
   FileText,
   FolderKanban,
+  HandHelping,
+  Handshake,
   LayoutDashboard,
   LifeBuoy,
   LoaderCircle,
   LogOut,
   MessageSquareText,
   NotebookPen,
+  PlusCircle,
   Search,
   ShieldCheck,
   Sparkles,
@@ -75,6 +78,15 @@ const SECTIONS: { title: string | null; items: NavItem[] }[] = [
     ],
   },
   {
+    title: "Gigs",
+    items: [
+      { href: "/gigs", label: "Find gigs", icon: Handshake, matches: [] },
+      { href: "/candidate/gigs/new", label: "Post a request", icon: PlusCircle, matches: [] },
+      { href: "/candidate/gigs", label: "My requests", icon: HandHelping, matches: [] },
+      { href: "/candidate/gig-responses", label: "My responses", icon: MessageSquareText, matches: [] },
+    ],
+  },
+  {
     title: "Account",
     items: [
       { href: "/candidate/profile", label: "Profile", icon: UserRound, matches: [] },
@@ -85,6 +97,8 @@ const SECTIONS: { title: string | null; items: NavItem[] }[] = [
 
 function isActive(pathname: string, { href, matches }: NavItem): boolean {
   if (href === "/candidate") return pathname === href;
+  // "Post a request" has its own item: it isn't one of "My requests".
+  if (href === "/candidate/gigs" && pathname.startsWith("/candidate/gigs/new")) return false;
   return [href, ...matches].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 

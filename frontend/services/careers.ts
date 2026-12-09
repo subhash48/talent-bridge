@@ -160,7 +160,7 @@ function apiBase(site: CareersSite): string {
   return site === "native" ? "/careers" : "/demo/careers";
 }
 
-function fromSummary(job: ApiCareerJobSummary): CareerJob {
+export function fromSummary(job: ApiCareerJobSummary): CareerJob {
   const origin = job.origin ?? "hirvello";
   return {
     id: job.id,

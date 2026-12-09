@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Text
+from sqlalchemy import ForeignKey, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.enums import JobSource, JobStatus, JobVisibility, SalaryPeriod, WorkArrangement
@@ -44,6 +44,9 @@ class Job(UUIDPrimaryKey, Timestamps, Base):
     visibility: Mapped[JobVisibility] = mapped_column(text_enum(JobVisibility), default=JobVisibility.PUBLIC)
     published_at: Mapped[datetime | None]  # the first time it opened
     expires_at: Mapped[datetime | None]  # after this it leaves the board and takes no applications
+    # Identity-neutral screening (migration 026): the screening API withholds applicants' names, contact details
+    # and addresses, and audits every reveal.
+    blind_review: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
 
     # Joined, so job.company is always there to read, including in async code.
     company: Mapped["Company"] = relationship(back_populates="jobs", lazy="joined")

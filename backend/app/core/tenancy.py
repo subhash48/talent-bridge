@@ -46,17 +46,22 @@ from app.models import (
     CandidateEngagementEvent,
     CandidateResume,
     CandidateStageHistory,
+    ClarificationRequest,
     CommunicationDraft,
     CommunicationRule,
     Company,
     DemoApplication,
     DemoJobPosting,
     DemoResume,
+    EvidenceSubmission,
     Interview,
     Job,
     Message,
     MessageDelivery,
     PortalSession,
+    ScreeningCriteriaVersion,
+    ScreeningReview,
+    ScreeningRun,
     User,
 )
 
@@ -78,6 +83,10 @@ PER_APPLICATION = (
     CommunicationDraft,
     AIAnalysis,
     PortalSession,
+    ScreeningRun,
+    ScreeningReview,
+    ClarificationRequest,
+    EvidenceSubmission,
 )
 
 
@@ -138,6 +147,7 @@ def criteria(company_id: uuid.UUID) -> list[ExecutableOption]:
         # The audit trail: this workspace's own events only, never a candidate's private ones (company_id null).
         with_loader_criteria(AuditEvent, AuditEvent.company_id == company_id),
         with_loader_criteria(DemoJobPosting, DemoJobPosting.job_id.in_(job_ids)),
+        with_loader_criteria(ScreeningCriteriaVersion, ScreeningCriteriaVersion.job_id.in_(job_ids)),
         with_loader_criteria(DemoApplication, DemoApplication.job_id.in_(job_ids)),
         with_loader_criteria(DemoResume, DemoResume.demo_application_id.in_(demo_application_ids)),
     ]

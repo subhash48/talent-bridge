@@ -55,6 +55,10 @@ class Application(UUIDPrimaryKey, Base):
     linkedin_url: Mapped[str | None] = mapped_column(Text)
     availability: Mapped[list[str]] = mapped_column(JSONType, default=list)  # which of the job's work days
     experience_note: Mapped[str | None] = mapped_column(Text)  # their relevant experience, in their words
+    # Screening (migration 026): the recruiter responsible, and a reviewer's manual flag.
+    assigned_to: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    review_flag: Mapped[str | None] = mapped_column(Text)
+    review_flagged_at: Mapped[datetime | None]
 
     # Ashby (migration 011). Null for applications created in Hirvello.
     external_id: Mapped[str | None] = mapped_column(Text, unique=True)

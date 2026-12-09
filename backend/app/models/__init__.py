@@ -20,6 +20,13 @@ from app.models.job import Job
 from app.models.job_source import ExternalJob, JobSource
 from app.models.message import Message
 from app.models.resume import CandidateResume
+from app.models.screening import (
+    ClarificationRequest,
+    EvidenceSubmission,
+    ScreeningCriteriaVersion,
+    ScreeningReview,
+    ScreeningRun,
+)
 from app.models.user import User
 
 __all__ = [
@@ -38,6 +45,7 @@ __all__ = [
     "CandidateResume",
     "CandidateStageHistory",
     "CareerProject",
+    "ClarificationRequest",
     "CommunicationDraft",
     "CommunicationRule",
     "Company",
@@ -47,6 +55,7 @@ __all__ = [
     "DemoApplicationDemographics",
     "DemoJobPosting",
     "DemoResume",
+    "EvidenceSubmission",
     "ExternalJob",
     "Interview",
     "Job",
@@ -57,6 +66,9 @@ __all__ = [
     "MessageDelivery",
     "PortalSession",
     "SavedJob",
+    "ScreeningCriteriaVersion",
+    "ScreeningReview",
+    "ScreeningRun",
     "TrackedApplication",
     "User",
 ]

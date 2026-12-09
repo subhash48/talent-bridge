@@ -1,0 +1,179 @@
+"""Jobs from employers' public feeds (migration 024): collecting them, and the rule for which are on the board.
+
+Collecting (run_source) reads one enabled source and reconciles what Hirvello holds with the feed:
+
+- A posting in the feed is created or updated, and its last_seen_at and last_verified_at become now. Its
+  first_seen_at never changes, and the source's own dates (source_posted_at, source_updated_at) are kept apart
+  from Hirvello's.
+- A posting that has left the feed gets expired_at: it leaves the board but stays for saved jobs and history.
+  If it comes back, it's listed again.
+- A failed run changes no posting. The source records the failure (a short reason, never a response body), and
+  postings not verified for STALE_AFTER leave the board until a run verifies them again, so the board never
+  shows jobs Hirvello can't vouch for.
+- Postings with the same company, title and location are one job: the first one seen is listed and the others
+  point to it (duplicate_of).
+
+Only enabled sources are collected, and a source can only be added with a permission basis (db/job_sources.py).
+"""
+
+import logging
+import re
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+import httpx
+from sqlalchemy import ColumnElement, and_, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.integrations.job_feeds import COLLECTORS, FeedError, FeedPosting
+from app.models import ExternalJob, JobSource
+from app.models.base import utcnow
+
+logger = logging.getLogger(__name__)
+
+STALE_AFTER = timedelta(days=3)
+FEED_TIMEOUT_SECONDS = 20.0
+
+
+@dataclass(frozen=True)
+class RunResult:
+    source_id: uuid.UUID
+    ok: bool
+    listed: int = 0  # postings in the feed
+    added: int = 0
+    expired: int = 0
+    error: str | None = None
+
+
+def dedupe_key(company: str, title: str, location: str | None) -> str:
+    """Company, title and location in lowercase words: "ACME Inc" / "Senior Engineer " / "London, UK" and
+    "Acme Inc." / "senior engineer" / "London UK" are the same job."""
+
+    def words(text: str | None) -> str:
+        return " ".join(re.findall(r"[a-z0-9]+", (text or "").lower()))
+
+    return f"{words(company)}|{words(title)}|{words(location)}"
+
+
+async def run_source(
+    session: AsyncSession, source: JobSource, client: httpx.AsyncClient, now: datetime | None = None
+) -> RunResult:
+    """Collect one source and reconcile its postings. Flushes; the caller commits."""
+    now = now or utcnow()
+    source.last_run_at = now
+    if not source.enabled:
+        return RunResult(source.id, ok=False, error="source is not enabled")
+    try:
+        postings = await COLLECTORS[source.provider](client, source)
+    except FeedError as exc:
+        source.last_status, source.last_error = "failed", str(exc)[:200]
+        logger.warning("job_feeds.failed source=%s provider=%s: %s", source.id, source.provider, exc)
+        return RunResult(source.id, ok=False, error=source.last_error)
+
+    existing = {
+        job.external_ref: job
+        for job in await session.scalars(select(ExternalJob).where(ExternalJob.source_id == source.id))
+    }
+    seen: set[str] = set()
+    added = 0
+    for posting in postings:
+        if posting.external_ref in seen or not posting.external_ref:
+            continue
+        seen.add(posting.external_ref)
+        job = existing.get(posting.external_ref)
+        if job is None:
+            job = ExternalJob(
+                id=uuid.uuid4(), source_id=source.id, external_ref=posting.external_ref, first_seen_at=now
+            )
+            session.add(job)
+            added += 1
+        _apply(job, posting, source, now)
+
+    expired = 0
+    for reference, job in existing.items():
+        if reference not in seen and job.expired_at is None:
+            job.expired_at = now
+            expired += 1
+
+    source.last_status, source.last_error, source.last_job_count = "ok", None, len(seen)
+    await session.flush()
+    await _mark_duplicates(session)
+    return RunResult(source.id, ok=True, listed=len(seen), added=added, expired=expired)
+
+
+def _apply(job: ExternalJob, posting: FeedPosting, source: JobSource, now: datetime) -> None:
+    job.title = posting.title
+    job.company_name = source.company_name
+    job.company_logo_url = source.company_logo_url
+    job.department = posting.department
+    job.location = posting.location
+    job.work_arrangement = posting.work_arrangement
+    job.employment_type = posting.employment_type
+    job.salary_min, job.salary_max = posting.salary_min, posting.salary_max
+    job.salary_currency, job.salary_period = posting.salary_currency, posting.salary_period
+    job.description = posting.description
+    job.posting_url, job.apply_url = posting.posting_url, posting.apply_url
+    job.recruiter_name, job.recruiter_contact = posting.recruiter_name, posting.recruiter_contact
+    job.application_deadline = posting.application_deadline
+    job.source_posted_at, job.source_updated_at = posting.posted_at, posting.updated_at
+    job.last_seen_at = job.last_verified_at = now
+    job.expired_at = None
+    job.dedupe_key = dedupe_key(source.company_name, posting.title, posting.location)
+
+
+async def _mark_duplicates(session: AsyncSession) -> None:
+    """Among live postings with the same dedupe key, the first seen is listed and the rest point to it."""
+    live = await session.scalars(
+        select(ExternalJob)
+        .where(ExternalJob.expired_at.is_(None))
+        .order_by(ExternalJob.dedupe_key, ExternalJob.first_seen_at, ExternalJob.id)
+    )
+    canonical: dict[str, uuid.UUID] = {}
+    for job in live:
+        first = canonical.setdefault(job.dedupe_key, job.id)
+        job.duplicate_of = None if first == job.id else first
+    await session.flush()
+
+
+async def run_enabled(
+    factory: async_sessionmaker[AsyncSession], transport: httpx.AsyncBaseTransport | None = None
+) -> list[RunResult]:
+    """Collect every enabled source, each in its own transaction, so one failing feed never blocks another."""
+    async with factory() as session:
+        ids = list(
+            await session.scalars(
+                select(JobSource.id).where(JobSource.enabled.is_(True)).order_by(JobSource.created_at)
+            )
+        )
+    results: list[RunResult] = []
+    async with httpx.AsyncClient(timeout=FEED_TIMEOUT_SECONDS, transport=transport, follow_redirects=False) as client:
+        for source_id in ids:
+            async with factory() as session:
+                source = await session.get(JobSource, source_id)
+                if source is None:
+                    continue
+                try:
+                    results.append(await run_source(session, source, client))
+                    await session.commit()
+                except Exception:
+                    await session.rollback()
+                    logger.exception("job_feeds.crashed source=%s", source_id)
+                    results.append(RunResult(source_id, ok=False, error="collector crashed"))
+    return results
+
+
+def listed_criteria(now: datetime) -> list[ColumnElement[bool]]:
+    """The one rule for which collected postings are on the board: from an enabled source, still in its feed,
+    verified recently, not a duplicate, and not past a deadline the posting gives."""
+    return [
+        ExternalJob.expired_at.is_(None),
+        ExternalJob.duplicate_of.is_(None),
+        ExternalJob.last_verified_at >= now - STALE_AFTER,
+        ExternalJob.source.has(and_(JobSource.enabled.is_(True))),
+        (ExternalJob.application_deadline.is_(None)) | (ExternalJob.application_deadline > now),
+    ]
+
+
+async def listed_job(session: AsyncSession, job_id: uuid.UUID) -> ExternalJob | None:
+    return await session.scalar(select(ExternalJob).where(ExternalJob.id == job_id, *listed_criteria(utcnow())))

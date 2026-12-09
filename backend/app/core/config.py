@@ -71,6 +71,10 @@ class Settings(BaseSettings):
     # uses the browser's own speech recognition where there is one.
     groq_transcription_model: str = "whisper-large-v3-turbo"
     ai_timeout_seconds: float = 30.0
+    # How many AI requests one person may make in an hour across the Career Copilot, gig drafts and screening
+    # (services/ai/structured.py). Past it they get the rule-based answer, never an error.
+    ai_requests_per_hour: int = 60
+
     # The audit trail (services/audit.py) keeps screening decisions this long, then the retention purge removes them.
     audit_retention_days: int = 730
 

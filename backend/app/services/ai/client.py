@@ -6,9 +6,12 @@ demo always work.
 """
 
 import logging
+import re
 from abc import ABC, abstractmethod
 from functools import cache
 from typing import TYPE_CHECKING
+
+from pydantic import BaseModel, ValidationError
 
 from app.core.config import settings
 from app.schemas.ai import AskContent, DraftContent, DraftPurpose
@@ -21,6 +24,8 @@ if TYPE_CHECKING:
     from app.schemas.assistant import AssistantIntent
 
 logger = logging.getLogger(__name__)
+
+_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
 
 class AIProviderError(Exception):
@@ -66,6 +71,24 @@ class AIProvider(ABC):
     async def understand_request(self, text: str, context: str) -> "AssistantIntent":
         """The recruiter's request as a structured action. Never executes anything."""
         raise AIProviderError(f"{self.name} has no intent understanding")
+
+    # Structured output for the features built on services/ai/structured.py. Hosted models answer; the mock
+    # provider doesn't, and those features use their own rule-based answer instead.
+
+    @property
+    def supports_structured(self) -> bool:
+        return False
+
+    async def complete_json(self, system: str, prompt: str) -> str:
+        """One system + user turn; the model's text, which should be a single JSON object."""
+        raise AIProviderError(f"{self.name} has no structured output")
+
+    def parse_json[Model: BaseModel](self, text: str, model: type[Model]) -> Model:
+        """The answer validated against model, with any Markdown code fence around it removed."""
+        try:
+            return model.model_validate_json(_FENCE.sub("", text.strip()))
+        except ValidationError as exc:
+            raise AIProviderError(f"{self.name} returned an unexpected response shape") from exc
 
     @property
     def can_transcribe(self) -> bool:

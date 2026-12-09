@@ -265,6 +265,13 @@ class LLMProvider(AIProvider):
     async def _generate(self, system: str, prompt: str) -> str:
         """Send one system + user turn and return the model's text."""
 
+    @property
+    def supports_structured(self) -> bool:
+        return True
+
+    async def complete_json(self, system: str, prompt: str) -> str:
+        return await self._generate(system, prompt)
+
     async def ask_candidate(self, context: CandidateContext, question: str) -> AskContent:
         prompt = ASK_PROMPT.format(context=context.to_prompt(), question=question)
         result = self._parse(await self._generate(_system(context), prompt), _AskJSON)

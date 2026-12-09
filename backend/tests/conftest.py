@@ -221,10 +221,25 @@ async def fresh_engine() -> AsyncEngine:
 @pytest.fixture(autouse=True)
 def fresh_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every test starts with the public forms' limits unused, as a new visitor would."""
+    from app.api import copilot
     from app.core.rate_limit import RateLimiter
     from app.services import careers, contact_service
+    from app.services.ai import structured
+    from app.services.gigs import service as gigs
+    from app.services.screening import candidate as screening_candidate
 
-    for module, name in ((careers, "limiter"), (careers, "candidate_limiter"), (careers, "links"), (contact_service, "limiter")):
+    for module, name in (
+        (careers, "limiter"),
+        (careers, "candidate_limiter"),
+        (careers, "links"),
+        (contact_service, "limiter"),
+        (copilot, "limiter"),
+        (structured, "_limiter"),
+        (gigs, "creating"),
+        (gigs, "responding"),
+        (gigs, "messaging"),
+        (screening_candidate, "submissions_limiter"),
+    ):
         limit = getattr(module, name)
         monkeypatch.setattr(module, name, RateLimiter(limit.limit, limit.window_seconds, limit.message, limit.code))
 

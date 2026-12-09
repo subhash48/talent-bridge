@@ -24,6 +24,7 @@ from app.api import (
     demo_careers,
     demo_jobs,
     demo_resumes,
+    gigs,
     integrations,
     interviews,
     jobs,
@@ -55,7 +56,7 @@ for module in (
 ):
     api_router.include_router(module.router, dependencies=[Depends(require_workspace)])
 # The candidate portal: the signed-in candidate, scoped to their own record.
-for module in (candidate, candidate_screening, career, copilot):
+for module in (candidate, candidate_screening, career, copilot, gigs):
     api_router.include_router(module.router, dependencies=[Depends(require_candidate)])
 # Guarded route by route: /me is for anyone signed in; the Ashby webhook checks Ashby's signature
 # and the other Ashby routes require staff of the company Ashby is connected for.
@@ -64,6 +65,8 @@ api_router.include_router(auth.router)
 api_router.include_router(accounts.router)
 # Hirvello's careers site and its website's contact form: public, no sign-in.
 api_router.include_router(careers.router)
+# Hirvello Gigs' public discovery; everything else about gigs is a signed-in candidate's (gigs.router above).
+api_router.include_router(gigs.public)
 api_router.include_router(contact.router)
 api_router.include_router(integrations.router)
 # Development only (ENABLE_ASHBY_DEMO=true, never in production). The flag is checked first, so

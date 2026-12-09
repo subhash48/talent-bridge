@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     # (services/ai/structured.py). Past it they get the rule-based answer, never an error.
     ai_requests_per_hour: int = 60
 
+    # Collect the enabled employer job feeds every this many minutes from the API process (services/job_feeds.py).
+    # 0, the default, leaves it to `python -m app.db.job_sources run` on a scheduler.
+    job_feed_refresh_minutes: int = 0
+
     # The audit trail (services/audit.py) keeps screening decisions this long, then the retention purge removes them.
     audit_retention_days: int = 730
 

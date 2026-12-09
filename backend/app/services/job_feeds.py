@@ -16,6 +16,7 @@ Collecting (run_source) reads one enabled source and reconciles what Hirvello ho
 Only enabled sources are collected, and a source can only be added with a permission basis (db/job_sources.py).
 """
 
+import asyncio
 import logging
 import re
 import uuid
@@ -177,3 +178,18 @@ def listed_criteria(now: datetime) -> list[ColumnElement[bool]]:
 
 async def listed_job(session: AsyncSession, job_id: uuid.UUID) -> ExternalJob | None:
     return await session.scalar(select(ExternalJob).where(ExternalJob.id == job_id, *listed_criteria(utcnow())))
+
+
+async def refresh_forever(factory: async_sessionmaker[AsyncSession], minutes: int) -> None:
+    """Collect every enabled source every few minutes, for as long as the API runs (JOB_FEED_REFRESH_MINUTES).
+    A failure is logged and the next round runs as usual."""
+    while True:
+        try:
+            results = await run_enabled(factory)
+            if results:
+                logger.info(
+                    "job_feeds.refreshed ok=%d failed=%d", sum(r.ok for r in results), sum(not r.ok for r in results)
+                )
+        except Exception:
+            logger.exception("job_feeds.refresh_failed")
+        await asyncio.sleep(minutes * 60)

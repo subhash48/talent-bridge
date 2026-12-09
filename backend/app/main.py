@@ -3,6 +3,7 @@
 Routes live under /api/v1; /health is the liveness check and /docs the interactive API reference.
 """
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -12,8 +13,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import API_PREFIX, settings
-from app.core.database import dispose_engine, get_engine, init_database
+from app.core.database import dispose_engine, get_engine, get_sessionmaker, init_database
 from app.core.errors import register_error_handlers
+from app.services import job_feeds
 from app.services.ai.client import get_ai_provider
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
@@ -22,7 +24,12 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(m
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await init_database()
+    refresh: asyncio.Task[None] | None = None
+    if settings.job_feed_refresh_minutes > 0 and settings.environment != "test":
+        refresh = asyncio.create_task(job_feeds.refresh_forever(get_sessionmaker(), settings.job_feed_refresh_minutes))
     yield
+    if refresh is not None:
+        refresh.cancel()
     await dispose_engine()
 
 

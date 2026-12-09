@@ -168,3 +168,50 @@ def test_html_becomes_readable_text() -> None:
         "About\n\nWe build.\n\n- One\n- Two"
     )
     assert html_to_text("") is None
+
+
+async def test_sources_are_added_disabled_and_only_with_a_recorded_permission(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    import pytest
+
+    from app.core.enums import PermissionBasis
+    from app.db import job_sources
+
+    async with sessions() as session:
+        with pytest.raises(ValueError, match="who gave permission"):
+            await job_sources.add(
+                session, FeedProvider.LEVER, "beta", "Beta", PermissionBasis.EMPLOYER_AUTHORIZED, "  "
+            )
+        with pytest.raises(ValueError, match="https"):
+            await job_sources.add(
+                session,
+                FeedProvider.LEVER,
+                "beta",
+                "Beta",
+                PermissionBasis.OWN_COMPANY,
+                "Ours",
+                website="http://beta.example",
+            )
+        source = await job_sources.add(
+            session, FeedProvider.LEVER, "beta", "Beta", PermissionBasis.EMPLOYER_AUTHORIZED, "Jane agreed 2026-12-01"
+        )
+        assert source.enabled is False and "Jane agreed" in job_sources.describe(source)
+
+
+async def test_run_enabled_collects_each_enabled_source_in_its_own_transaction(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    transport = serve(
+        {"/v1/boards/acme/jobs": greenhouse_feed(greenhouse_job()), "/v0/postings/beta": httpx.Response(503)}
+    )
+    async with sessions() as session:
+        good = await add_source(session, FeedProvider.GREENHOUSE, "acme", "Acme")
+        bad = await add_source(session, FeedProvider.LEVER, "beta", "Beta")
+        await add_source(session, FeedProvider.ASHBY, "off", "Off", enabled=False)
+        await session.commit()
+    results = {result.source_id: result for result in await job_feeds.run_enabled(sessions, transport)}
+    assert set(results) == {good.id, bad.id}
+    assert results[good.id].ok and not results[bad.id].ok
+    async with sessions() as session:
+        assert len(await _jobs(session)) == 1  # the failing feed didn't undo the good one

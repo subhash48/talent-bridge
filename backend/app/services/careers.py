@@ -184,6 +184,16 @@ def _detail(job: Job) -> CareerJobDetail:
     )
 
 
+async def public_job(session: AsyncSession, job_id: uuid.UUID) -> Job | None:
+    """The job, while it's on the board."""
+    return await _public_job(session, job_id)
+
+
+def summary_of(job: Job) -> CareerJobSummary:
+    """A job as the board lists it."""
+    return _summary(job)
+
+
 async def list_jobs(session: AsyncSession) -> list[CareerJobSummary]:
     """Every job on the board, newest first."""
     jobs = await session.scalars(select(Job).where(*public_job_criteria(utcnow())).order_by(*_newest_first()))

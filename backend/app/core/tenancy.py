@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
 from sqlalchemy.sql.base import ExecutableOption
 
+from app.core.enums import ResumePurpose
 from app.models import (
     AIAnalysis,
     Application,
@@ -106,12 +107,17 @@ def criteria(company_id: uuid.UUID) -> list[ExecutableOption]:
         with_loader_criteria(Candidate, Candidate.id.in_(candidate_ids), include_aliases=True),
         with_loader_criteria(MessageDelivery, MessageDelivery.message_id.in_(message_ids), include_aliases=True),
         # A résumé sent with an application is that employer's; one on the person alone (added by hand
-        # before résumés were kept per application) goes with the candidate.
+        # before résumés were kept per application) goes with the candidate. A résumé in the candidate's own
+        # library (the Career Copilot's, migration 025) is never any employer's.
         with_loader_criteria(
             CandidateResume,
             or_(
                 CandidateResume.application_id.in_(application_ids),
-                and_(CandidateResume.application_id.is_(None), CandidateResume.candidate_id.in_(candidate_ids)),
+                and_(
+                    CandidateResume.application_id.is_(None),
+                    CandidateResume.purpose == ResumePurpose.APPLICATION,
+                    CandidateResume.candidate_id.in_(candidate_ids),
+                ),
             ),
             include_aliases=True,
         ),

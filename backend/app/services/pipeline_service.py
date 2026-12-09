@@ -11,6 +11,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.enums import ResumePurpose
 from app.core.errors import NotFoundError
 from app.models import Application, CandidateActivity, CandidateResume, Interview, Message
 from app.models.base import utcnow
@@ -87,6 +88,7 @@ async def _resumes(
                 CandidateResume.application_id.in_([application.id for application in applications]),
                 and_(
                     CandidateResume.application_id.is_(None),
+                    CandidateResume.purpose == ResumePurpose.APPLICATION,  # never a candidate's private library
                     CandidateResume.candidate_id.in_({application.candidate_id for application in applications}),
                 ),
             )

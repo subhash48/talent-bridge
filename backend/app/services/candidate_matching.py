@@ -23,7 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager
 
-from app.core.enums import Weekday
+from app.core.enums import ResumePurpose, Weekday
 from app.core.errors import BadRequestError
 from app.models import Application, Candidate, CandidateResume, Job
 from app.models.base import utcnow
@@ -346,7 +346,11 @@ async def _resume_texts(session: AsyncSession, candidate_ids: set[uuid.UUID]) ->
         return {}
     rows = await session.execute(
         select(CandidateResume.candidate_id, CandidateResume.text)
-        .where(CandidateResume.candidate_id.in_(candidate_ids), CandidateResume.text.is_not(None))
+        .where(
+            CandidateResume.candidate_id.in_(candidate_ids),
+            CandidateResume.text.is_not(None),
+            CandidateResume.purpose == ResumePurpose.APPLICATION,  # never a candidate's private library
+        )
         .order_by(CandidateResume.created_at.desc())
     )
     texts: dict[uuid.UUID, str] = {}

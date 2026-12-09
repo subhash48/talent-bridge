@@ -16,6 +16,7 @@ from app.models.engagement import CandidateEngagementEvent, PortalSession
 from app.models.integration import AshbySyncState, AshbyWebhookEvent
 from app.models.interview import Interview
 from app.models.job import Job
+from app.models.job_source import ExternalJob, JobSource
 from app.models.message import Message
 from app.models.resume import CandidateResume
 from app.models.user import User
@@ -43,8 +44,10 @@ __all__ = [
     "DemoApplicationDemographics",
     "DemoJobPosting",
     "DemoResume",
+    "ExternalJob",
     "Interview",
     "Job",
+    "JobSource",
     "Message",
     "MessageDelivery",
     "PortalSession",

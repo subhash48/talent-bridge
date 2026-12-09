@@ -112,6 +112,30 @@ class JobVisibility(StrEnum):
     PRIVATE = "private"
 
 
+class FeedProvider(StrEnum):
+    """Public job feeds Hirvello can collect from (migration 024), each as documented by its provider."""
+
+    GREENHOUSE = "greenhouse"  # Job Board API: boards-api.greenhouse.io/v1/boards/{board}/jobs
+    LEVER = "lever"  # Postings API: api.lever.co/v0/postings/{site}
+    ASHBY = "ashby"  # Job Posting API: api.ashbyhq.com/posting-api/job-board/{board}
+
+    @property
+    def label(self) -> str:
+        return {"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby"}[self.value]
+
+
+class FeedRegion(StrEnum):
+    GLOBAL = "global"
+    EU = "eu"  # Lever's EU instance (api.eu.lever.co)
+
+
+class PermissionBasis(StrEnum):
+    """Why Hirvello may list a feed's jobs. Public access alone is never a basis."""
+
+    EMPLOYER_AUTHORIZED = "employer_authorized"  # the employer agreed in writing; permission_note says who and when
+    OWN_COMPANY = "own_company"  # the feed is the deployment's own company's
+
+
 class ApplicationStage(StrEnum):
     SOURCED = "sourced"
     SCREENING = "screening"

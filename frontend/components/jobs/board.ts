@@ -282,3 +282,32 @@ export function postedLabel(iso: string | null | undefined, now = Date.now()): s
   if (days < 365) return unit(Math.floor(days / 30), "month");
   return unit(Math.floor(days / 365), "year");
 }
+
+/**
+ * A job alert's filters for this search (POST /candidate/alerts): the search, location, filters and tab, without
+ * the page or how recent (an alert is about jobs posted from now on). Null when nothing narrows the board.
+ */
+export function alertQueryFrom(query: BoardQuery): {
+  q: string | null;
+  location: string | null;
+  arrangement: Arrangement[];
+  type: EmploymentType[];
+  salary: string | null;
+  source: BoardTab | null;
+} | null {
+  if (!query.q && !query.location && !query.arrangement.length && !query.type.length && !query.salary && !query.source) return null;
+  return {
+    q: query.q || null,
+    location: query.location || null,
+    arrangement: query.arrangement,
+    type: query.type,
+    salary: SALARIES.find((choice) => choice.value === query.salary)?.api ?? null,
+    source: query.source,
+  };
+}
+
+/** A name for an alert made from this search: "Designer in London", "Remote jobs". */
+export function alertName(query: BoardQuery): string {
+  const what = query.q || (query.arrangement.length === 1 ? `${choiceLabel(query.arrangement[0], ARRANGEMENTS)} jobs` : "Jobs");
+  return (query.location ? `${what} in ${query.location}` : what).slice(0, 100);
+}

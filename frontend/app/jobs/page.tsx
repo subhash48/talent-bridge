@@ -6,8 +6,11 @@ import { BoardPagination } from "@/components/jobs/BoardPagination";
 import { BoardEmpty, BoardUnavailable, NoMatches, PastTheEnd } from "@/components/jobs/BoardStates";
 import { JobCard } from "@/components/jobs/JobCard";
 import { JobSearchForm } from "@/components/jobs/JobSearchForm";
+import { SaveSearch } from "@/components/jobs/SaveSearch";
 import { SourceTabs } from "@/components/jobs/SourceTabs";
 import { boardSearch, isNarrowed, pageCount, parseBoardQuery, resultsLabel, type BoardQuery } from "@/components/jobs/board";
+import { loginPath } from "@/lib/auth";
+import { getSignedInUser } from "@/lib/session";
 import { ApiError, isServerUnavailable } from "@/services/api";
 import { searchJobs } from "@/services/careers";
 import type { JobBoardPage } from "@/types/careers";
@@ -26,10 +29,14 @@ function failure(error: unknown): string {
 // and the server renders each one fresh: a job shows the moment it opens and goes the moment it closes.
 export default async function JobsPage({ searchParams }: JobsPageProps) {
   const query = parseBoardQuery(await searchParams);
-  const result = await searchJobs(query).then(
-    (page) => ({ page }),
-    (error: unknown) => ({ error: failure(error) }),
-  );
+  const [result, user] = await Promise.all([
+    searchJobs(query).then(
+      (page) => ({ page }),
+      (error: unknown) => ({ error: failure(error) }),
+    ),
+    getSignedInUser(),
+  ]);
+  const viewer = user?.role === "candidate" ? "candidate" : user ? "employer" : "anonymous";
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-5 pb-20 sm:px-8">
@@ -46,14 +53,14 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
       <BoardProvider query={query}>
         <JobSearchForm className="mx-auto mt-8 max-w-[880px] sm:mt-10" />
         <div className="mt-10 sm:mt-14">
-          {"error" in result ? <BoardUnavailable message={result.error} /> : <Board query={query} page={result.page} />}
+          {"error" in result ? <BoardUnavailable message={result.error} /> : <Board query={query} page={result.page} viewer={viewer} />}
         </div>
       </BoardProvider>
     </div>
   );
 }
 
-function Board({ query, page }: { query: BoardQuery; page: JobBoardPage }) {
+function Board({ query, page, viewer }: { query: BoardQuery; page: JobBoardPage; viewer: "candidate" | "employer" | "anonymous" }) {
   // An empty board with nothing narrowing it: the tabs and filters would only lead to more nothing.
   if (page.counts.all === 0 && !isNarrowed(query)) return <BoardEmpty />;
 
@@ -72,7 +79,10 @@ function Board({ query, page }: { query: BoardQuery; page: JobBoardPage }) {
                 {query.q && <> for &ldquo;{query.q}&rdquo;</>}
                 {query.location && <> in {query.location}</>}
               </p>
-              <p className="text-[13px] text-stone">Newest first</p>
+              <div className="flex items-center gap-3">
+                <SaveSearch viewer={viewer} signInHref={loginPath({ audience: "candidate", next: from ? `/jobs?${from}` : "/jobs" })} />
+                <p className="text-[13px] text-stone">Newest first</p>
+              </div>
             </div>
             <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {page.jobs.map((job) => (

@@ -30,3 +30,14 @@ test("salary labels keep currency and period, with no invented salary when absen
   assert.equal(formatPayRange(null, null), null);
   assert.equal(formatPayRange(0, 0, "USD", "hour"), "$0 an hour");
 });
+
+test("a search becomes an alert without its page or freshness, and the plain board doesn't", async () => {
+  const { alertQueryFrom, alertName } = await import("../components/jobs/board.ts");
+  const query = parseBoardQuery(new URLSearchParams("q=Designer&location=London&arrangement=remote&salary=100k&posted=7&page=3"));
+  assert.deepEqual(alertQueryFrom(query), {
+    q: "Designer", location: "London", arrangement: ["remote"], type: [], salary: "100000", source: null,
+  });
+  assert.equal(alertName(query), "Designer in London");
+  assert.equal(alertName(parseBoardQuery(new URLSearchParams("arrangement=remote"))), "Remote jobs");
+  assert.equal(alertQueryFrom(parseBoardQuery(new URLSearchParams("page=2&posted=1"))), null);
+});

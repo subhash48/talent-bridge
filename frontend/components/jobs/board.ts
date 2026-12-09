@@ -2,7 +2,7 @@
 // The board's state lives in the URL (/jobs?q=…&arrangement=remote&page=2), so a search can be shared and is
 // rendered on the server; everything here reads that URL defensively, because anyone can type one.
 
-import type { JobSource, SalaryPeriod } from "@/types/careers";
+import type { BoardTab, SalaryPeriod } from "@/types/careers";
 
 /** Jobs per page, and the API's limit for each request. */
 export const PAGE_SIZE = 20;
@@ -50,12 +50,15 @@ export const POSTED: readonly Choice<PostedFilter>[] = [
   { value: "30", label: "Past month" },
 ];
 
-/** The three tabs; counts come from the API's `counts`, which ignore the source so each tab's number is honest. */
-export const SOURCE_TABS: readonly { source: JobSource | null; label: string; count: "all" | JobSource }[] = [
+/** The tabs; counts come from the API's `counts`, which ignore the tab so each tab's number is honest. */
+export const SOURCE_TABS: readonly { source: BoardTab | null; label: string; count: "all" | BoardTab }[] = [
   { source: null, label: "All Jobs", count: "all" },
   { source: "recruiter", label: "Recruiter Jobs", count: "recruiter" },
   { source: "small_business", label: "Small Business Jobs", count: "small_business" },
+  { source: "career_sites", label: "From Career Sites", count: "career_sites" },
 ];
+
+const TABS: readonly BoardTab[] = ["recruiter", "small_business", "career_sites"];
 
 export type BoardQuery = {
   q: string;
@@ -64,7 +67,7 @@ export type BoardQuery = {
   type: EmploymentType[];
   salary: SalaryFilter | null;
   posted: PostedFilter | null;
-  source: JobSource | null;
+  source: BoardTab | null;
   /** 1-based. */
   page: number;
 };
@@ -120,7 +123,7 @@ export function parseBoardQuery(params: RawSearchParams): BoardQuery {
     type: pick(all(params, "type"), EMPLOYMENT_TYPES),
     salary: one(first(params, "salary"), SALARIES),
     posted: one(first(params, "posted"), POSTED),
-    source: source === "recruiter" || source === "small_business" ? source : null,
+    source: TABS.find((tab) => tab === source) ?? null,
     page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,
   };
 }
@@ -240,24 +243,27 @@ function amount(value: number, symbol: string): string {
 
 /**
  * A pay range as people say it: "$120k–$150k a year", "$18–$22 an hour", "From $90k a year", "Up to €4k a month".
- * Null without a number. A range with no period is yearly, and one with no currency is in dollars (the API's defaults).
+ * Null without a number. A range with no period is yearly, and one with no currency is in dollars (the API's defaults
+ * for Hirvello's own jobs). A job from an employer's feed states its own: `{ assume: false }` says nothing it doesn't.
  */
 export function formatPayRange(
   min: number | null | undefined,
   max: number | null | undefined,
   currency?: string | null,
   period?: SalaryPeriod | null,
+  { assume = true }: { assume?: boolean } = {},
 ): string | null {
   const low = min != null && min >= 0 ? min : null;
   const high = max != null && max >= 0 ? max : null;
   if (low === null && high === null) return null;
+  if (!assume && !currency) return null;
   const code = (currency || "USD").toUpperCase();
   const symbol = CURRENCY_SYMBOLS[code] ?? `${code} `;
-  const per = PERIODS[period ?? "year"] ?? PERIODS.year;
+  const per = period ? ` ${PERIODS[period]}` : assume ? ` ${PERIODS.year}` : "";
   if (low !== null && high !== null) {
-    return low === high ? `${amount(low, symbol)} ${per}` : `${amount(low, symbol)}–${amount(high, symbol)} ${per}`;
+    return low === high ? `${amount(low, symbol)}${per}` : `${amount(low, symbol)}–${amount(high, symbol)}${per}`;
   }
-  return low !== null ? `From ${amount(low, symbol)} ${per}` : `Up to ${amount(high as number, symbol)} ${per}`;
+  return low !== null ? `From ${amount(low, symbol)}${per}` : `Up to ${amount(high as number, symbol)}${per}`;
 }
 
 const DAY = 24 * 60 * 60 * 1000;

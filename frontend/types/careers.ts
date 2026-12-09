@@ -9,6 +9,12 @@ import type { Weekday } from "@/lib/days";
 /** Who posted a job on the board: a recruiting team's workspace, or a small business on Simple Hire. */
 export type JobSource = "recruiter" | "small_business";
 
+/** The board's tabs besides All: who posted a Hirvello job, or jobs collected from employers' own careers sites. */
+export type BoardTab = JobSource | "career_sites";
+
+/** Where a job comes from: posted on Hirvello, or collected from the employer's own careers site. */
+export type JobOrigin = "hirvello" | "career_site";
+
 /** What a salary range is per. */
 export type SalaryPeriod = "year" | "month" | "hour";
 
@@ -42,6 +48,15 @@ export type ApiCareerJobSummary = {
   shift?: string | null;
   work_days?: Weekday[];
   openings?: number | null;
+  /** Where it comes from. A career-site job is applied for on the employer's site (apply_url). */
+  origin?: JobOrigin;
+  /** "Greenhouse", "Lever" or "Ashby", for a career-site job. */
+  source_provider?: string | null;
+  posting_url?: string | null;
+  apply_url?: string | null;
+  /** When Hirvello first saw a career-site job, and last checked it was still in the employer's feed. */
+  first_seen_at?: string | null;
+  last_verified_at?: string | null;
 };
 
 export type ApiCareerJobDetail = ApiCareerJobSummary & {
@@ -102,7 +117,7 @@ export type ApiJobBoardPage = {
   items: ApiCareerJobSummary[];
   /** Every job matching the filters, the source included. */
   total: number;
-  counts: { all: number; recruiter: number; small_business: number };
+  counts: { all: number; recruiter: number; small_business: number; career_sites?: number };
   limit: number;
   offset: number;
 };
@@ -156,6 +171,14 @@ export type CareerJob = {
   /** The days the job needs; the application asks which of them the applicant can work. */
   workDays: Weekday[];
   openings: number | null;
+  origin: JobOrigin;
+  /** For a career-site job: the provider whose public feed it came from. */
+  sourceProvider: string | null;
+  /** For a career-site job: its page and where to apply, both on the employer's (or provider's) site. */
+  postingUrl: string | null;
+  applyUrl: string | null;
+  firstSeenAt: string | null;
+  lastVerifiedAt: string | null;
 };
 
 export type CareerJobDetail = CareerJob & {
@@ -202,7 +225,7 @@ export type ApplyResult = {
 export type JobBoardPage = {
   jobs: CareerJob[];
   total: number;
-  counts: Record<"all" | JobSource, number>;
+  counts: Record<"all" | BoardTab, number>;
   limit: number;
   offset: number;
 };

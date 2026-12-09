@@ -276,7 +276,7 @@ def summary(job: ExternalJob) -> CareerJobSummary:
         department=job.department,
         location=job.location,
         work_arrangement=job.work_arrangement.label if job.work_arrangement else None,
-        employment_type=job.employment_type or "Not stated",
+        employment_type=job.employment_type or "",  # empty when the feed doesn't say: the board leaves it out
         salary_min=job.salary_min,
         salary_max=job.salary_max,
         salary_currency=job.salary_currency if salary_given else None,

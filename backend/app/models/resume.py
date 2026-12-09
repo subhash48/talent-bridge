@@ -4,7 +4,8 @@ from datetime import datetime
 from sqlalchemy import ForeignKey, Index, LargeBinary, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, UUIDPrimaryKey, utcnow
+from app.core.enums import ResumePurpose
+from app.models.base import Base, UUIDPrimaryKey, text_enum, utcnow
 
 
 class CandidateResume(UUIDPrimaryKey, Base):
@@ -22,4 +23,8 @@ class CandidateResume(UUIDPrimaryKey, Base):
     sha256: Mapped[str] = mapped_column(Text)
     content: Mapped[bytes] = mapped_column(LargeBinary)
     text: Mapped[str | None] = mapped_column(Text)
+    # Sent with an application (that employer's), or kept in the candidate's own library for the Career Copilot,
+    # which no employer ever sees (migration 025; core/tenancy.py).
+    purpose: Mapped[ResumePurpose] = mapped_column(text_enum(ResumePurpose), default=ResumePurpose.APPLICATION)
+    label: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(default=utcnow, server_default=func.now())

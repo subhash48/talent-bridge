@@ -366,3 +366,44 @@ class WebhookEventStatus(StrEnum):
     PROCESSED = "processed"
     IGNORED = "ignored"  # an action we don't handle, or an update older than what we have
     FAILED = "failed"  # retried when Ashby redelivers it
+
+
+class ResumePurpose(StrEnum):
+    """Why a résumé is kept (migration 025)."""
+
+    APPLICATION = "application"  # sent with an application: that employer may open it
+    LIBRARY = "library"  # in the candidate's own library for the Career Copilot: no employer ever sees it
+
+
+class CopilotDocumentKind(StrEnum):
+    OUTREACH_EMAIL = "outreach_email"
+    LINKEDIN_NOTE = "linkedin_note"
+    FOLLOW_UP = "follow_up"
+    COVER_LETTER = "cover_letter"
+    INTRODUCTION = "introduction"
+
+    @property
+    def label(self) -> str:
+        return {
+            "outreach_email": "Recruiter outreach email",
+            "linkedin_note": "LinkedIn connection note",
+            "follow_up": "Follow-up email",
+            "cover_letter": "Cover letter",
+            "introduction": "Short introduction",
+        }[self.value]
+
+
+class ProjectStatus(StrEnum):
+    SAVED = "saved"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"  # only ever set by the candidate
+
+
+class TrackedStatus(StrEnum):
+    """Where an application the candidate tracks themselves stands, in their own words."""
+
+    PLANNING = "planning"
+    APPLIED = "applied"
+    INTERVIEWING = "interviewing"
+    OFFER = "offer"
+    CLOSED = "closed"

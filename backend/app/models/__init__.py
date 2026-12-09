@@ -7,6 +7,7 @@ from app.models.assistant import AssistantAction
 from app.models.audit import AIGeneration, AuditEvent
 from app.models.base import Base
 from app.models.candidate import Candidate
+from app.models.career import CareerProject, CopilotDocument, JobAlert, JobView, SavedJob, TrackedApplication
 from app.models.communication import CommunicationDraft, CommunicationRule, MessageDelivery
 from app.models.company import Company
 from app.models.contact import ContactRequest
@@ -36,10 +37,12 @@ __all__ = [
     "CandidateEngagementEvent",
     "CandidateResume",
     "CandidateStageHistory",
+    "CareerProject",
     "CommunicationDraft",
     "CommunicationRule",
     "Company",
     "ContactRequest",
+    "CopilotDocument",
     "DemoApplication",
     "DemoApplicationDemographics",
     "DemoJobPosting",
@@ -47,9 +50,13 @@ __all__ = [
     "ExternalJob",
     "Interview",
     "Job",
+    "JobAlert",
     "JobSource",
+    "JobView",
     "Message",
     "MessageDelivery",
     "PortalSession",
+    "SavedJob",
+    "TrackedApplication",
     "User",
 ]

@@ -8,6 +8,7 @@ import {
   Inbox,
   LogOut,
   MessageSquareText,
+  ScanSearch,
   Settings,
   Sparkles,
   UsersRound,
@@ -32,6 +33,7 @@ import { useSignOut } from "@/hooks/useSignOut";
 const NAV = [
   { href: "/recruiter/today", label: "Today", icon: Inbox },
   { href: "/recruiter/candidates", label: "Candidates", icon: UsersRound },
+  { href: "/recruiter/screening", label: "Screening", icon: ScanSearch },
   { href: "/recruiter/jobs", label: "Jobs", icon: BriefcaseBusiness },
   { href: "/recruiter/interviews", label: "Interviews", icon: CalendarDays },
   { href: "/recruiter/messages", label: "Messages", icon: MessageSquareText },

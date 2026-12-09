@@ -14,6 +14,7 @@ from app.models.contact import ContactRequest
 from app.models.demo import DemoApplication, DemoJobPosting, DemoResume
 from app.models.demographics import CandidateDemographics, DemoApplicationDemographics
 from app.models.engagement import CandidateEngagementEvent, PortalSession
+from app.models.gig import Gig, GigBlock, GigMessage, GigReport, GigResponse, SavedGig
 from app.models.integration import AshbySyncState, AshbyWebhookEvent
 from app.models.interview import Interview
 from app.models.job import Job
@@ -57,6 +58,11 @@ __all__ = [
     "DemoResume",
     "EvidenceSubmission",
     "ExternalJob",
+    "Gig",
+    "GigBlock",
+    "GigMessage",
+    "GigReport",
+    "GigResponse",
     "Interview",
     "Job",
     "JobAlert",
@@ -65,6 +71,7 @@ __all__ = [
     "Message",
     "MessageDelivery",
     "PortalSession",
+    "SavedGig",
     "SavedJob",
     "ScreeningCriteriaVersion",
     "ScreeningReview",

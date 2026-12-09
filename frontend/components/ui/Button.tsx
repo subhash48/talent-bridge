@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const VARIANTS = {
   // Blue: the one action that matters most wherever it appears.
   primary:
-    "bg-brand text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_8px_20px_-10px_rgb(50_102_255/0.7)] hover:bg-brand-hover",
+    "bg-brand text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_8px_20px_-10px_rgb(47_107_255/0.7)] hover:bg-brand-hover",
   // Translucent white with a navy hairline: the second action beside a primary one.
   secondary: "border border-ink/15 bg-glass-strong text-ink backdrop-blur-md hover:border-ink/25 hover:bg-overlay",
   ghost: "text-stone hover:bg-muted hover:text-ink",

@@ -89,7 +89,7 @@ export function Concierge({ className }: { className?: string }) {
             type="submit"
             aria-label="Continue"
             disabled={pending}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-brand shadow-[0_8px_20px_-10px_rgb(50_102_255/0.8)] transition-[background-color,transform] duration-200 hover:bg-brand-hover active:scale-95 disabled:cursor-progress disabled:hover:bg-accent sm:size-12"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-brand shadow-[0_8px_20px_-10px_rgb(47_107_255/0.8)] transition-[background-color,transform] duration-200 hover:bg-brand-hover active:scale-95 disabled:cursor-progress disabled:hover:bg-accent sm:size-12"
           >
             {pending ? <LoaderCircle aria-hidden className="size-5 animate-spin" /> : <ArrowUp aria-hidden className="size-5" strokeWidth={2.25} />}
           </button>

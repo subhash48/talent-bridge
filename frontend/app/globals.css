@@ -7,8 +7,9 @@
  * The brand is blue and white. A misty blue-white carries every page; surfaces are white or frosted glass over
  * it, and the edges between them are hairlines of the deep navy at a few percent. Text is the deep navy.
  *
- * Blue (brand; accent is the same blue) is the colour of actions and emphasis: primary buttons, Sign up, the
- * words that matter in a headline, links, focus, the assistant. Navy (ink) is for text, and for the quiet second
+ * Blue is the colour of actions and emphasis. The accent is Hirvello's #2F6BFF; brand, the fill behind white text
+ * on primary buttons, is the same blue one imperceptible step deeper (#2D69FC) so that text meets WCAG AA (4.6:1).
+ * Both are used for primary buttons, Sign up, the words that matter in a headline, links, focus and the assistant. Navy (ink) is for text, and for the quiet second
  * button's edge. Coral (highlight) marks what's urgent or unread, as dots and small badges, never a large fill.
  * Success is a calm green, caution an amber, danger a muted red: each is paired with words, never the only signal.
  *
@@ -31,20 +32,20 @@
   --color-border: rgb(20 35 59 / 0.08);
   --color-border-strong: rgb(20 35 59 / 0.16);
 
-  --color-ink: #10213d;
+  --color-ink: #14233b;
   --color-ink-bright: #0b1730;
   --color-charcoal: #2a3a52;
   --color-stone: #6b778c;
   --color-faint: #8a94a6;
 
-  --color-brand: #3266ff;
-  --color-brand-hover: #2457e6;
-  --color-brand-soft: rgb(50 102 255 / 0.09);
+  --color-brand: #2d69fc;
+  --color-brand-hover: #255ce6;
+  --color-brand-soft: rgb(47 107 255 / 0.09);
   --color-on-brand: #ffffff;
   --color-brand-ink: #2456cf;
   --color-brand-deep: #0e1a2e;
 
-  --color-accent: #3266ff;
+  --color-accent: #2f6bff;
   --color-accent-soft: #e3eeff;
   --color-sky: #cfe4ff;
   --color-sky-deep: #9dc2f7;
@@ -55,11 +56,11 @@
   --color-success: #1e7f62;
   --color-caution: #9a5f00;
   --color-danger: #c2312d;
-  --color-ai: #3266ff;
+  --color-ai: #2f6bff;
 
   --shadow-soft: 0 1px 2px rgb(20 35 59 / 0.04), 0 12px 32px -20px rgb(20 35 59 / 0.18);
   --shadow-raised: 0 2px 8px rgb(20 35 59 / 0.05), 0 24px 56px -24px rgb(20 35 59 / 0.28);
-  --shadow-glow: 0 2px 6px rgb(20 35 59 / 0.04), 0 30px 70px -30px rgb(50 102 255 / 0.45);
+  --shadow-glow: 0 2px 6px rgb(20 35 59 / 0.04), 0 30px 70px -30px rgb(47 107 255 / 0.45);
   --shadow-sheet: 0 0 56px rgb(20 35 59 / 0.16);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -161,7 +162,7 @@
   }
 
   ::selection {
-    background-color: rgb(50 102 255 / 0.22);
+    background-color: rgb(47 107 255 / 0.22);
     color: var(--color-ink-bright);
   }
 
@@ -169,7 +170,7 @@
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-    box-shadow: 0 0 0 5px rgb(50 102 255 / 0.22);
+    box-shadow: 0 0 0 5px rgb(47 107 255 / 0.22);
   }
 
   h1,
@@ -226,7 +227,7 @@
 @utility sky-backdrop {
   background-color: #eef4fc;
   background-image:
-    radial-gradient(60% 50% at 100% 100%, rgb(50 102 255 / 0.28), transparent 70%),
+    radial-gradient(60% 50% at 100% 100%, rgb(47 107 255 / 0.28), transparent 70%),
     radial-gradient(45% 40% at 0% 0%, rgb(255 255 255 / 0.8), transparent 70%),
     linear-gradient(165deg, #f8fbff 0%, #ebf2fd 45%, #d4e5fd 80%, #b9d4fa 100%);
   background-repeat: no-repeat;
@@ -241,7 +242,7 @@
 @utility home-sky {
   background-color: #dfeaff;
   background-image:
-    radial-gradient(70% 22% at 100% 100%, rgb(50 102 255 / 0.22), transparent 70%),
+    radial-gradient(70% 22% at 100% 100%, rgb(47 107 255 / 0.22), transparent 70%),
     radial-gradient(45% 12% at 0% 0%, rgb(255 255 255 / 0.7), transparent 70%),
     linear-gradient(180deg, #eaf2ff 0%, #d9e8ff 32%, #c9ddff 68%, #c5daff 100%);
   background-repeat: no-repeat;
@@ -254,7 +255,7 @@
 @utility hero-sky {
   background-color: #edf3fc;
   background-image:
-    radial-gradient(50% 60% at 88% 92%, rgb(50 102 255 / 0.55), transparent 68%),
+    radial-gradient(50% 60% at 88% 92%, rgb(47 107 255 / 0.55), transparent 68%),
     radial-gradient(36% 40% at 68% 100%, rgb(120 170 255 / 0.5), transparent 70%),
     radial-gradient(40% 36% at 10% 8%, rgb(255 255 255 / 0.85), transparent 65%),
     linear-gradient(160deg, #f9fbff 0%, #edf3fc 35%, #d9e7fc 70%, #b7d0f8 100%);

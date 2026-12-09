@@ -35,7 +35,7 @@ async def test_search_filters_counts_pagination_and_sources(client, anonymous, s
         return response.json()
 
     page = await search()
-    assert page["counts"] == {"all": 2, "recruiter": 1, "small_business": 1}
+    assert page["counts"] == {"all": 2, "recruiter": 1, "small_business": 1, "career_sites": 0}
     assert [row["id"] for row in page["items"]] == [small["id"], recruiter["id"]]
     assert (await search(source="small_business"))["total"] == 1
     assert (await search(source="small_business"))["counts"] == page["counts"]

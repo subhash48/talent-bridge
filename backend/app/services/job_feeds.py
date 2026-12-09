@@ -24,16 +24,20 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import httpx
-from sqlalchemy import ColumnElement, and_, select
+from sqlalchemy import BigInteger, ColumnElement, and_, case, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.enums import SalaryPeriod
 from app.integrations.job_feeds import COLLECTORS, FeedError, FeedPosting
 from app.models import ExternalJob, JobSource
 from app.models.base import utcnow
+from app.schemas.careers import CareerJobDetail, CareerJobSummary, JobBoardQuery
+from app.services.evidence import job_text
 
 logger = logging.getLogger(__name__)
 
 STALE_AFTER = timedelta(days=3)
+MAX_SEARCH_WORDS = 8
 FEED_TIMEOUT_SECONDS = 20.0
 
 
@@ -193,3 +197,109 @@ async def refresh_forever(factory: async_sessionmaker[AsyncSession], minutes: in
         except Exception:
             logger.exception("job_feeds.refresh_failed")
         await asyncio.sleep(minutes * 60)
+
+
+# On the board
+
+
+def posted() -> ColumnElement[datetime]:
+    """When a collected job counts as posted, for ordering and "Posted within": the provider's own date, or
+    when Hirvello first saw it if the feed gives none."""
+    return func.coalesce(ExternalJob.source_posted_at, ExternalJob.first_seen_at)
+
+
+def board_filters(query: JobBoardQuery, now: datetime) -> list[ColumnElement[bool]]:
+    """The job board's filters for collected jobs, with the same meaning as for Hirvello's own
+    (services/careers._filters)."""
+    filters: list[ColumnElement[bool]] = []
+    for word in (query.q or "").split()[:MAX_SEARCH_WORDS]:
+        pattern = contains(word)
+        filters.append(
+            or_(
+                ExternalJob.title.ilike(pattern, escape="\\"),
+                ExternalJob.department.ilike(pattern, escape="\\"),
+                ExternalJob.description.ilike(pattern, escape="\\"),
+                ExternalJob.location.ilike(pattern, escape="\\"),
+                ExternalJob.company_name.ilike(pattern, escape="\\"),
+            )
+        )
+    if query.location:
+        filters.append(ExternalJob.location.ilike(contains(query.location), escape="\\"))
+    if query.arrangement:
+        filters.append(ExternalJob.work_arrangement.in_(query.arrangement))
+    if query.type:
+        normalised = func.lower(func.coalesce(ExternalJob.employment_type, ""))
+        for character in (" ", "-", "_"):
+            normalised = func.replace(normalised, character, "")
+        filters.append(normalised.in_([kind.replace("_", "") for kind in query.type]))
+    if query.salary == "listed":
+        filters.append(or_(ExternalJob.salary_min.is_not(None), ExternalJob.salary_max.is_not(None)))
+    elif query.salary is not None:
+        amount = cast(func.coalesce(ExternalJob.salary_max, ExternalJob.salary_min), BigInteger)
+        per_year = case(
+            *(
+                (ExternalJob.salary_period == period, period.per_year)
+                for period in SalaryPeriod
+                if period.per_year != 1
+            ),
+            else_=1,
+        )
+        # Like Hirvello's own jobs: US dollars only, and only a salary with a stated period is compared.
+        filters.append(
+            and_(
+                amount.is_not(None),
+                ExternalJob.salary_currency == "USD",
+                ExternalJob.salary_period.is_not(None),
+                amount * per_year >= int(query.salary),
+            )
+        )
+    if query.posted_within is not None:
+        filters.append(posted() >= now - timedelta(days=query.posted_within))
+    return filters
+
+
+def contains(text: str) -> str:
+    """A LIKE pattern for text anywhere, with the text's own % and _ matched literally."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def summary(job: ExternalJob) -> CareerJobSummary:
+    sections = job_text.sections(job.description)
+    salary_given = job.salary_min is not None or job.salary_max is not None
+    return CareerJobSummary(
+        id=job.id,
+        title=job.title,
+        company=job.company_name,
+        source=None,
+        company_logo_url=job.company_logo_url,
+        department=job.department,
+        location=job.location,
+        work_arrangement=job.work_arrangement.label if job.work_arrangement else None,
+        employment_type=job.employment_type or "Not stated",
+        salary_min=job.salary_min,
+        salary_max=job.salary_max,
+        salary_currency=job.salary_currency if salary_given else None,
+        salary_period=job.salary_period if salary_given else None,
+        summary=sections.about[0] if sections.about else None,
+        published_at=job.source_posted_at,
+        expires_at=job.application_deadline,
+        origin="career_site",
+        source_provider=job.source.provider.label,
+        posting_url=job.posting_url,
+        apply_url=job.apply_url,
+        first_seen_at=job.first_seen_at,
+        last_verified_at=job.last_verified_at,
+    )
+
+
+def detail(job: ExternalJob) -> CareerJobDetail:
+    sections = job_text.sections(job.description)
+    return CareerJobDetail(
+        **summary(job).model_dump(),
+        about_role="\n\n".join(sections.about[1:]) or None,
+        responsibilities=sections.responsibilities,
+        requirements=sections.requirements,
+        preferred_qualifications=sections.preferred,
+        skills=sections.skills,
+    )

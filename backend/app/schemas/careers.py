@@ -10,7 +10,7 @@ from uuid import UUID
 
 from pydantic import EmailStr, Field, field_validator
 
-from app.core.enums import JobSource, Weekday, WorkArrangement
+from app.core.enums import Weekday, WorkArrangement
 from app.schemas.common import APIModel
 from app.schemas.demo import CareerJobDetail, CareerJobSummary, ResumeUpload
 
@@ -35,6 +35,8 @@ _LINKEDIN = re.compile(r"^https?://([a-z]{2,3}\.)?linkedin\.com/(in|pub)/[^\s/?#
 EmploymentFilter = Literal["full_time", "part_time", "contract", "internship"]
 # How recent, in days: the board's "Past 24 hours" to "Past month".
 POSTED_WITHIN_DAYS = (1, 3, 7, 14, 30)
+# The board's tabs besides All: who posted a Hirvello job, or jobs from employers' own careers sites.
+BoardSource = Literal["recruiter", "small_business", "career_sites"]
 
 
 class JobBoardQuery(APIModel):
@@ -46,7 +48,8 @@ class JobBoardQuery(APIModel):
     type           full_time, part_time, contract or internship; several mean any of them
     salary         "listed" (the job gives its pay), or the least yearly pay in USD (no currency conversion)
     posted_within  days: 1, 3, 7, 14 or 30
-    source         who posted it: recruiter or small_business (the tabs)
+    source         the tab: recruiter or small_business (who posted a Hirvello job), or career_sites (jobs
+                   collected from employers' own careers sites)
     """
 
     q: Annotated[str, Field(max_length=100)] | None = None
@@ -55,7 +58,7 @@ class JobBoardQuery(APIModel):
     type: list[EmploymentFilter] = []
     salary: Annotated[str, Field(pattern=r"^(listed|\d{1,8})$")] | None = None
     posted_within: int | None = None
-    source: JobSource | None = None
+    source: BoardSource | None = None
     limit: Annotated[int, Field(ge=1, le=50)] = 20
     offset: Annotated[int, Field(ge=0)] = 0
 
@@ -79,6 +82,7 @@ class JobBoardCounts(APIModel):
     all: int
     recruiter: int
     small_business: int
+    career_sites: int = 0
 
 
 class JobBoardPage(APIModel):

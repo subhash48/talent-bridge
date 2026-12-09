@@ -41,6 +41,14 @@ async def get_job(job_id: UUID, session: SessionDep) -> CareerJobDetail:
     return await careers.get_job(session, job_id)
 
 
+@router.get("/career-sites/jobs/{job_id}", response_model=CareerJobDetail, summary="A role from a careers site")
+async def get_career_site_job(job_id: UUID, session: SessionDep) -> CareerJobDetail:
+    """A job collected from an employer's own careers site, with where to apply (apply_url, on the employer's
+    site), the provider's posting date, and when Hirvello first saw it and last verified it. 404 job_not_found
+    once it has left the board."""
+    return await careers.get_career_site_job(session, job_id)
+
+
 @router.post("/jobs/{job_id}/apply", response_model=ApplicationResult, summary="Apply for a role")
 async def apply(
     job_id: UUID,

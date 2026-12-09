@@ -219,6 +219,15 @@ class CareerJobSummary(APIModel):
     shift: str | None = None
     work_days: list[Weekday] = []
     openings: int | None = None
+    # Where the job comes from (migration 024): posted on Hirvello, or collected from the employer's own careers
+    # site. A career-site job is applied for there (apply_url); its dates are the provider's, next to when Hirvello
+    # first saw it and last verified it was still open.
+    origin: Literal["hirvello", "career_site"] = "hirvello"
+    source_provider: str | None = None  # "Greenhouse", "Lever" or "Ashby"
+    posting_url: str | None = None
+    apply_url: str | None = None
+    first_seen_at: Timestamp | None = None
+    last_verified_at: Timestamp | None = None
 
 
 class CareerJobDetail(CareerJobSummary):

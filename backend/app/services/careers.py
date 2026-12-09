@@ -18,7 +18,7 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Literal
 
-from sqlalchemy import BigInteger, ColumnElement, and_, case, cast, func, or_, select, text
+from sqlalchemy import BigInteger, ColumnElement, and_, case, cast, func, literal, or_, select, text, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -38,7 +38,7 @@ from app.core.errors import AppError, ConflictError, NotFoundError
 from app.core.rate_limit import RateLimiter
 from app.integrations.email import DisabledEmail, EmailProvider
 from app.integrations.supabase_admin import SupabaseAdmin, SupabaseAdminError
-from app.models import Application, Candidate, CandidateStageHistory, Company, Job, User
+from app.models import Application, Candidate, CandidateStageHistory, Company, ExternalJob, Job, User
 from app.models.base import utcnow
 from app.schemas.careers import (
     ApplicationCreate,
@@ -51,7 +51,7 @@ from app.schemas.careers import (
     JobBoardPage,
     JobBoardQuery,
 )
-from app.services import account_provisioning, application_emails, resumes
+from app.services import account_provisioning, application_emails, job_feeds, resumes
 from app.services.activity_service import record_activity
 from app.services.ai.context import parse_requirements
 from app.services.demo_resumes import Resume, read_upload
@@ -198,29 +198,85 @@ async def get_job(session: AsyncSession, job_id: uuid.UUID) -> CareerJobDetail:
 
 
 async def search(session: AsyncSession, query: JobBoardQuery) -> JobBoardPage:
-    """One page of the board's jobs that match every filter, newest first. The tabs' counts apply every filter
-    but who posted it, so each tab says how many jobs it shows."""
+    """One page of the board's jobs that match every filter, newest first: Hirvello's own jobs and, under All and
+    "From career sites", jobs collected from employers' own careers sites (services/job_feeds.py). The tabs'
+    counts apply every filter but the tab, so each tab says how many jobs it shows."""
     now = utcnow()
     filters = [*public_job_criteria(now), *_filters(query, now)]
+    collected = [*job_feeds.listed_criteria(now), *job_feeds.board_filters(query, now)]
     rows = await session.execute(select(Job.posted_by, func.count()).where(*filters).group_by(Job.posted_by))
     per_source: dict[JobSource, int] = {JobSource(source): count for source, count in rows.all()}
+    career_sites = await session.scalar(select(func.count()).select_from(ExternalJob).where(*collected)) or 0
     counts = JobBoardCounts(
-        all=sum(per_source.values()),
+        all=sum(per_source.values()) + career_sites,
         recruiter=per_source.get(JobSource.RECRUITER, 0),
         small_business=per_source.get(JobSource.SMALL_BUSINESS, 0),
+        career_sites=career_sites,
     )
-    if query.source is not None:
-        filters.append(Job.posted_by == query.source)
-    jobs = await session.scalars(
-        select(Job).where(*filters).order_by(*_newest_first()).limit(query.limit).offset(query.offset)
-    )
-    return JobBoardPage(
-        items=[_summary(job) for job in jobs],
-        total=per_source.get(query.source, 0) if query.source is not None else counts.all,
-        counts=counts,
-        limit=query.limit,
-        offset=query.offset,
-    )
+    if query.source == "career_sites":
+        external = await session.scalars(
+            select(ExternalJob)
+            .where(*collected)
+            .order_by(job_feeds.posted().desc(), ExternalJob.id)
+            .limit(query.limit)
+            .offset(query.offset)
+        )
+        items = [job_feeds.summary(job) for job in external]
+        total = career_sites
+    elif query.source is not None:
+        source = JobSource(query.source)
+        jobs = await session.scalars(
+            select(Job)
+            .where(*filters, Job.posted_by == source)
+            .order_by(*_newest_first())
+            .limit(query.limit)
+            .offset(query.offset)
+        )
+        items = [_summary(job) for job in jobs]
+        total = per_source.get(source, 0)
+    else:
+        items = await _all_jobs(session, filters, collected, query)
+        total = counts.all
+    return JobBoardPage(items=items, total=total, counts=counts, limit=query.limit, offset=query.offset)
+
+
+async def _all_jobs(
+    session: AsyncSession,
+    filters: list[ColumnElement[bool]],
+    collected: list[ColumnElement[bool]],
+    query: JobBoardQuery,
+) -> list[CareerJobSummary]:
+    """One page of Hirvello's own and collected jobs together, newest first."""
+    native = select(Job.id.label("id"), _posted().label("posted"), literal(False).label("collected")).where(*filters)
+    external = select(
+        ExternalJob.id.label("id"), job_feeds.posted().label("posted"), literal(True).label("collected")
+    ).where(*collected)
+    both = union_all(native, external).subquery()
+    page = (
+        await session.execute(
+            select(both.c.id, both.c.collected)
+            .order_by(both.c.posted.desc(), both.c.id)
+            .limit(query.limit)
+            .offset(query.offset)
+        )
+    ).all()
+    native_ids = [row.id for row in page if not row.collected]
+    external_ids = [row.id for row in page if row.collected]
+    loaded: dict[uuid.UUID, CareerJobSummary] = {}
+    if native_ids:
+        loaded |= {job.id: _summary(job) for job in await session.scalars(select(Job).where(Job.id.in_(native_ids)))}
+    if external_ids:
+        rows = await session.scalars(select(ExternalJob).where(ExternalJob.id.in_(external_ids)))
+        loaded |= {job.id: job_feeds.summary(job) for job in rows}
+    return [loaded[row.id] for row in page if row.id in loaded]
+
+
+async def get_career_site_job(session: AsyncSession, job_id: uuid.UUID) -> CareerJobDetail:
+    """A job collected from an employer's careers site, while it's on the board. 404 job_not_found otherwise."""
+    job = await job_feeds.listed_job(session, job_id)
+    if job is None:
+        raise NotFoundError(NOT_LISTED, code="job_not_found")
+    return job_feeds.detail(job)
 
 
 def _filters(query: JobBoardQuery, now: datetime) -> list[ColumnElement[bool]]:
@@ -342,9 +398,7 @@ async def apply_as_candidate(
 
     status: Literal["submitted", "already_applied"] = "already_applied" if existing is not None else "submitted"
     logger.info("careers.applied_signed_in job=%s candidate=%s status=%s", job.id, candidate.id, status)
-    return CandidateApplyResult(
-        status=status, application_id=applied.id, job_title=job.title, company=job.company.name
-    )
+    return CandidateApplyResult(status=status, application_id=applied.id, job_title=job.title, company=job.company.name)
 
 
 async def _application_of(session: AsyncSession, candidate: Candidate, job: Job) -> Application | None:

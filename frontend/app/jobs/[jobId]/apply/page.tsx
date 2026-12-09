@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { ApplyForm } from "@/components/careers/ApplyForm";
@@ -21,6 +21,8 @@ export default async function ApplyPage({ params, searchParams }: Props) {
   const [job, user] = await Promise.all([getPublicJob((await params).jobId), getSignedInUser()]);
   if (!job) notFound();
   const from = boardFrom((await searchParams).from);
+  // A job from an employer's careers site is applied for there; its page links to the employer's own form.
+  if (job.origin === "career_site") redirect(jobHref(job.id, from));
   const next = jobHref(job.id, from, "apply");
   // The phone on file is a convenience: if the profile can't be read, the form still opens with the account's name and email.
   const profile = user?.role === "candidate" ? await getCandidateProfile().catch(() => null) : null;

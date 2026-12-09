@@ -1,11 +1,12 @@
-import { ArrowRight, Banknote, Clock } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Banknote, Clock } from "lucide-react";
 import Link from "next/link";
 
 import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { JobTags } from "@/components/jobs/JobTags";
-import { SourceBadge } from "@/components/jobs/SourceBadge";
+import { CareerSiteBadge, SourceBadge } from "@/components/jobs/SourceBadge";
 import { jobHref, postedLabel } from "@/components/jobs/board";
 import { buttonStyles } from "@/components/ui/Button";
+import { EXTERNAL_LINK_PROPS, safeExternalUrl } from "@/lib/external-url";
 import type { CareerJob } from "@/types/careers";
 
 type JobCardProps = {
@@ -23,6 +24,9 @@ export function JobCard({ job, from = "" }: JobCardProps) {
   const company = job.company ?? "Hiring company";
   const pay = job.salary ?? job.pay;
   const posted = postedLabel(job.publishedAt);
+  // A career-site job is applied for on the employer's own site; Hirvello's apply form is for Hirvello's jobs.
+  const external = job.origin === "career_site" ? safeExternalUrl(job.applyUrl) : null;
+  const badge = job.origin === "career_site" ? <CareerSiteBadge company={job.company} /> : job.source && <SourceBadge source={job.source} />;
 
   return (
     <article
@@ -42,7 +46,7 @@ export function JobCard({ job, from = "" }: JobCardProps) {
         </div>
       </div>
 
-      <JobTags job={job} lead={job.source && <SourceBadge source={job.source} />} className="mt-4" />
+      <JobTags job={job} lead={badge} className="mt-4" />
 
       {pay && (
         <p className="mt-4 flex items-center gap-2 text-[0.9375rem] font-semibold text-ink">
@@ -71,14 +75,29 @@ export function JobCard({ job, from = "" }: JobCardProps) {
           >
             View details
           </Link>
-          <Link
-            href={jobHref(job.id, from, "apply")}
-            aria-describedby={titleId}
-            className={buttonStyles({ size: "lg", className: "px-4 text-[0.875rem]" })}
-          >
-            Apply now
-            <ArrowRight aria-hidden className="transition-transform duration-200 group-hover/card:translate-x-0.5" />
-          </Link>
+          {job.origin === "career_site" ? (
+            external && (
+              <a
+                href={external}
+                {...EXTERNAL_LINK_PROPS}
+                aria-describedby={titleId}
+                className={buttonStyles({ size: "lg", className: "px-4 text-[0.875rem]" })}
+              >
+                Apply on site
+                <ArrowUpRight aria-hidden />
+                <span className="sr-only"> (opens the employer&apos;s site in a new tab)</span>
+              </a>
+            )
+          ) : (
+            <Link
+              href={jobHref(job.id, from, "apply")}
+              aria-describedby={titleId}
+              className={buttonStyles({ size: "lg", className: "px-4 text-[0.875rem]" })}
+            >
+              Apply now
+              <ArrowRight aria-hidden className="transition-transform duration-200 group-hover/card:translate-x-0.5" />
+            </Link>
+          )}
         </div>
       </div>
     </article>

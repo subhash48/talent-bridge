@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toaster";
 import { useLiveQuery } from "@/hooks/useLiveQuery";
+import { quoteText } from "@/lib/evidence";
 import { errorMessage } from "@/services/api";
 import { answerQuestion, myScreening, submitEvidence } from "@/services/screening";
 import type { CandidateScreening } from "@/types/screening";
@@ -41,7 +42,7 @@ export function ApplicationMaterial({ applicationId }: { applicationId: string }
                 {item.label}
                 <span className="sr-only">{item.shown ? ": found in your material" : ": not found in your material"}</span>
               </p>
-              {item.found.map((quote) => <p key={quote} className="mt-0.5 ml-5.5 border-l-2 border-brand/30 pl-2 text-charcoal">{quote}</p>)}
+              {item.found.map((quote) => <p key={quote} className="mt-0.5 ml-5.5 border-l-2 border-brand/30 pl-2 text-charcoal">{quoteText(quote)}</p>)}
               {!item.shown && <p className="mt-0.5 ml-5.5 text-stone">Not found in what you sent. If you have this experience, you can add it below.</p>}
             </li>
           ))}

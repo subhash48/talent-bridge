@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { Bullets, PanelError, PanelLoading, SectionTitle, StatusBadge } from "@/components/copilot/parts";
 import { useRequest } from "@/hooks/useRequest";
+import { quoteText } from "@/lib/evidence";
 import { analyse } from "@/services/career";
 import type { CriterionResult } from "@/types/career";
 import type { JobOrigin } from "@/types/careers";
@@ -110,7 +111,7 @@ function CriteriaList({ title, items }: { title: string; items: CriterionResult[
                   <li key={`${evidence.quote}-${evidence.term}`} className="rounded-[10px] border-l-2 border-brand/40 bg-surface px-3 py-2">
                     <p className="flex items-start gap-1.5 text-[13px] text-ink">
                       <Quote aria-hidden className="mt-0.5 size-3.5 shrink-0 text-faint" />
-                      <span>{evidence.quote}</span>
+                      <span>{quoteText(evidence.quote)}</span>
                     </p>
                     <p className="mt-1 text-[12px] text-stone">
                       {[

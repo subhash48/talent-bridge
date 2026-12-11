@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toaster";
 import { useRequest } from "@/hooks/useRequest";
+import { quoteText } from "@/lib/evidence";
 import { errorMessage } from "@/services/api";
 import { draftDocument, saveDocument } from "@/services/career";
 import { DOCUMENT_KINDS, type DocumentKind, type Draft } from "@/types/career";
@@ -137,7 +138,7 @@ export function DraftsPanel({ jobId, origin, resumeId }: Props) {
               <summary className="cursor-pointer font-medium text-ink">Based on these lines of your résumé</summary>
               <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-charcoal">
                 {draft.groundedOn.map((line) => (
-                  <li key={line}>{line}</li>
+                  <li key={line}>{quoteText(line)}</li>
                 ))}
               </ul>
             </details>

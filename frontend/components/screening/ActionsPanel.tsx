@@ -9,6 +9,7 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { quoteText } from "@/lib/evidence";
 import { STATUS_LABELS, type EvidenceStatus } from "@/types/career";
 import type { Decision, ScreeningDetail, ScreeningResult, Teammate } from "@/types/screening";
 
@@ -206,7 +207,7 @@ function CriterionRow({ result, onOverride }: { result: ScreeningResult; onOverr
       )}
       {result.evidence.slice(0, 2).map((item) => (
         <p key={item.quote} className="mt-1 border-l-2 border-brand/40 pl-2 text-charcoal">
-          {item.quote} <span className="text-stone">({item.match === "related" ? `related: ${item.term}` : item.contextLabel}{item.entry ? `, ${item.entry}` : ""})</span>
+          {quoteText(item.quote)} <span className="text-stone">({item.match === "related" ? `related: ${item.term}` : item.contextLabel}{item.entry ? `, ${item.entry}` : ""})</span>
         </p>
       ))}
       {open ? (

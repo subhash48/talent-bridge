@@ -79,7 +79,7 @@ async def answer(
     question.answered_at = utcnow()
     question.status = "answered"
     await audit.record(
-        session, "screening.clarification_answered", actor=None, entity_type="clarification_request",
+        session, "screening.clarification_answered", actor=None, actor_role="candidate", entity_type="clarification_request",
         entity_id=question.id, company_id=application.job.company_id, job_id=application.job_id, application_id=application.id,
     )  # fmt: skip
     await session.commit()
@@ -109,7 +109,7 @@ async def submit(
     )
     session.add(row)
     await audit.record(
-        session, "screening.submission_received", actor=None, entity_type="evidence_submission", entity_id=row.id,
+        session, "screening.submission_received", actor=None, actor_role="candidate", entity_type="evidence_submission", entity_id=row.id,
         company_id=application.job.company_id, job_id=application.job_id, application_id=application.id,
         details={"kind": body.kind, "criterion_id": body.criterion_id},
     )  # fmt: skip

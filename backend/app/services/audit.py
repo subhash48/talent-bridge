@@ -47,6 +47,7 @@ async def record(
     action: str,
     *,
     actor: User | None,
+    actor_role: str | None = None,
     entity_type: str,
     entity_id: uuid.UUID | None = None,
     company_id: uuid.UUID | None = None,
@@ -54,12 +55,15 @@ async def record(
     application_id: uuid.UUID | None = None,
     details: dict[str, Any] | None = None,
 ) -> AuditEvent:
-    """Add one event to the session (the caller's transaction commits it with the change it records)."""
+    """Add one event to the session (the caller's transaction commits it with the change it records).
+
+    A candidate has no staff account, so their events come with `actor_role="candidate"` and no actor: the
+    application they belong to says who."""
     event = AuditEvent(
         id=uuid.uuid4(),
         company_id=company_id,
         actor_user_id=actor.id if actor else None,
-        actor_role=_role(actor),
+        actor_role=actor_role or _role(actor),
         action=action,
         entity_type=entity_type,
         entity_id=entity_id,

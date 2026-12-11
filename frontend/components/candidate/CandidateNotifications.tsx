@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CalendarDays, MessageSquareText, Route, type LucideIcon } from "lucide-react";
+import { Bell, BellRing, CalendarDays, HandHelping, MessageCircleQuestion, MessageSquareText, Route, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -13,20 +13,31 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/DropdownMenu";
+import { useLiveQuery } from "@/hooks/useLiveQuery";
 import { attentionKey, portalNotifications, type PortalNotification } from "@/lib/portal-notifications";
 import { cn } from "@/lib/utils";
+import { listNotices } from "@/services/career";
+import type { PortalNotice } from "@/types/notices";
 
 const ICONS: Record<PortalNotification["kind"], LucideIcon> = {
   message: MessageSquareText,
   interview: CalendarDays,
   stage: Route,
+  question: MessageCircleQuestion,
+  gig: HandHelping,
+  alert: BellRing,
 };
 
-/** Derived from the candidate's own records: unread messages, interviews and stage changes, across their applications. */
+/**
+ * Derived from the candidate's own records: hiring teams' questions, unread messages, interviews and stage changes
+ * across their applications, then gigs and job alerts.
+ */
 export function CandidateNotifications() {
   const { me } = useCandidatePortal();
   const [seenKey, setSeenKey] = useState("");
-  const key = attentionKey(me);
+  // Every page has the bell, so a failure here just leaves it with what the portal already knows.
+  const { data: notices = [] } = useLiveQuery(listNotices, { intervalMs: 60_000 });
+  const key = attentionKey(me, notices);
   const unseen = key !== "" && key !== seenKey;
 
   return (
@@ -43,16 +54,16 @@ export function CandidateNotifications() {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-[20rem]">
         <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-        <NotificationItems />
+        <NotificationItems notices={notices} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
 // Rendered only while the menu is open, so times are formatted in the browser.
-function NotificationItems() {
+function NotificationItems({ notices }: { notices: PortalNotice[] }) {
   const { me, selectApplication } = useCandidatePortal();
-  const items = portalNotifications(me);
+  const items = portalNotifications(me, notices);
   if (items.length === 0) return <p className="px-2.5 py-3 text-sm text-stone">You’re all caught up.</p>;
 
   return items.map((item) => {

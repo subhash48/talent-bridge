@@ -24,6 +24,7 @@ import type {
   TrackedItem,
 } from "@/types/career";
 import type { ResumeUpload } from "@/types/careers";
+import type { PortalNotice } from "@/types/notices";
 import { fromSummary } from "@/services/careers";
 
 // The candidate's own career workspace (/candidate/resumes, saved-jobs, job-views, alerts, tracker, documents,
@@ -38,6 +39,11 @@ const remove: RequestInit = { method: "DELETE" };
 const job = (summary: ApiCareerJobSummary | null): CareerJob | null => (summary ? fromSummary(summary) : null);
 
 // Résumés
+
+/** Hiring teams' questions, gig messages and responses, and alert matches waiting for the candidate. */
+export async function listNotices(): Promise<PortalNotice[]> {
+  return camelize(await apiFetch("/candidate/notices"));
+}
 
 export async function listResumes(): Promise<PortalResume[]> {
   return camelize(await apiFetch("/candidate/resumes"));

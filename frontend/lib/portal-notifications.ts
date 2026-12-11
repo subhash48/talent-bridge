@@ -1,9 +1,10 @@
 import { DURATION, firstName, formatSchedule } from "@/lib/format";
+import type { PortalNotice } from "@/types/notices";
 import type { CandidateMeResponse } from "@/types/portal";
 
 export type PortalNotification = {
   id: string;
-  kind: "message" | "interview" | "stage";
+  kind: "message" | "interview" | "stage" | PortalNotice["kind"];
   title: string;
   description?: string;
   href: string;
@@ -16,10 +17,11 @@ export type PortalNotification = {
 /**
  * Notifications derived from /candidate/me rather than stored: unread messages, the next interview
  * and recent stage changes for the application on screen, then unread messages and interviews this
- * week for the candidate's other applications. Only items that need action count towards the bell's badge.
+ * week for the candidate's other applications. A hiring team's questions come first, and gigs and job
+ * alerts last (GET /candidate/notices). Only items that need action count towards the bell's badge.
  */
-export function portalNotifications(me: CandidateMeResponse, now = Date.now()): PortalNotification[] {
-  const items: PortalNotification[] = [];
+export function portalNotifications(me: CandidateMeResponse, notices: PortalNotice[] = [], now = Date.now()): PortalNotification[] {
+  const items: PortalNotification[] = notices.filter((notice) => notice.kind === "question");
   const message = me.latestMessage;
   if (me.unreadMessages > 0 && message) {
     const from = message.sender === "system" ? message.senderName : firstName(message.senderName);
@@ -94,12 +96,12 @@ export function portalNotifications(me: CandidateMeResponse, now = Date.now()): 
       });
     }
   }
-  return items;
+  return [...items, ...notices.filter((notice) => notice.kind !== "question")];
 }
 
 /** Changes whenever something new needs action, so the badge comes back after it was dismissed. */
-export function attentionKey(me: CandidateMeResponse): string {
-  const parts = [];
+export function attentionKey(me: CandidateMeResponse, notices: PortalNotice[] = []): string {
+  const parts = notices.filter((notice) => notice.attention).map((notice) => notice.id);
   if (me.unreadMessages > 0 && me.latestMessage) parts.push(`message:${me.latestMessage.id}`);
   if (me.nextInterview?.canConfirm) parts.push(`confirm:${me.nextInterview.id}`);
   for (const other of me.applications) {

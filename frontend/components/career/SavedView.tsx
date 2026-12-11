@@ -2,6 +2,7 @@
 
 import { Bell, BellOff, Bookmark, BookmarkX, Clock, Eye, HandHelping, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 
 import { CandidateHeader } from "@/components/candidate/CandidateHeader";
@@ -30,7 +31,8 @@ const TABS = [
 
 /** Saved jobs and gigs, recently viewed jobs and job alerts: the candidate's own, never shared with an employer. */
 export function SavedView() {
-  const [tab, setTab] = useState("saved");
+  const wanted = useSearchParams().get("tab");
+  const [tab, setTab] = useState(TABS.some((item) => item.value === wanted) ? (wanted as string) : "saved");
   return (
     <>
       <CandidateHeader title="Saved & alerts" subtitle="Jobs and gigs you saved, jobs you looked at, and searches that tell you about new jobs." />
@@ -208,14 +210,14 @@ function Alerts() {
       <EmptyState
         icon={Bell}
         title="No job alerts yet"
-        description="Search the job board, then choose Save this search. New matches show here."
+        description="Search the job board, then choose Save this search. New matches show here and under the bell."
         action={<Link href="/jobs" className={buttonStyles()}><Search aria-hidden /> Search jobs</Link>}
       />
     );
   }
   return (
     <>
-      <p className="mb-3 text-[13px] text-stone">New matches show here. Hirvello doesn&apos;t email alerts yet.</p>
+      <p className="mb-3 text-[13px] text-stone">New matches show here and under the bell. Hirvello doesn&apos;t email alerts yet.</p>
       <ul className="flex flex-col gap-3">
         {query.data.map((alert: JobAlert) => (
           <li key={alert.id} className="rounded-[14px] bg-overlay/70 p-4 ring-1 ring-ink/[0.06]">

@@ -282,7 +282,7 @@ On every job page, for a signed-in candidate (`/api/v1/candidate/copilot/*`, `ba
 - **Messages**: outreach, follow-ups and cover letters built on lines of the résumé the draft names. Copied and sent by the candidate; Hirvello sends nothing.
 - **Interview**: likely questions and a schedule, saying that Hirvello doesn't know the employer's process.
 
-The portal keeps the rest: résumé versions, saved jobs and gigs, alerts (shown on the page, not emailed), drafts, projects, and a tracker that keeps an employer's status apart from the candidate's own notes. All of it is the candidate's alone and can be deleted under Privacy.
+The portal keeps the rest: résumé versions, saved jobs and gigs, alerts (shown in the portal, not emailed), drafts, projects, and a tracker that keeps an employer's status apart from the candidate's own notes. All of it is the candidate's alone and can be deleted under Privacy.
 
 ### Applying without an account
 

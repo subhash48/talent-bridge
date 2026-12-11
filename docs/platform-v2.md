@@ -60,7 +60,7 @@ built on top of it, and the decisions that shape it. It is kept current as the w
 
 - **Blind review** covers the screening API and page. Candidates, Messages and Interviews still show names.
 - **One email is one kind of account.** Someone on an employer's staff needs another email to use Gigs.
-- **Job alerts** show new matches on their page. They aren't emailed.
+- **Job alerts** show new matches on their page and under the portal's bell. They aren't emailed.
 - **Uploads** are checked by content type and size, not scanned for viruses.
 - **No job source is registered.** Each needs its employer's agreement (`python -m app.db.job_sources`).
 - **The AI paths** are tested with a scripted provider. With no provider the rules answer, and say so.

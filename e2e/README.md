@@ -1,6 +1,6 @@
 # End-to-end journeys
 
-Hirvello's three journeys, run in a real (headless) browser against the whole stack: a database built
+Hirvello's journeys, run in a real (headless) browser against the whole stack: a database built
 from every migration, the demo seed, the backend and a production build of the frontend. Nothing is mocked
 in Hirvello itself. Only Supabase Auth is replaced: `fake-auth.mjs` is a small stand-in that signs real
 tokens and puts every email in an outbox the journeys read, so no one's inbox is involved.
@@ -14,6 +14,20 @@ tokens and puts every email in an outbox the journeys read, so no one's inbox is
 | `alex`            | Alex's full workspace: every section, Encord's pipeline only, never Sam's applicants                |
 | `sam`             | Sam's Simple Hire: describes a cashier job and posts it, finds 3 applicants with reasons, sees their numbers, asks them to interview (nothing sent before Send), on a phone too |
 | `employerSignup`  | A new small business signs up, chooses Simple Hire, lands in an empty workspace                     |
+| `jobBoard`        | The board's search, tabs and filters, and applying from it                                          |
+| `googleAuth`      | Signing in and up with Google                                                                       |
+| `employerJobBoard`| What each kind of employer's posting looks like on the board                                        |
+| `passwordReset`   | Asking for a new password and setting it                                                            |
+| `careerCopilot`   | A candidate uses the Copilot on a job, applies without sharing a number, and finds it all in the portal |
+| `screening`       | Criteria approved, evidence quoted, a question asked and answered, a decision that moves nobody, blind review |
+| `gigs`            | A request drafted, published, answered, chosen and closed; one involving a child refused            |
+| `simpleHireSteps` | Sam notes and moves along an applicant in plain words                                               |
+| `accessControl`   | Sixteen requests across accounts and workspaces that must be refused                                |
+| `accessibility`   | axe (serious and critical) and phone width on every new page                                        |
+| `boardSamples`    | The sample employers, one per tab, and hiding them                                                  |
+
+`careerCopilot` and after are in `platform-journeys.mjs`. `screening` and `simpleHireSteps` build on the people the
+journeys before them made, so run those on their own only on a database that has had a full run.
 
 ## Running them
 

@@ -19,6 +19,7 @@ import {
   SIGNUP_LINK,
 } from "@/components/site/nav";
 import { buttonStyles } from "@/components/ui/Button";
+import { useSignedIn } from "@/lib/signed-in";
 import { cn } from "@/lib/utils";
 
 /** The places in the bar, in order. Find Jobs comes straight after Home; the solutions and company pages are in the footer. */
@@ -56,10 +57,14 @@ const isScrolledOnServer = () => false;
  * middle, then Sign in, Book a demo and Create account on the right, all straight on the sky with one thin line under
  * them. No box, no shadow: the bar is clear at the top of the page and takes a little of the mist once the page
  * scrolls under it, so the words stay readable. Under lg the places fold into one menu behind a button, and the bar
- * keeps the logo, Create account and that button. Between lg and xl the spacing tightens so nothing wraps or touches.
+ * keeps the logo, Create account and that button. Signed in, My Hirvello takes the place of Sign in and Create
+ * account: it opens their portal or workspace. Between lg and xl the spacing tightens so nothing wraps or touches.
  */
 export function SiteHeader() {
   const pathname = usePathname();
+  const signedIn = useSignedIn();
+  // Signed in, / opens their own portal or workspace.
+  const account = signedIn ? { href: "/", label: "My Hirvello" } : SIGNUP_LINK;
   // The menu remembers the page it was opened on, so leaving that page by any means closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
@@ -122,17 +127,19 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2 lg:gap-4 xl:gap-6 min-[1440px]:col-start-3 min-[1440px]:justify-self-end min-[1440px]:gap-7">
-          <Link href={LOGIN_LINK.href} aria-current={current(LOGIN_LINK.href)} className={cn(linkStyles, "hidden lg:inline-flex")}>
-            {LOGIN_LINK.label}
-          </Link>
+          {!signedIn && (
+            <Link href={LOGIN_LINK.href} aria-current={current(LOGIN_LINK.href)} className={cn(linkStyles, "hidden lg:inline-flex")}>
+              {LOGIN_LINK.label}
+            </Link>
+          )}
           <a href={DEMO_LINK.href} {...NEW_TAB} className={cn(linkStyles, "hidden lg:inline-flex")}>
             {DEMO_LINK.label}
             <span className="sr-only">{NEW_TAB_NOTE}</span>
             <ArrowUpRight aria-hidden className="size-4" strokeWidth={2} />
           </a>
           {/* Below 360px the logo, this and the menu button don't fit on one line; the menu has it full width. */}
-          <Link href={SIGNUP_LINK.href} className={buttonStyles({ size: "lg", className: "px-5 max-[359px]:hidden" })}>
-            {SIGNUP_LINK.label}
+          <Link href={account.href} className={buttonStyles({ size: "lg", className: "px-5 max-[359px]:hidden" })}>
+            {account.label}
           </Link>
           <button
             ref={menuButton}
@@ -165,11 +172,13 @@ export function SiteHeader() {
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link href={LOGIN_LINK.href} onClick={close} aria-current={current(LOGIN_LINK.href)} className={menuLinkStyles}>
-                  {LOGIN_LINK.label}
-                </Link>
-              </li>
+              {!signedIn && (
+                <li>
+                  <Link href={LOGIN_LINK.href} onClick={close} aria-current={current(LOGIN_LINK.href)} className={menuLinkStyles}>
+                    {LOGIN_LINK.label}
+                  </Link>
+                </li>
+              )}
               <li>
                 <a href={DEMO_LINK.href} {...NEW_TAB} onClick={close} className={menuLinkStyles}>
                   {DEMO_LINK.label}
@@ -178,8 +187,8 @@ export function SiteHeader() {
                 </a>
               </li>
             </ul>
-            <Link href={SIGNUP_LINK.href} onClick={close} className={buttonStyles({ size: "lg", className: "mt-3 w-full" })}>
-              {SIGNUP_LINK.label}
+            <Link href={account.href} onClick={close} className={buttonStyles({ size: "lg", className: "mt-3 w-full" })}>
+              {account.label}
             </Link>
           </div>
         </nav>

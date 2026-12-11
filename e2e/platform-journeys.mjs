@@ -195,7 +195,11 @@ export function platformJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, sh
     await signIn(mine, casey.email, "candidate", casey.password);
     await mine.waitForURL("**/candidate**", { timeout: 20000 });
     const [application] = await sql("select id from applications where job_id = $1", [role.id]);
-    await mine.goto(`${WEB}/candidate/application/${application.id}`);
+    await mine.getByRole("button", { name: "Notifications" }).click();
+    const asked = mine.getByRole("menuitem", { name: /has a question about your application/ });
+    check("B: the candidate's bell says there's a question", await shows(asked));
+    await asked.click();
+    await mine.waitForURL(`**/candidate/application/${application.id}`, { timeout: 20000 });
     check("B: the candidate sees the question", await shows(mine.getByText("Have you run Kubernetes in production?")));
     const seen = await main(mine).innerText();
     check("B: and no decision or reviewer's note", !/Hold|Waiting for the Kubernetes answer|Alex Chen: /.test(seen));
@@ -297,6 +301,8 @@ export function platformJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, sh
     const role = await job();
     const [alex, sam, sophia, rosa] = await Promise.all(["alex.chen@encord.example", "sam@samscafe.example", "sophia.martinez@example.com", "rosa.navarro@example.com"].map((email) => token(email)));
     const [own] = await sql("select a.id, a.candidate_id from applications a join candidates c on c.id = a.candidate_id join jobs j on j.id = a.job_id join companies k on k.id = j.company_id where c.email = 'sophia.martinez@example.com' and k.slug = 'encord' limit 1");
+    // Someone who has only ever applied to Encord: Sophia may have applied to Sam's Cafe too, in which case Sam may see her.
+    const [stranger] = await sql("select a.candidate_id from applications a join jobs j on j.id = a.job_id join companies k on k.id = j.company_id group by 1 having bool_and(k.slug = 'encord') limit 1");
     const docx = readFileSync(resume).toString("base64");
     const library = await api(sophia, "POST", "/candidate/resumes", { resume: { file_name: "mine.docx", content_type: "", data: docx } });
     const id = library.json.id;
@@ -308,7 +314,7 @@ export function platformJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, sh
       ["another candidate's résumé in the Copilot", rosa, "POST", "/candidate/copilot/analysis", { job_id: role.id, resume_id: id }, 404],
       ["another candidate's screening", rosa, "GET", `/candidate/applications/${own.id}/screening`, undefined, 404],
       ["another company's applicant", sam, "GET", `/applications/${own.id}/screening`, undefined, 404],
-      ["another company's candidate", sam, "GET", `/candidates/${own.candidate_id}`, undefined, 404],
+      ["another company's candidate", sam, "GET", `/candidates/${stranger.candidate_id}`, undefined, 404],
       ["another company's screening queue", sam, "GET", `/jobs/${role.id}/screening`, undefined, 404],
       ["running another company's screening", sam, "POST", `/applications/${own.id}/screening/run`, {}, 404],
       ["revealing another company's applicant", sam, "POST", `/applications/${own.id}/screening/reveal`, {}, 404],
@@ -321,6 +327,8 @@ export function platformJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, sh
       const { status } = await api(bearer, method, where, body);
       check(`E: ${what} is refused`, [expected].flat().includes(status), `got ${status}`);
     }
+    const seen = await api(sam, "GET", `/candidates/${own.candidate_id}`);
+    check("E: one employer's applicant never shows another's application", !JSON.stringify(seen.json).includes(own.id));
     const [roleRow] = await sql("select role from users where email = 'sophia.martinez@example.com'");
     check("E: nobody's role changed", roleRow.role === "candidate");
     await api(sophia, "DELETE", `/candidate/resumes/${id}`);

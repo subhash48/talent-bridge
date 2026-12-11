@@ -512,7 +512,7 @@ async function sam(browser) {
   await page.getByRole("button", { name: "Edit" }).first().click();
   check("Edit opens the short form", (await page.locator('input[id$="-pay"]').count()) === 1);
   await page.getByRole("button", { name: "Post Job" }).first().click();
-  await page.getByText("Posted").first().waitFor({ timeout: 20000 });
+  await page.getByRole("button", { name: "Posting…" }).first().waitFor({ state: "detached", timeout: 20000 });
   const jobs = await sql("select j.status, j.pay, j.shift, j.work_days from jobs j join companies c on c.id = j.company_id where c.slug = 'sams-cafe' and j.title = 'Cashier'");
   check("the cashier job is posted and open", jobs[0]?.status === "open" && jobs[0]?.pay === "$16/hour");
   await page.screenshot({ path: path.join(SHOTS, "sam-posted.png") });

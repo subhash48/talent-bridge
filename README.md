@@ -2,19 +2,20 @@
 
 Hirvello makes sure candidates never get forgotten during hiring. It catches communication gaps (a stage change nobody mentioned, a question with no reply, an interview with no follow-up), helps recruiters send personalized updates (AI drafts, the recruiter edits and approves), and gives every candidate a clear next step and interview preparation in their own portal.
 
-**Status:** the native MVP, with three journeys on one product and one backend:
+**Status:** four products on one account system and one backend:
 
-- **Candidates** find roles from recruiters and small businesses on the job board (`/jobs`), apply signed in (email and password, or Google) or without an account (then create a password from the confirmation email), and follow every application in the candidate portal.
-- **Recruiting teams** work in the full workspace, from **Today**: who needs an update, with a draft ready to review.
+- **Candidates** find roles from recruiters and small businesses on the job board (`/jobs`), apply signed in (email and password, or Google) or without an account (then create a password from the confirmation email), and follow every application in the candidate portal. On every job the **Career Copilot** shows what their résumé says against it and helps them prepare.
+- **Recruiting teams** work in the full workspace, from **Today**: who needs an update, with a draft ready to review. **Screening** reads each applicant's own material against the job's approved criteria, quoting the passages; people decide.
 - **Small businesses** use **Simple Hire**: one big "What would you like to do?" button, plain words, and the same assistant underneath ("Post a kitchen job for Friday and Saturday evenings, $18 an hour").
+- **Anyone** with a candidate account can ask for help from other people, or offer theirs, on **Hirvello Gigs** (`/gigs`).
 
 Each employer is its own workspace, and none sees another's applicants. Every message an employer approves reaches the candidate's portal, and their inbox when email (Resend) is configured.
 
 ## Repository
 
-- `frontend/` — Next.js app: the public website (`/`, `/for-recruiters`, `/for-small-businesses`, `/for-candidates`, `/about`, `/contact`, `/start`, `/privacy`, `/terms`), sign-in and sign-up (`/signin`, `/login`, `/signup`, `/signup/employer`, `/onboarding/workspace`), the public job board (`/jobs`, each role at `/jobs/[id]`, applying at `/jobs/[id]/apply`; old `/careers` links redirect there), the full recruiter workspace (`/recruiter`), Simple Hire (`/hire`) and the candidate portal (`/candidate`).
+- `frontend/` — Next.js app: the public website (`/`, `/for-recruiters`, `/for-small-businesses`, `/for-candidates`, `/about`, `/contact`, `/start`, `/privacy`, `/terms`), sign-in and sign-up (`/signin`, `/login`, `/signup`, `/signup/employer`, `/onboarding/workspace`), the gig board (`/gigs`), the public job board (`/jobs`, each role at `/jobs/[id]`, applying at `/jobs/[id]/apply`; old `/careers` links redirect there), the full recruiter workspace (`/recruiter`), Simple Hire (`/hire`) and the candidate portal (`/candidate`).
 - `backend/` — FastAPI service under `/api/v1`: accounts and workspaces, jobs, candidates, applications, interviews, messages, communication (SLA rules, drafts, delivery, analytics), the assistants, the careers site, the website's contact form and an optional Ashby integration.
-- `supabase/` — Postgres migrations (`001`–`022`) and the demo seed (`seed.sql`, generated from `backend/app/db/seed_data.py`).
+- `supabase/` — Postgres migrations (`001`–`028`) and the demo seed (`seed.sql`, generated from `backend/app/db/seed_data.py`).
 - `e2e/` — the three journeys end to end in a real browser ([e2e/README.md](e2e/README.md)).
 
 ## Quickstart
@@ -43,11 +44,12 @@ Every data call goes through `frontend/services/*` to `NEXT_PUBLIC_API_URL` (def
 
 **Supabase**
 
-1. Apply `supabase/migrations/001`–`022` in order (`supabase db push --db-url "$DATABASE_URL"`, the SQL editor, or `supabase db reset` locally with the [Supabase CLI](https://supabase.com/docs/guides/local-development)). Never edit a migration that has been applied; add the next number instead. `015` (communication) and `016` (careers résumés) only add tables; `017` adds employers; `018` adds `applications.candidate_messaging_enabled` (off by default, and on where the candidate had already written). The backend reads each new column, so apply a migration before deploying the code that needs it:
+1. Apply `supabase/migrations/001`–`028` in order (`supabase db push --db-url "$DATABASE_URL"`, the SQL editor, or `supabase db reset` locally with the [Supabase CLI](https://supabase.com/docs/guides/local-development)). Never edit a migration that has been applied; add the next number instead. `015` (communication) and `016` (careers résumés) only add tables; `017` adds employers; `018` adds `applications.candidate_messaging_enabled` (off by default, and on where the candidate had already written). The backend reads each new column, so apply a migration before deploying the code that needs it:
    - `019` makes each company a workspace: `companies.workspace_mode` (`full` or `simple`), `users.company_id` (the staff who exist today get the oldest company, the one `017` gave the jobs; candidates never have one) and per-workspace SLA rules (`communication_rules.company_id`).
    - `020` adds a small business's job facts (`jobs.pay`, `shift`, `work_days`, `openings`) and what each application says (`applications.phone`, `linkedin_url`, `availability`, `experience_note`); the phone number already on each person becomes their existing applications' own.
    - `021` adds `contact_requests`, for the website's contact form.
    - `022` adds the job board's columns to `jobs`: `posted_by` (`recruiter` or `small_business`, taken from the employer's workspace when the job is posted and never changed afterwards; existing jobs get their company's), `work_arrangement` (`onsite`, `hybrid`, `remote`; existing jobs are read from their location text), `salary_min`/`salary_max`/`salary_currency`/`salary_period`, `visibility` (`public` or `private`), `published_at` (the first time it opened; existing open and closed jobs get their creation time) and `expires_at` (when it leaves the board). A trigger fills `posted_by` and `published_at` for a backend still on the previous release, so apply `022` first, then deploy.
+   - `023` adds `audit_events` and `ai_generations`; `024` `job_sources` and `external_jobs`; `025` the candidate's own career records (saved jobs, alerts, drafts, projects, tracker) and `candidate_resumes.purpose`, with every existing résumé marked as sent with its application; `026` the screening tables with `jobs.blind_review`, `applications.assigned_to` and `review_flag`; `027` the gig tables; `028` `applications.phone_consented_at`. They add tables, and columns that are nullable or have a default, so the previous release keeps working on a database that has them: apply `023`–`028`, then deploy.
 
    Each one's backfill leaves `updated_at` as it was, and `e2e/make_db.py` applies them all to an empty database on every end-to-end run.
 2. Set `DATABASE_URL` in `backend/.env` to the project's connection string (direct or pooler), replacing `[YOUR-PASSWORD]` including the brackets.
@@ -256,7 +258,8 @@ A candidate's panel and page have Application, Interviews, Messages, Activity an
 
 - **Posting a job.** "I need two workers for my restaurant. Evening shift, $18 an hour. They should have kitchen experience and be available Friday and Saturday." becomes a **Ready to post** card: Kitchen Assistant (marked as a suggestion, since it wasn't said), $18/hour, Evening shift, Friday + Saturday, 2 openings, kitchen experience, with **Post Job** and **Edit** (a short form, not a big one). Nothing is written by AI into it, and nothing is posted until Post Job. "Make it $19 an hour" changes the same card.
 - **Finding applicants.** "Show me 3 applicants with kitchen experience who are available Friday and Saturday." lists people who applied to this business, each with visible reasons (✓ Kitchen experience, ✓ Friday available, or what's missing), from what they wrote and the days they said they can work. No scores and no ranking, and nothing personal is read.
-- **Phone numbers.** "Show me their phone numbers." shows the name, number and job of the ticked applicants: only numbers people gave this business when they applied to it. Hirvello never looks anyone up anywhere else, and says so if asked to.
+- **Where things are.** Each applicant has plain-word steps (New, Coming in to meet…), private notes, and **Not moving forward**.
+- **Phone numbers.** A number is passed on only if the person ticked that this employer may call or text them. "Show me their phone numbers." shows the name, number and job of the ticked applicants: only numbers people gave this business when they applied to it. Hirvello never looks anyone up anywhere else, and says so if asked to.
 - **Messages and interviews.** "Message these three." or "Ask them if they can come in Tuesday between 2 and 5." drafts one message each to read, change or leave out; **Send** sends exactly what's shown. Interview requests get a time each in the window and an interview record in Hirvello. No calendar is connected, so none is claimed; whoever doesn't fit is asked when they can come instead.
 
 ## Job board
@@ -267,11 +270,45 @@ A candidate's panel and page have Application, Interviews, Messages, Activity an
 
 **Sample employers.** `python -m app.db.board_samples` adds five fictional recruiting companies (Fernbrook Analytics, Halcyon Health, Ridgeline Freight, Lanternfish Learning, Solvane Energy) and five fictional small businesses (Bluebird Coffee Co., Greenleaf Landscaping, Elm Street Auto Repair, Sunny Paws Pet Care, Harbor Lane Dental), each with one open, public job with pay, so the board shows more than one employer on both tabs. Running it again adds nothing. `--owner EMAIL` makes that person the owner of Bluebird Coffee Co., a Simple Hire workspace, linked to the Supabase account with that email (a test login for small businesses); `--hide` closes the ten jobs again, keeping any applications.
 
+**Jobs from employers' own careers sites.** With an employer's permission, their public Greenhouse, Lever or Ashby job feed is collected next to Hirvello's own jobs, under a fourth tab, **From Career Sites**. Public access isn't permission to republish, so `python -m app.db.job_sources add` asks for the basis and who agreed, a source starts disabled, and none is registered by default. The feed's own dates are kept apart from when Hirvello first saw a job, the same job on Hirvello and in a feed shows once, one that leaves the feed leaves the board, and applying opens the employer's site. Collect with `python -m app.db.job_sources run` on a scheduler, or `JOB_FEED_REFRESH_MINUTES`.
+
+### Career Copilot
+
+On every job page, for a signed-in candidate (`/api/v1/candidate/copilot/*`, `backend/app/services/copilot/`). It works with no AI provider; with one, what the model writes is checked against its sources before it's shown.
+
+- **Your résumé**: each requirement as shown, partly shown, related or not shown, with the lines of the résumé quoted. Counts, never a score.
+- **Skills to build** and **Projects**: what the posting asks for that the résumé doesn't mention, with official learning links, and project plans to save.
+- **Contacts**: the posting's own contact details and the company's site. Never a guessed name or address.
+- **Messages**: outreach, follow-ups and cover letters built on lines of the résumé the draft names. Copied and sent by the candidate; Hirvello sends nothing.
+- **Interview**: likely questions and a schedule, saying that Hirvello doesn't know the employer's process.
+
+The portal keeps the rest: résumé versions, saved jobs and gigs, alerts (shown on the page, not emailed), drafts, projects, and a tracker that keeps an employer's status apart from the candidate's own notes. All of it is the candidate's alone and can be deleted under Privacy.
+
 ### Applying without an account
 
 The board lists the open jobs made in Hirvello (`/recruiter/jobs` → **Create job**, or Post Job in Simple Hire), with a small business's pay, shift, days and openings. Applying takes first and last name, email, phone, an optional LinkedIn profile and a résumé (PDF, DOC or DOCX, up to 5 MB), and what the job asks: the days they can work, for a job with set days, and their experience in their own words. **No account and no password.** The application is created at once, at Applied with the source "Careers site", and the employer sees it with the résumé (`GET /resumes/{id}`, its staff only) and what was given with it.
 
 The applicant gets one email that confirms the application and carries a one-time link: to create their Hirvello password for a new account, or to sign in for an existing one. With Resend set up, Hirvello sends it ("Your application has been submitted. Create your Hirvello password to follow updates from the hiring team."); without it, Supabase sends its own invitation or sign-in email. Both need `SUPABASE_SECRET_KEY`. Applying again adds nothing and sends a fresh sign-in link (at most three an hour to one inbox), the same email at another employer adds that application to the same account, and an email that can't be sent never undoes the application. One address can apply ten times in ten minutes before being asked to wait. API: `GET /careers/jobs`, `GET /careers/jobs/{id}`, `POST /careers/jobs/{id}/apply`, all public; the signed-in path is `POST /candidate/jobs/{id}/apply`.
+
+## Screening
+
+`/recruiter/screening` has the applicants on the left, one applicant's résumé with the evidence marked in the middle, and the criteria and actions on the right (`backend/app/services/screening/`, `services/evidence/`). Fifteen rules hold it together; the page lists them, and `backend/tests/test_screening.py` and `test_evidence.py` check them.
+
+- **Criteria** come from the job, are edited and approved by a person with a reason, and are versioned: a change makes a new version and never rewrites an earlier result. One about a person rather than the job (age, family, origin, health…) is refused.
+- **Evidence** is the applicant's own words, quoted, with where they were used and for how long (overlapping roles counted once; time between roles isn't shown). *Not shown* means not found in what they sent, and nothing more. There's no score.
+- **People decide.** A reading can be changed and a decision recorded, with a name and a reason. Neither moves or rejects anyone.
+- **The applicant** can be asked a job-related question, sees what was read if the employer shares it, and can correct it or add material. The résumé they sent never changes.
+- **Blind review** has the API withhold names, contact details and addresses. Revealing someone is recorded. It covers this page only: the rest of the workspace still shows names.
+- **The audit trail** (`audit_events`) keeps ids, statuses and versions, never résumé text. `python -m app.db.audit_purge` removes what's past `AUDIT_RETENTION_DAYS`.
+
+## Hirvello Gigs
+
+`/gigs` is where people ask other people for help: tutoring, coaching, design, editing and more (`backend/app/services/gigs/`). It uses the candidate account, gives nobody workspace rights, and no workspace reads it.
+
+- A request can be drafted from one sentence, and nothing is listed until **Publish**. Others see a first name and last initial, never an email or phone.
+- Responses open a private conversation between two people; the requester can shortlist, choose or decline. Either can block or report. Three reports by different people, or an unusual budget, hold a request for `python -m app.db.gig_moderation`.
+- Requests involving children, medical, legal or other high-risk services, and things Hirvello doesn't allow are refused, saying why (`policy.py`).
+- There are no payments, escrow, background checks, dispute handling or ratings, and the pages say so.
 
 ## Website
 

@@ -56,6 +56,22 @@ built on top of it, and the decisions that shape it. It is kept current as the w
 - **No invented facts.** Salary, posting dates, contacts and statuses come from the source or are absent. External
   applications in the tracker are labelled as the candidate's own notes.
 
+## Known limits
+
+- **Blind review** covers the screening API and page. Candidates, Messages and Interviews still show names.
+- **One email is one kind of account.** Someone on an employer's staff needs another email to use Gigs.
+- **Job alerts** show new matches on their page. They aren't emailed.
+- **Uploads** are checked by content type and size, not scanned for viruses.
+- **No job source is registered.** Each needs its employer's agreement (`python -m app.db.job_sources`).
+- **The AI paths** are tested with a scripted provider. With no provider the rules answer, and say so.
+- **Gigs** have no ratings or feedback.
+
+## Releasing
+
+Apply migrations `023`–`028` first, then deploy: the previous release runs on a database that has them, and this one
+doesn't run on a database without them. `backend/tests/test_migrations.py` compares the result with the models on
+Postgres.
+
 ## Not in scope
 
 Payments, escrow, background checks and dispute resolution do not exist and are not claimed. Gigs involving minors

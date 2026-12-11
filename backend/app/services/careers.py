@@ -55,6 +55,7 @@ from app.services import account_provisioning, application_emails, job_feeds, re
 from app.services.activity_service import record_activity
 from app.services.ai.context import parse_requirements
 from app.services.demo_resumes import Resume, read_upload
+from app.services.evidence import job_text
 
 logger = logging.getLogger(__name__)
 
@@ -176,11 +177,15 @@ def _summary(job: Job) -> CareerJobSummary:
 
 
 def _detail(job: Job) -> CareerJobDetail:
-    paragraphs = [p for p in _paragraphs(job.description) if not re.match(r"(?i)^requirements\s*:", p)]
+    paragraphs = _paragraphs(job.description)
+    # A "Requirements: a, b" or "Nice to have: a, b" line is a list of its own, never part of the story.
+    listed = [p for p in paragraphs if re.match(r"(?i)^(?:preferred(?: qualifications)?|nice to have)\s*:", p)]
+    paragraphs = [p for p in paragraphs if p not in listed and not re.match(r"(?i)^requirements\s*:", p)]
     return CareerJobDetail(
         **_summary(job).model_dump(),
         about_role="\n\n".join(paragraphs[1:]) or None,
         requirements=list(parse_requirements(job.description)),
+        preferred_qualifications=job_text.sections("\n".join(listed)).preferred,
     )
 
 

@@ -349,3 +349,12 @@ async def test_another_employer_or_candidate_reaches_none_of_it(
         await anonymous.post(f"{API}/candidate/questions/{question_id}/answer", headers=rosa, json={"answer": "x"})
     ).status_code == 404
     assert (await anonymous.get(f"{API}/jobs/{job_id}/screening", headers=rosa)).status_code == 403
+
+
+async def test_the_resume_sent_with_an_application_is_listed_for_its_candidate(
+    client: AsyncClient, applied: dict[str, Any]
+) -> None:
+    listed = await client.get(f"{API}/candidate/resumes")
+    assert listed.status_code == 200, listed.text
+    sent = [item for item in listed.json() if item["purpose"] == "application"]
+    assert any(item["sent_to"] and "Platform Engineer" in item["sent_to"] for item in sent), sent

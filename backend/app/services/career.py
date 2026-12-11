@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.enums import ResumePurpose
 from app.core.errors import ConflictError, NotFoundError
@@ -84,7 +85,12 @@ async def list_resumes(session: AsyncSession, candidate: Candidate) -> list[Port
     sent_to: dict[uuid.UUID, str] = {}
     application_ids = [row.application_id for row in rows if row.application_id]
     if application_ids:
-        for application in await session.scalars(select(Application).where(Application.id.in_(application_ids))):
+        applications = await session.scalars(
+            select(Application)
+            .options(selectinload(Application.job).selectinload(Job.company))
+            .where(Application.id.in_(application_ids))
+        )
+        for application in applications:
             sent_to[application.id] = f"{application.job.company.name}, {application.job.title}"
     library = [_present(row) for row in rows if row.purpose == ResumePurpose.LIBRARY]
     sent = [

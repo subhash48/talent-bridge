@@ -51,6 +51,8 @@ test("only local paths are followed", () => {
 
 test("candidates may go back to the public job board after signing in; staff may not", () => {
   assert.equal(landingPath("candidate", "/jobs"), "/jobs");
+  assert.equal(landingPath("candidate", "/gigs/g1"), "/gigs/g1");
+  assert.equal(landingPath("recruiter", "/gigs/g1"), "/recruiter"); // gigs use a candidate account
   assert.equal(landingPath("candidate", "/jobs/j1/apply"), "/jobs/j1/apply");
   assert.equal(landingPath("candidate", "/jobs?q=chef&arrangement=remote"), "/jobs?q=chef&arrangement=remote");
   // Only /jobs itself and what's under it, not a path that merely starts with the same letters.

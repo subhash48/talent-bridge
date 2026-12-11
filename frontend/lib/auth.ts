@@ -40,7 +40,7 @@ function within(pathname: string, prefix: string): boolean {
 
 /**
  * After signing in: the page they were sent away from if it's in their own area, else their home. Candidates may
- * also go back to the public job board (/jobs and its pages), where they were applying. The path is resolved
+ * also go back to the public job and gig boards (/jobs, /gigs), where they were applying or responding. The path is resolved
  * first, so "/jobs/../recruiter" counts as the /recruiter it really opens, and the resolved form is what's used.
  */
 export function landingPath(role: Role, next?: string | null, mode?: WorkspaceMode | null): string {
@@ -48,7 +48,7 @@ export function landingPath(role: Role, next?: string | null, mode?: WorkspaceMo
   const path = localPath(next);
   if (!path) return home;
   const url = new URL(path, SITE);
-  const allowed = within(url.pathname, home) || (role === "candidate" && within(url.pathname, "/jobs"));
+  const allowed = within(url.pathname, home) || (role === "candidate" && (within(url.pathname, "/jobs") || within(url.pathname, "/gigs")));
   return allowed ? `${url.pathname}${url.search}${url.hash}` : home;
 }
 

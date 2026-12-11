@@ -125,6 +125,7 @@ export type ApiJobBoardPage = {
 /** POST /candidate/jobs/{id}/apply: a signed-in candidate's name and email come from their account. */
 export type ApiCandidateApplicationCreate = {
   phone: string | null;
+  phone_consent: boolean;
   resume: ApiResumeUpload;
   linkedin_url: string | null;
   availability: Weekday[];
@@ -203,6 +204,8 @@ export type ApplyInput = {
   lastName: string;
   email: string;
   phone: string;
+  /** They agreed this employer may call or text them (Hirvello's own site). */
+  phoneConsent?: boolean;
   linkedinUrl: string | null;
   resume: ResumeUpload;
   /** Which of the job's work days they can work (Hirvello's own site, for a job that lists them). */
@@ -233,6 +236,8 @@ export type JobBoardPage = {
 /** A signed-in candidate's application: who they are comes from their account. */
 export type CandidateApplyInput = {
   phone: string;
+  /** They agreed this employer may call or text them; without it the number isn't passed on. */
+  phoneConsent: boolean;
   linkedinUrl: string | null;
   resume: ResumeUpload;
   availability: Weekday[];

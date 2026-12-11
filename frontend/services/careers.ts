@@ -119,6 +119,7 @@ async function applyNative(id: string, input: ApplyInput): Promise<ApplyResult> 
       last_name: input.lastName,
       email: input.email,
       phone: input.phone || null,
+      phone_consent: input.phoneConsent ?? false,
       linkedin_url: input.linkedinUrl,
       availability: input.availability ?? [],
       experience_note: input.experienceNote || null,
@@ -144,6 +145,7 @@ export async function applyAsCandidate(id: string, input: CandidateApplyInput): 
   if (USE_MOCK_API) throw new ApiError("Applying needs the Hirvello API.", 404, "not_found");
   const body: ApiCandidateApplicationCreate = {
     phone: input.phone || null,
+    phone_consent: input.phoneConsent,
     linkedin_url: input.linkedinUrl,
     availability: input.availability,
     experience_note: input.experienceNote || null,

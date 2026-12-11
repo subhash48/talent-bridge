@@ -14,6 +14,7 @@ import {
   phoneProblem,
   problemFrom,
 } from "@/components/careers/applyFields";
+import { PhoneConsent } from "@/components/careers/PhoneConsent";
 import { ResumeInput, readResume, resumeProblem } from "@/components/careers/ResumeInput";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -99,6 +100,7 @@ export function ApplyForm({
 }) {
   const native = site === "native";
   const [days, setDays] = useState<Weekday[]>([]);
+  const [phoneConsent, setPhoneConsent] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   // What was sent last, so "Try again" can send exactly the same.
   const sent = useRef<ApplyInput | null>(null);
@@ -115,8 +117,8 @@ export function ApplyForm({
   const [attempts, setAttempts] = useState(0);
   const [focusRequest, setFocusRequest] = useState<{ target: "invalid" | "submit" } | null>(null);
 
-  // The phone number is how a hiring team calls an applicant back: asked of everyone.
-  const problems = validate(values, resume, true, { offered: workDays, chosen: days });
+  // On Hirvello's own board a phone number is optional, and passed on only with their consent. The demo asks for one.
+  const problems = validate(values, resume, !native, { offered: workDays, chosen: days });
   const errors: Errors = { ...submitErrors };
   for (const [field, message] of Object.entries(problems) as [FieldName, string][]) {
     if (checkAll || (field === "resume" && resumeChosen)) errors[field] = message;
@@ -181,6 +183,7 @@ export function ApplyForm({
       lastName: values.lastName.trim(),
       email: values.email.trim(),
       phone: values.phone.trim(),
+      phoneConsent,
       linkedinUrl: linkedInUrl(values.linkedinUrl),
       resume: upload,
       availability: WEEKDAYS.filter((day) => days.includes(day)),
@@ -256,8 +259,9 @@ export function ApplyForm({
               {native ? "Your candidate portal link is sent here." : "Your activation link is sent here."}
             </p>
           </Field>
-          <Field label="Phone number" htmlFor={IDS.phone} error={errors.phone} required>
-            <Input {...control("phone")} type="tel" required autoComplete="tel" maxLength={40} placeholder="+1 415 555 0100" className={NO_ZOOM} />
+          <Field label={native ? "Phone number (optional)" : "Phone number"} htmlFor={IDS.phone} error={errors.phone} required={!native}>
+            <Input {...control("phone")} type="tel" required={!native} autoComplete="tel" maxLength={40} placeholder="+1 415 555 0100" className={NO_ZOOM} />
+            {native && values.phone.trim() && <PhoneConsent id="apply-phone-consent" employer={null} checked={phoneConsent} onChange={setPhoneConsent} />}
           </Field>
           <Field label="LinkedIn URL (optional)" htmlFor={IDS.linkedinUrl} error={errors.linkedinUrl} className="sm:col-span-2">
             <Input

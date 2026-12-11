@@ -6,6 +6,7 @@ import { CheckCircle2, LoaderCircle } from "lucide-react";
 
 import { ApplyProblemAlert, type ApplyProblem } from "@/components/careers/ApplyProblemAlert";
 import { AvailabilityFieldset, fieldErrorsFrom, linkedInUrl, LINKEDIN_PROBLEM, NO_ZOOM, phoneProblem, problemFrom } from "@/components/careers/applyFields";
+import { PhoneConsent } from "@/components/careers/PhoneConsent";
 import { ResumeInput, readResume, resumeProblem } from "@/components/careers/ResumeInput";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Field, fieldErrorId } from "@/components/ui/Field";
@@ -24,6 +25,7 @@ export type Applicant = Pick<CandidateProfile, "fullName" | "email" | "phone">;
 
 export function CandidateApplyForm({ job, candidate }: { job: CareerJobDetail; candidate: Applicant }) {
   const [phone, setPhone] = useState(candidate.phone ?? "");
+  const [phoneConsent, setPhoneConsent] = useState(false);
   const [linkedin, setLinkedin] = useState("");
   const [experience, setExperience] = useState("");
   const [days, setDays] = useState<Weekday[]>([]);
@@ -66,7 +68,7 @@ export function CandidateApplyForm({ job, candidate }: { job: CareerJobDetail; c
       try { upload = await readResume(resume); }
       catch { setErrors({ resume: "We couldn't read that file. Choose it again." }); return; }
       setResult(await applyAsCandidate(job.id, {
-        phone: phone.trim(), linkedinUrl: linkedInUrl(linkedin), experienceNote: experience.trim() || null,
+        phone: phone.trim(), phoneConsent, linkedinUrl: linkedInUrl(linkedin), experienceNote: experience.trim() || null,
         availability: WEEKDAYS.filter((day) => days.includes(day)), resume: upload,
       }));
     } catch (error) {
@@ -95,6 +97,7 @@ export function CandidateApplyForm({ job, candidate }: { job: CareerJobDetail; c
       <fieldset disabled={pending} className="mt-6 flex min-w-0 flex-col gap-5">
         <Field htmlFor="candidate-apply-phone" label="Phone number (optional)" error={errors.phone}>
           <Input {...control("phone")} type="tel" autoComplete="tel" maxLength={40} value={phone} onChange={(e) => setPhone(e.target.value)} className={NO_ZOOM} />
+          {phone.trim() && <PhoneConsent id="candidate-apply-phone-consent" employer={job.company} checked={phoneConsent} onChange={setPhoneConsent} />}
         </Field>
         <Field htmlFor="candidate-apply-linkedinUrl" label="LinkedIn URL (optional)" error={errors.linkedinUrl}>
           <Input {...control("linkedinUrl")} type="url" maxLength={2000} placeholder="linkedin.com/in/your-name" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} className={NO_ZOOM} />

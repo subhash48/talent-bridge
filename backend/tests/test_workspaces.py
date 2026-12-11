@@ -58,7 +58,7 @@ async def test_each_employer_sees_only_its_own_pipeline(client: AsyncClient, jul
 
 def _recruiter_get_routes() -> list[str]:
     """Every GET path of the recruiter workspace, from the API's own schema."""
-    skip = ("/candidate/", "/careers", "/demo", "/integrations", "/accounts", "/workspace/setup", "/contact")
+    skip = ("/candidate/", "/careers", "/demo", "/integrations", "/accounts", "/workspace/setup", "/contact", "/gigs")  # /gigs is public
     paths = []
     for path, operations in app.openapi()["paths"].items():
         local = path.removeprefix(API)
@@ -124,6 +124,15 @@ async def test_another_workspaces_ids_are_not_found(
         ("PATCH", f"/jobs/{job_id('ML Engineer')}", {"status": "closed"}),
         ("POST", f"/candidates/{candidate_id('james-park')}/portal-invite", {}),
         ("POST", "/assistant/outreach", {"application_ids": [JAMES]}),
+        ("POST", f"/jobs/{job_id('ML Engineer')}/screening/criteria", {"criteria": [{"label": "Python"}], "reason": "x"}),
+        ("PATCH", f"/jobs/{job_id('ML Engineer')}/screening/blind", {"blind_review": True}),
+        ("POST", f"/jobs/{job_id('ML Engineer')}/screening/run", {}),
+        ("POST", f"/applications/{JAMES}/screening/run", {}),
+        ("POST", f"/applications/{JAMES}/screening/reviews", {"kind": "decision", "decision": "decline", "note": "x"}),
+        ("POST", f"/applications/{JAMES}/screening/questions", {"question": "Which tools have you used?"}),
+        ("POST", f"/applications/{JAMES}/screening/reveal", {}),
+        ("PATCH", f"/applications/{JAMES}/assignment", {"assigned_to": None}),
+        ("PATCH", f"/applications/{JAMES}/review-flag", {"flag": "x"}),
         ("POST", "/ai/draft-message", {"application_id": JAMES, "purpose": "custom", "instructions": "Hi"}),
     ]
     for method, path, body in writes:

@@ -102,6 +102,8 @@ class _ApplicationAnswers(APIModel):
     experience)."""
 
     phone: Annotated[str, Field(max_length=40)] | None = None
+    # "This employer may call or text me about this application." Without it the number isn't passed on.
+    phone_consent: bool = False
     resume: ResumeUpload
     linkedin_url: Annotated[str, Field(max_length=300)] | None = None
     availability: Annotated[list[Weekday], Field(max_length=7)] = []

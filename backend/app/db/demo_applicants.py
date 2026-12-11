@@ -95,6 +95,7 @@ async def apply_all(
             last_name=applicant.last_name,
             email=f"{applicant.first_name}.{applicant.last_name}@applicants.example".lower(),
             phone=applicant.phone,
+            phone_consent=True,
             resume=resume(applicant),
             availability=days,
             experience_note=applicant.experience,

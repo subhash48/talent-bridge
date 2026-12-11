@@ -48,6 +48,8 @@ def application(**changes: Any) -> dict[str, Any]:
         "last_name": "Lima",
         "email": EMAIL,
         "resume": {"file_name": "Ana Lima CV.docx", "content_type": "", "data": base64.b64encode(content).decode()},
+        # A number is passed on only when the applicant agrees, so tests that give one agree unless they say not.
+        "phone_consent": bool(changes.get("phone")),
         **changes,
     }
 
@@ -213,7 +215,7 @@ async def test_an_application_keeps_what_the_applicant_gave_for_it(
         assert (await apply(**{"availability": ["friday"], **bad})).status_code == 422
 
     applied = await apply(
-        phone="+1 503 555 0142",
+        phone="+1 503 555 7301",
         linkedin_url="linkedin.com/in/ana-lima",
         availability=["saturday", "friday", "saturday"],
         experience_note="  Two years as a barista, and weekend shifts at a bakery.  ",
@@ -224,7 +226,7 @@ async def test_an_application_keeps_what_the_applicant_gave_for_it(
     assert {
         key: detail["application"][key] for key in ("phone", "linkedin_url", "availability", "experience_note")
     } == {
-        "phone": "+1 503 555 0142",
+        "phone": "+1 503 555 7301",
         "linkedin_url": "https://linkedin.com/in/ana-lima",
         "availability": ["friday", "saturday"],
         "experience_note": "Two years as a barista, and weekend shifts at a bakery.",
@@ -353,3 +355,26 @@ async def test_the_limit_counts_the_address_our_proxy_saw(anonymous: AsyncClient
             headers={"X-Forwarded-For": f"10.0.0.{index}, 198.51.100.20"},
         )
     assert response.status_code == 429
+
+
+async def test_a_phone_number_reaches_an_employer_only_when_the_applicant_agrees(
+    anonymous: AsyncClient, client: AsyncClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    async def stored(email: str) -> Application:
+        async with sessions() as session:
+            return await session.scalar(
+                select(Application).join(Candidate).where(Candidate.email == email, Application.job_id == uuid.UUID(PRODUCT_DESIGNER))
+            )
+
+    private = application(email="quiet@inbox.dev", phone="+1 415 555 7301", phone_consent=False)
+    assert (await anonymous.post(f"{API}/careers/jobs/{PRODUCT_DESIGNER}/apply", json=private)).status_code == 200
+    kept = await stored("quiet@inbox.dev")
+    assert kept.phone is None and kept.phone_consented_at is None
+    pipeline = (await client.get(f"{API}/candidates", params={"limit": 200})).text
+    assert "555 7301" not in pipeline and "quiet@inbox.dev" in pipeline
+
+    shared = application(email="open@inbox.dev", phone="+1 415 555 7302", phone_consent=True)
+    assert (await anonymous.post(f"{API}/careers/jobs/{PRODUCT_DESIGNER}/apply", json=shared)).status_code == 200
+    given = await stored("open@inbox.dev")
+    assert given.phone == "+1 415 555 7302" and given.phone_consented_at is not None
+    assert "555 7302" in (await client.get(f"{API}/candidates", params={"limit": 200})).text

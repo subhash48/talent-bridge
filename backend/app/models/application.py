@@ -52,6 +52,9 @@ class Application(UUIDPrimaryKey, Base):
     # What the applicant gave with this application (migration 020): this employer may use it to contact
     # them about this job, and nothing else sees it.
     phone: Mapped[str | None] = mapped_column(Text)
+    # When they agreed this employer may call or text them (migration 028). Null with a phone: given before that
+    # was asked. A number given without agreeing is never stored here.
+    phone_consented_at: Mapped[datetime | None]
     linkedin_url: Mapped[str | None] = mapped_column(Text)
     availability: Mapped[list[str]] = mapped_column(JSONType, default=list)  # which of the job's work days
     experience_note: Mapped[str | None] = mapped_column(Text)  # their relevant experience, in their words

@@ -434,7 +434,9 @@ async def _create_application(
         stage=ApplicationStage.SOURCED,
         source=SOURCE,
         applied_at=now,
-        phone=data.phone,
+        # Only a number they agreed to share with this employer (migration 028).
+        phone=data.phone if data.phone_consent else None,
+        phone_consented_at=now if data.phone and data.phone_consent else None,
         linkedin_url=data.linkedin_url,
         availability=[day.value for day in data.availability],
         experience_note=data.experience_note,

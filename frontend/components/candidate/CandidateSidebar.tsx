@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { EmployerLogo } from "@/components/candidate/EmployerLogo";
 import { HelpDialog } from "@/components/candidate/HelpDialog";
@@ -108,18 +108,28 @@ export function CandidateSidebarContent({ onNavigate }: { onNavigate?: () => voi
   const [helpOpen, setHelpOpen] = useState(false);
   const { signOut, signingOut } = useSignOut("candidate");
   const unread = me.unreadMessages;
+  const nav = useRef<HTMLElement>(null);
+  // The page you're on may sit below the fold of the list.
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
 
   return (
     <div className="flex h-full flex-col px-4 pt-6 pb-5">
       <Link href="/candidate" onClick={onNavigate} aria-label="Candidate portal home" className="mb-2 flex w-fit items-center rounded-md px-3">
         <HirvelloLogo />
       </Link>
-      <p className={me.applications.length > 0 ? "mb-6 px-3 text-xs text-faint" : "mb-8 px-3 text-xs text-faint"}>Candidate portal</p>
+      <p className="mb-5 px-3 text-xs text-faint">Candidate portal</p>
       <ApplicationContext onNavigate={onNavigate} />
 
-      <nav aria-label="Candidate portal" className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1">
+      {/* Taller than most screens: the list fades at its foot to show there's more, and its end padding clears the fade. */}
+      <nav
+        ref={nav}
+        aria-label="Candidate portal"
+        className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 pb-8 [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]"
+      >
         {SECTIONS.map((section) => (
-          <div key={section.title ?? "home"} className="flex flex-col gap-1">
+          <div key={section.title ?? "home"} className="flex flex-col gap-0.5">
             {section.title && <p className="px-3 pb-0.5 text-[11.5px] font-medium tracking-wide text-faint uppercase">{section.title}</p>}
             {section.items.map((item) => (
               <SidebarNavItem
@@ -136,7 +146,7 @@ export function CandidateSidebarContent({ onNavigate }: { onNavigate?: () => voi
         ))}
       </nav>
 
-      <div className="mt-auto flex flex-col gap-3 pt-6">
+      <div className="mt-auto flex flex-col gap-1 pt-2">
         <button
           type="button"
           onClick={() => setHelpOpen(true)}

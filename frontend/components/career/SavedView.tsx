@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellOff, Bookmark, BookmarkX, Clock, Eye, Search, Trash2 } from "lucide-react";
+import { Bell, BellOff, Bookmark, BookmarkX, Clock, Eye, HandHelping, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
@@ -15,25 +15,29 @@ import { useToast } from "@/components/ui/Toaster";
 import { useLiveQuery } from "@/hooks/useLiveQuery";
 import { formatRelativeTime } from "@/lib/format";
 import { errorMessage } from "@/services/api";
+import { saveGig, savedGigs } from "@/services/gigs";
 import { deleteAlert, listAlerts, listSavedJobs, markAlertSeen, recentlyViewed, unsaveJob, updateAlert } from "@/services/career";
 import type { AlertQuery, JobAlert } from "@/types/career";
 import type { CareerJob } from "@/types/careers";
+import { gigBudget, gigWhere } from "@/types/gigs";
 
 const TABS = [
   { value: "saved", label: "Saved jobs" },
+  { value: "gigs", label: "Saved gigs" },
   { value: "viewed", label: "Recently viewed" },
   { value: "alerts", label: "Job alerts" },
 ];
 
-/** Saved jobs, recently viewed jobs and job alerts: the candidate's own, never shared with an employer. */
+/** Saved jobs and gigs, recently viewed jobs and job alerts: the candidate's own, never shared with an employer. */
 export function SavedView() {
   const [tab, setTab] = useState("saved");
   return (
     <>
-      <CandidateHeader title="Saved & alerts" subtitle="Jobs you saved or looked at, and searches that tell you about new jobs." />
+      <CandidateHeader title="Saved & alerts" subtitle="Jobs and gigs you saved, jobs you looked at, and searches that tell you about new jobs." />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList tabs={TABS} value={tab} label="Saved jobs and alerts" />
         <TabsContent value="saved" className="pt-5"><SavedJobs /></TabsContent>
+        <TabsContent value="gigs" className="pt-5"><SavedGigs /></TabsContent>
         <TabsContent value="viewed" className="pt-5"><Viewed /></TabsContent>
         <TabsContent value="alerts" className="pt-5"><Alerts /></TabsContent>
       </Tabs>
@@ -108,6 +112,47 @@ function SavedJobs() {
   );
 }
 
+function SavedGigs() {
+  const toast = useToast();
+  const query = useLiveQuery(savedGigs, { intervalMs: 5 * 60_000 });
+  async function unsave(gigId: string) {
+    try {
+      await saveGig(gigId, false);
+      await query.refresh();
+    } catch (error) {
+      toast({ title: "Couldn't remove it", description: errorMessage(error), tone: "error" });
+    }
+  }
+  if (!query.data) return query.error ? <PanelError message={query.error} onRetry={() => void query.refresh()} /> : <PanelLoading label="Loading saved gigs" />;
+  if (query.data.length === 0) {
+    return (
+      <EmptyState
+        icon={HandHelping}
+        title="No saved gigs yet"
+        description="Save a request from its page to come back to it."
+        action={<Link href="/gigs" className={buttonStyles()}>Find gigs</Link>}
+      />
+    );
+  }
+  return (
+    <ul className="flex flex-col gap-2">
+      {query.data.map((gig) => (
+        <li key={gig.id} className="flex flex-col gap-3 rounded-[14px] bg-overlay/70 p-4 ring-1 ring-ink/[0.06] sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <Link href={`/gigs/${gig.id}`} className="block truncate text-sm font-semibold text-ink hover:text-brand-ink">{gig.title}</Link>
+            <p className="truncate text-[12.5px] text-stone">
+              {[gig.owner.displayName, gigWhere(gig), gigBudget(gig)].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+          <Button size="sm" variant="ghost" onClick={() => void unsave(gig.id)} aria-label={`Remove ${gig.title} from saved gigs`}>
+            <BookmarkX aria-hidden /> Remove
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Viewed() {
   const query = useLiveQuery(recentlyViewed, { intervalMs: 5 * 60_000 });
   if (!query.data) return query.error ? <PanelError message={query.error} onRetry={() => void query.refresh()} /> : <PanelLoading label="Loading recently viewed jobs" />;
@@ -163,7 +208,7 @@ function Alerts() {
       <EmptyState
         icon={Bell}
         title="No job alerts yet"
-        description="Search the job board, then choose Save this search. New matches show here and in your notifications."
+        description="Search the job board, then choose Save this search. New matches show here."
         action={<Link href="/jobs" className={buttonStyles()}><Search aria-hidden /> Search jobs</Link>}
       />
     );

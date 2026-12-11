@@ -1,6 +1,7 @@
 "use client";
 
-import { BriefcaseBusiness } from "lucide-react";
+import { BriefcaseBusiness, FileText, Handshake, Search } from "lucide-react";
+import Link from "next/link";
 
 import { ApplicationSelector } from "@/components/candidate/ApplicationSelector";
 import { AskAIEntry } from "@/components/candidate/AskAIEntry";
@@ -9,6 +10,7 @@ import { CurrentApplicationCard } from "@/components/candidate/CurrentApplicatio
 import { FourQuestions } from "@/components/candidate/FourQuestions";
 import { LastUpdateCard } from "@/components/candidate/LastUpdateCard";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { buttonStyles } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ASK_AI_PROMPTS } from "@/lib/ask-ai";
 
@@ -55,7 +57,14 @@ export function CandidateDashboard() {
       <EmptyState
         icon={BriefcaseBusiness}
         title="No application yet"
-        description="When you apply for a role, its progress, interviews and messages appear here."
+        description="When you apply for a role, its progress, interviews and messages appear here. Until then, here's where to start."
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link href="/jobs" className={buttonStyles()}><Search aria-hidden /> Find jobs</Link>
+            <Link href="/candidate/resumes" className={buttonStyles({ variant: "secondary" })}><FileText aria-hidden /> Add your résumé</Link>
+            <Link href="/gigs" className={buttonStyles({ variant: "secondary" })}><Handshake aria-hidden /> Find gigs</Link>
+          </div>
+        }
       />
     );
   }

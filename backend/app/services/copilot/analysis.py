@@ -18,6 +18,8 @@ from app.services.copilot.context import CopilotContext
 from app.services.evidence.matcher import CONTEXT_LABELS, Assessment
 
 SHOWN = ("evidenced", "partially_evidenced")
+# The matcher's own words for this are for a reviewer ("worth asking about"); these are for the candidate.
+NOT_MENTIONED = "Your résumé doesn't mention it. If you have this experience, it may just be worded differently."
 
 
 def criterion_result(assessment: Assessment) -> CriterionResult:
@@ -28,7 +30,7 @@ def criterion_result(assessment: Assessment) -> CriterionResult:
         importance=criterion.importance,
         category=criterion.category,
         status=assessment.status,
-        explanation=assessment.explanation,
+        explanation=NOT_MENTIONED if assessment.status == "not_evidenced" else assessment.explanation,
         years_shown=assessment.years_shown,
         strongest_context=assessment.strongest,
         evidence=[

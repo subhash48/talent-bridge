@@ -4,6 +4,7 @@ import { MessageCircle, Phone, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { ApplicantSteps } from "@/components/hire/ApplicantSteps";
 import { useWorkspace } from "@/components/recruiter/WorkspaceProvider";
 import { buttonStyles } from "@/components/ui/Button";
 import { daysLabel } from "@/lib/days";
@@ -107,7 +108,7 @@ function ApplicantRow({ candidate }: { candidate: PipelineCandidate }) {
             <Phone aria-hidden /> {phone}
           </a>
         ) : (
-          <span className="inline-flex h-10 items-center px-1 text-sm text-faint">No phone number given</span>
+          <span className="inline-flex h-10 items-center px-1 text-sm text-faint">No phone number shared</span>
         )}
         <Link
           href={`/hire/messages?applicant=${candidate.id}`}
@@ -116,6 +117,7 @@ function ApplicantRow({ candidate }: { candidate: PipelineCandidate }) {
           <MessageCircle aria-hidden /> Message
         </Link>
       </div>
+      <ApplicantSteps candidate={candidate} />
     </li>
   );
 }

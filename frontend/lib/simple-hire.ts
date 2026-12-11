@@ -32,3 +32,12 @@ export function shiftLabel(shift: string): string {
   };
   return known[shift] ?? shift;
 }
+
+/** The hiring pipeline in an owner's words (Simple Hire never says "stage", "pipeline" or "screening"). */
+export const SIMPLE_STEPS = [
+  { stage: "sourced", label: "New" },
+  { stage: "screening", label: "Talking to them" },
+  { stage: "interview", label: "Coming in to meet" },
+  { stage: "offer", label: "Offered the job" },
+  { stage: "hired", label: "Hired" },
+] as const;

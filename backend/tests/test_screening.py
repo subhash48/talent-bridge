@@ -264,7 +264,7 @@ async def test_blind_review_withholds_identity_on_the_server_and_audits_reveals(
     assert "Name and location filters are off during blind review." in queue["explanation"]
     detail = (await client.get(f"{API}/applications/{application_id}/screening", headers=ALEX)).json()
     raw = json.dumps(detail)
-    for secret in ("Sophia", "Martinez", "sophia.martinez@example.com", "555 0199", "12 Elm Street"):
+    for secret in ("Sophia", "Martinez", "sophia.martinez@example.com", "555 0199", "12 Elm Street", "Springfield"):
         assert secret not in raw, secret
     assert "Backend Engineer, Acme Corp" in raw and "Jan 2021" in raw  # the work itself is still there
 

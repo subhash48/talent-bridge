@@ -72,7 +72,12 @@ def effective(result: CriterionResult) -> str:
 
 def identity_names(application: Application) -> tuple[str, ...]:
     candidate = application.candidate
-    return (candidate.first_name, candidate.last_name, candidate.full_name, candidate.email.split("@")[0])
+    names = (candidate.first_name, candidate.last_name, candidate.full_name, candidate.email.split("@")[0])
+    # Where they live too: "Austin, TX" and, written without its state, "Austin".
+    place = (candidate.location or "").strip()
+    if not place or place.lower().startswith("remote"):
+        return names
+    return (*names, place, place.split(",")[0].strip())
 
 
 async def _latest(

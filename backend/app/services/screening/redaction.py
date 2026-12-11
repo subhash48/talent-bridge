@@ -12,7 +12,11 @@ _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _PHONE = re.compile(r"(?<!\w)\+?\d[\d ()./-]{6,}\d(?!\w)")
 _URL = re.compile(r"(?:https?://|www\.)\S+|(?:linkedin\.com|github\.com)/\S+", re.IGNORECASE)
 _ADDRESS = re.compile(
-    r"\b\d{1,5}\s+(?:[A-Z][\w.-]*\s+){1,4}(?:Street|St|Avenue|Ave|Road|Rd|Lane|Ln|Drive|Dr|Boulevard|Blvd|Court|Ct|Way|Place|Pl)\b\.?",
+    r"\b\d{1,5}\s+(?:[A-Z][\w.-]*\s+){1,4}(?:Street|St|Avenue|Ave|Road|Rd|Lane|Ln|Drive|Dr|Boulevard|Blvd|Court|Ct|Way|Place|Pl)\b\.?"
+    # ...and the flat, town, state and postcode written after it on the same line.
+    r"(?:,?[ \t]+(?:Apt|Apartment|Suite|Unit|Flat|#)\.?[ \t]*\w+)?"
+    r"(?:,[ \t]*[A-Z][\w.'-]*(?:[ \t]+[A-Z][\w.'-]*){0,2}){0,3}"
+    r"(?:,?[ \t]+\d{5}(?:-\d{4})?)?",
 )
 _YEAR_RANGE = re.compile(r"(?:19|20)\d{2}\s*[-–]\s*(?:19|20)\d{2}")
 
@@ -33,7 +37,7 @@ def code(application_id: uuid.UUID) -> str:
 
 
 def redact(text: str | None, names: tuple[str, ...]) -> str | None:
-    """The text with the applicant's names, emails, phone numbers, links and street addresses withheld."""
+    """The text with the applicant's names, emails, phone numbers, links and postal addresses withheld."""
     if text is None:
         return None
     out = _EMAIL.sub(REDACTED, text)

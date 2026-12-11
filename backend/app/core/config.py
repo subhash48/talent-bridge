@@ -79,7 +79,8 @@ class Settings(BaseSettings):
     # 0, the default, leaves it to `python -m app.db.job_sources run` on a scheduler.
     job_feed_refresh_minutes: int = 0
 
-    # The audit trail (services/audit.py) keeps screening decisions this long, then the retention purge removes them.
+    # The audit trail (services/audit.py) keeps screening decisions this long, then `python -m app.db.audit_purge`
+    # (run on a scheduler) removes them.
     audit_retention_days: int = 730
 
     # Email to candidates (Resend). Recruiter-approved messages always reach the candidate portal; with

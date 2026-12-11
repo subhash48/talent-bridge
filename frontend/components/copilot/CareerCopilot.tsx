@@ -36,12 +36,12 @@ type Props = {
 };
 
 const TABS = [
-  { value: "analysis", label: "Your résumé vs. this job" },
+  { value: "analysis", label: "Your résumé" },
   { value: "gaps", label: "Skills to build" },
-  { value: "contacts", label: "Who to contact" },
-  { value: "drafts", label: "Write a message" },
-  { value: "projects", label: "Portfolio projects" },
-  { value: "interview", label: "Interview prep" },
+  { value: "contacts", label: "Contacts" },
+  { value: "drafts", label: "Messages" },
+  { value: "projects", label: "Projects" },
+  { value: "interview", label: "Interview" },
 ];
 
 /**

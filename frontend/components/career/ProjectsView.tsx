@@ -52,7 +52,7 @@ export function ProjectsView() {
         <EmptyState
           icon={FolderKanban}
           title="No projects yet"
-          description="Open a job, choose Portfolio projects in the Career Copilot, and save a plan."
+          description="Open a job, choose Projects in the Career Copilot, and save a plan."
           action={<Link href="/jobs" className={buttonStyles()}><Search aria-hidden /> Find a job</Link>}
         />
       )}

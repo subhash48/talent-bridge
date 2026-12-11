@@ -23,7 +23,7 @@ export function DraftsView() {
       <CandidateHeader title="Drafts" subtitle="Messages and cover letters you saved. Hirvello never sends them: copy one when you're ready." />
       {!query.data && (query.error ? <PanelError message={query.error} onRetry={() => void query.refresh()} /> : <PanelLoading label="Loading your drafts" />)}
       {query.data?.length === 0 && (
-        <EmptyState icon={FileText} title="No drafts yet" description="Open a job, choose Write a message in the Career Copilot, and save a draft." />
+        <EmptyState icon={FileText} title="No drafts yet" description="Open a job, choose Messages in the Career Copilot, and save a draft." />
       )}
       <ul className="flex flex-col gap-4">
         {query.data?.map((document) => (

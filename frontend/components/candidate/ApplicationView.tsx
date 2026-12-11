@@ -104,6 +104,9 @@ export function ApplicationView({ applicationId, initialDetail }: ApplicationVie
             </Card>
             )}
 
+            {/* A question from the hiring team waits here, so it comes before the timeline. */}
+            <ApplicationMaterial applicationId={application.id} />
+
             <Card className="p-5 sm:p-5">
               <h2 className="mb-4 text-base font-semibold tracking-tight text-ink">Timeline</h2>
               {timeline.length > 0 ? (
@@ -159,7 +162,6 @@ export function ApplicationView({ applicationId, initialDetail }: ApplicationVie
                 </Link>
               </Card>
             )}
-            <ApplicationMaterial applicationId={application.id} />
           </div>
         </div>
       </div>

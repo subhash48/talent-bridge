@@ -47,8 +47,8 @@ cd "$HERE"
 
 node fake-auth.mjs & pids+=($!)
 ready "$E2E_AUTH_URL/auth/v1/health"
-# The seeded people who sign in: Alex (full workspace), Sophia (candidate at several employers), Sam (Simple Hire).
-for email in alex.chen@encord.example sophia.martinez@example.com sam@samscafe.example; do
+# The seeded people who sign in: Alex (full workspace), Sophia and Rosa (candidates at several employers), Sam (Simple Hire).
+for email in alex.chen@encord.example sophia.martinez@example.com rosa.navarro@example.com sam@samscafe.example; do
   curl -sf -X POST "$E2E_AUTH_URL/__seed" -H "content-type: application/json" \
     -d "{\"email\":\"$email\",\"password\":\"Demo-pass-2026\"}" > /dev/null
   "$PYTHON" -m app.db.accounts link "$email"

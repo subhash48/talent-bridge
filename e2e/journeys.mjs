@@ -8,6 +8,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { platformJourneys } from "./platform-journeys.mjs";
+
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
 const pg = require("pg");
@@ -258,7 +260,7 @@ async function website(browser) {
   check("skip link target", page.url().endsWith("#main") && (await page.locator("main#main").count()) === 1);
   await page.goto(`${WEB}/start`);
   check("Get started asks how you'll use it", await page.getByRole("heading", { name: /get started/i }).isVisible());
-  check("Get started offers three ways in", (await page.locator('main a[href^="/signup"]').count()) === 3);
+  check("Get started offers four ways in", (await page.locator('main a[href^="/signup"]').count()) === 4);
 
   await page.goto(`${WEB}/contact`);
   // Two ways in, each with its own address, and one form that reaches the team its topic names.
@@ -386,6 +388,8 @@ async function applyFirst(browser) {
   await page.fill("#apply-last-name", "Quinn");
   await page.fill("#apply-email", email);
   await page.fill("#apply-phone", "+1 503 555 0190");
+  check("sharing the number is asked, unticked", !(await page.locator("#apply-phone-consent").isChecked()));
+  await page.check("#apply-phone-consent");
   await page.fill("#apply-linkedin", "linkedin.com/in/nora-quinn");
   await page.fill("#apply-experience", "Line cook at a diner for two years.");
   await page.setInputFiles("#apply-resume", PDF);
@@ -879,7 +883,8 @@ async function boardSamples(browser) {
   check("hidden samples are off the board", open.n === 0);
 }
 
-const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, boardSamples };
+const platform = platformJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, shows, sql, signIn, lastLink });
+const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, boardSamples };
 for (const [name, run] of Object.entries(SCENARIOS)) {
   if (only.size && !only.has(name)) continue;
   console.log(`\n== ${name}`);

@@ -1,4 +1,4 @@
-import { ArrowRight, Store, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, HandHelping, Store, UserRound, Users, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Create account" };
 
-// Who it's for decides which account is made, so Create account asks first. Each is one card of glass on the sky: what
+// Who it's for decides which account is made, so Create account asks first. Hiring someone personally (a tutor, a
+// designer) uses the same account as looking for a job: it leads to posting a gig. Each is one card of glass on the sky: what
 // you're here for, the account that fits, and where it leads.
 const ROLES: { href: string; icon: LucideIcon; who: string; title: string; text: string; action: string; simple?: boolean }[] = [
   {
@@ -22,12 +23,12 @@ const ROLES: { href: string; icon: LucideIcon; who: string; title: string; text:
     action: "Continue as a candidate",
   },
   {
-    href: "/signup/employer?mode=full",
-    icon: Users,
-    who: "I'm hiring",
-    title: "Recruiter or employer",
-    text: "A workspace for your pipeline, with every candidate kept informed.",
-    action: "Continue as a recruiter",
+    href: "/signup?next=%2Fcandidate%2Fgigs%2Fnew",
+    icon: HandHelping,
+    who: "I need someone's help",
+    title: "Hire someone personally",
+    text: "Find a tutor, a coach or a designer. No company needed.",
+    action: "Continue to post a request",
   },
   {
     href: "/signup/employer?mode=simple",
@@ -38,12 +39,20 @@ const ROLES: { href: string; icon: LucideIcon; who: string; title: string; text:
     action: "Continue with Simple Hire",
     simple: true,
   },
+  {
+    href: "/signup/employer?mode=full",
+    icon: Users,
+    who: "I'm on a hiring team",
+    title: "Recruiter or employer",
+    text: "A workspace for your pipeline, with every candidate kept informed.",
+    action: "Continue as a recruiter",
+  },
 ];
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 /**
- * The website's Create account: the sky, the mark, and three cards of the same size, one per way of using Hirvello. The
+ * The website's Create account: the sky, the mark, and four cards of the same size, one per way of using Hirvello. The
  * whole card is the link; the arrow at its foot only shows where it leads. Arriving from the home page's concierge
  * with what you need (?need=), the page says so and points at Simple Hire, which posts that job.
  */
@@ -69,7 +78,7 @@ export default async function GetStartedPage({ searchParams }: Props) {
           </p>
         )}
 
-        <ul className="mt-8 grid w-full max-w-[960px] grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
+        <ul className="mt-8 grid w-full max-w-[1080px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {ROLES.map(({ href, icon: Icon, who, title, text, action, simple }) => (
             <li key={href} className="flex">
               <Link

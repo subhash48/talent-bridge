@@ -45,10 +45,12 @@ def rules_prep(context: CopilotContext) -> InterviewPrep:
     for assessment in context.assessments:
         term = assessment.criterion.terms[0] if assessment.criterion.terms else assessment.criterion.label
         if assessment.status in ("evidenced", "partially_evidenced") and assessment.evidence:
-            where = assessment.evidence[0].entry
+            # "as Backend Engineer, Acme", but "on Ledger, a budgeting app".
+            found = assessment.evidence[0]
+            at_work = found.context not in ("project", "open_source", "academic")
             technical.append(
                 f"Walk me through how you used {term}"
-                + (f" at {where}" if where else "")
+                + (f" {'as' if at_work else 'on'} {found.entry}" if found.entry else "")
                 + ": the problem, your approach and the trade-offs."
             )
         elif assessment.status == "related" and assessment.evidence:

@@ -31,7 +31,10 @@ type Props = {
   onSelect: (applicationId: string) => void;
 };
 
-/** Left panel: the job's applicants, filtered and explained, 5, 10 or 20 at a time. */
+/**
+ * Left panel: the job's applicants, filtered and explained, 5, 10 or 20 at a time. The filters start closed, so the
+ * people are what you see first; the note above the list says in words which ones are on.
+ */
 export function QueuePanel({ page, loading, error, filters, onFilters, criteria, selected, onSelect }: Props) {
   const id = useId();
   const change = (update: Partial<QueueFilters>) => onFilters({ ...filters, ...update, page: update.page ?? 1 });
@@ -40,9 +43,9 @@ export function QueuePanel({ page, loading, error, filters, onFilters, criteria,
 
   return (
     <section aria-label="Applicants" className="flex min-w-0 flex-col gap-3">
-      <details className="rounded-[14px] bg-overlay/70 ring-1 ring-ink/[0.06]" open>
+      <details className="rounded-[14px] bg-overlay/70 ring-1 ring-ink/[0.06]">
         <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-medium text-ink">
-          <SlidersHorizontal aria-hidden className="size-4 text-stone" /> Filters
+          <SlidersHorizontal aria-hidden className="size-4 text-stone" /> Filters and order
         </summary>
         <div className="flex flex-col gap-3 px-4 pb-4">
           {!page?.blindReview && (

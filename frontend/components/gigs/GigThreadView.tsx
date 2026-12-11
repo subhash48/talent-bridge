@@ -40,7 +40,7 @@ export function GigThreadView({ responseId, onChanged }: { responseId: string; o
     try {
       if (action === "block") {
         await blockPerson(responseId);
-        toast({ title: "Blocked", description: "You won't see each other's requests or messages. Unblock from Privacy & safety.", tone: "success" });
+        toast({ title: "Blocked", description: "You won't see each other's requests or messages. You can unblock them under My responses.", tone: "success" });
       } else {
         await reportGig({ responseId }, "inappropriate");
         toast({ title: "Reported", description: "Hirvello's moderators will look at it.", tone: "success" });

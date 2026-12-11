@@ -59,6 +59,10 @@ async def test_a_request_is_drafted_from_plain_words_and_never_posted_by_itself(
     assert checked["generator"] == "rules" and checked["fields"]["budget_max"] == 20  # the model's $50 wasn't said
 
 
+async def waiting(client: AsyncClient, headers: dict[str, str] | None = None) -> list[str]:
+    return [item["title"] for item in (await client.get(f"{API}/candidate/notices", headers=headers)).json()]
+
+
 async def test_journey_c_post_respond_talk_choose_and_close(
     client: AsyncClient, anonymous: AsyncClient, sessions
 ) -> None:
@@ -81,12 +85,15 @@ async def test_journey_c_post_respond_talk_choose_and_close(
     )
     assert again.status_code == 409
 
+    assert await waiting(client) == ["New response to “Python tutor, twice a week”"]
     [seen] = (await client.get(f"{API}/candidate/gigs/{gig['id']}/responses")).json()
     assert seen["responder"]["display_name"] == "Rosa N." and "@" not in json.dumps(seen["responder"])
     await client.post(
         f"{API}/candidate/gig-responses/{response_id}/messages", json={"body": "Could you start next Tuesday?"}
     )
+    assert await waiting(anonymous, rosa) == ["New message about “Python tutor, twice a week”"]
     thread = (await anonymous.get(f"{API}/candidate/gig-responses/{response_id}/messages", headers=rosa)).json()
+    assert await waiting(anonymous, rosa) == []  # reading it clears it
     assert [message["body"] for message in thread["messages"]] == ["Could you start next Tuesday?"] and not thread[
         "messages"
     ][0]["mine"]
@@ -95,6 +102,8 @@ async def test_journey_c_post_respond_talk_choose_and_close(
     assert (await client.patch(f"{API}/candidate/gig-responses/{response_id}", json={"status": "selected"})).json()[
         "status"
     ] == "selected"
+    assert await waiting(anonymous, rosa) == ["You were chosen for “Python tutor, twice a week”"]
+    assert await waiting(client) == []
     refused = await anonymous.patch(
         f"{API}/candidate/gig-responses/{response_id}", headers=rosa, json={"status": "selected"}
     )

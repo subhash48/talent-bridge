@@ -106,9 +106,12 @@ async def test_alerts_show_new_matching_jobs_until_seen(client: AsyncClient) -> 
     assert posted.status_code == 201, posted.text
     [item] = (await client.get(f"{API}/candidate/alerts")).json()
     assert item["new_matches"] == 1 and item["latest"][0]["title"] == "Zebra Designer"
+    [notice] = (await client.get(f"{API}/candidate/notices")).json()
+    assert notice["title"] == "1 new job for “Designers”" and not notice["attention"]
 
     seen = (await client.post(f"{API}/candidate/alerts/{alert['id']}/seen")).json()
     assert seen["new_matches"] == 0
+    assert (await client.get(f"{API}/candidate/notices")).json() == []
     paused = (await client.patch(f"{API}/candidate/alerts/{alert['id']}", json={"active": False})).json()
     assert paused["active"] is False
     assert (await client.delete(f"{API}/candidate/alerts/{alert['id']}")).status_code == 204

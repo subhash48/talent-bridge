@@ -23,11 +23,18 @@ from app.schemas.career import (
     Tracker,
 )
 from app.schemas.demo import CareerJobSummary
-from app.services import career, demo_resumes
+from app.schemas.notices import Notice
+from app.services import career, demo_resumes, notices
 
 router = APIRouter(prefix="/candidate", tags=["candidate career"])
 
 Origin = Literal["hirvello", "career_site"]
+
+
+@router.get("/notices", response_model=list[Notice], response_model_exclude_none=True, summary="What's waiting for me")
+async def waiting(session: SessionDep, candidate: CurrentCandidateDep) -> list[Notice]:
+    """Questions from hiring teams, gig messages and responses, and alert matches. Each goes once it's dealt with."""
+    return await notices.notices(session, candidate)
 
 
 # Résumés

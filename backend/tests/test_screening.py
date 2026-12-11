@@ -211,6 +211,9 @@ async def test_questions_and_candidate_corrections_are_kept_beside_the_resume(
         json={"question": "Have you run Kubernetes in production?"},
     )
     question_id = asked.json()["clarifications"][0]["id"]
+    [notice] = (await client.get(f"{API}/candidate/notices")).json()
+    assert notice["kind"] == "question" and notice["attention"] and application_id in notice["href"]
+    assert notice["description"] == "Have you run Kubernetes in production?"
 
     mine = (await client.get(f"{API}/candidate/applications/{application_id}/screening")).json()
     assert mine["visible"] and mine["clarifications"][0]["question"] == "Have you run Kubernetes in production?"
@@ -221,6 +224,7 @@ async def test_questions_and_candidate_corrections_are_kept_beside_the_resume(
         f"{API}/candidate/questions/{question_id}/answer", json={"answer": "Yes, two clusters at Acme."}
     )
     assert answered.json()["clarifications"][0]["status"] == "answered"
+    assert (await client.get(f"{API}/candidate/notices")).json() == []
     again = await client.post(f"{API}/candidate/questions/{question_id}/answer", json={"answer": "Again"})
     assert again.status_code == 409
 

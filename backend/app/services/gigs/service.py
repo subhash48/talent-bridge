@@ -129,7 +129,7 @@ async def search(session: AsyncSession, query: GigQuery, viewer: Candidate | Non
     if query.recurrence:
         filters.append(Gig.recurrence == query.recurrence)
     if viewer is not None:
-        blocked = await _blocked_ids(session, viewer.id)
+        blocked = await blocked_ids(session, viewer.id)
         if blocked:
             filters.append(Gig.owner_id.not_in(blocked))
     total = await session.scalar(select(func.count()).select_from(Gig).where(*filters)) or 0
@@ -155,7 +155,7 @@ async def detail(session: AsyncSession, gig_id: uuid.UUID, viewer: Candidate | N
     listed = gig is not None and gig.status == "published" and (gig.deadline is None or gig.deadline >= utcnow().date())
     if gig is None or not (listed or is_owner) or gig.status == "removed" and not is_owner:
         raise NotFoundError(NOT_FOUND, code="gig_not_found")
-    if viewer is not None and not is_owner and gig.owner_id in await _blocked_ids(session, viewer.id):
+    if viewer is not None and not is_owner and gig.owner_id in await blocked_ids(session, viewer.id):
         raise NotFoundError(NOT_FOUND, code="gig_not_found")
     owner = (await _people(session, {gig.owner_id}))[gig.owner_id]
     mine = None
@@ -285,7 +285,7 @@ async def close(session: AsyncSession, candidate: Candidate, gig_id: uuid.UUID, 
 # Responding
 
 
-async def _blocked_ids(session: AsyncSession, candidate_id: uuid.UUID) -> set[uuid.UUID]:
+async def blocked_ids(session: AsyncSession, candidate_id: uuid.UUID) -> set[uuid.UUID]:
     """Everyone this person blocked or was blocked by: blocks work both ways."""
     rows = await session.execute(
         select(GigBlock.blocker_id, GigBlock.blocked_id).where(
@@ -318,7 +318,7 @@ async def _response_out(session: AsyncSession, response: GigResponse, viewer: Ca
         responder=person(people[response.responder_id], with_profile=True) if viewer_is_owner else None,
         requester=person(people[gig.owner_id]) if not viewer_is_owner else None,
         unread=unread or 0,
-        blocked=other in await _blocked_ids(session, viewer.id),
+        blocked=other in await blocked_ids(session, viewer.id),
     )
 
 
@@ -329,7 +329,7 @@ async def respond(session: AsyncSession, candidate: Candidate, gig_id: uuid.UUID
         raise NotFoundError(NOT_FOUND, code="gig_not_found")
     if gig.owner_id == candidate.id:
         raise ConflictError("You can't respond to your own request.", code="own_gig")
-    if gig.owner_id in await _blocked_ids(session, candidate.id):
+    if gig.owner_id in await blocked_ids(session, candidate.id):
         raise NotFoundError(NOT_FOUND, code="gig_not_found")
     if await session.scalar(
         select(GigResponse.id).where(GigResponse.gig_id == gig.id, GigResponse.responder_id == candidate.id)
@@ -434,7 +434,7 @@ async def send(session: AsyncSession, candidate: Candidate, response_id: uuid.UU
     messaging.check(str(candidate.id))
     response = await _own_response(session, candidate, response_id)
     other = response.gig.owner_id if response.responder_id == candidate.id else response.responder_id
-    can_send, note = _can_send(response, other in await _blocked_ids(session, candidate.id))
+    can_send, note = _can_send(response, other in await blocked_ids(session, candidate.id))
     if not can_send:
         raise ConflictError(note or "Messages are off.", code="messages_off")
     session.add(

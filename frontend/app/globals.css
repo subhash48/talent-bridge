@@ -1,74 +1,90 @@
 @import "tailwindcss";
 
 /*
- * Hirvello design tokens, in a light and a dark theme. The website, the sign-in pages, the recruiter workspace,
- * Simple Hire, the job board and the candidate portal all read these, so the palette changes in one place.
+ * Hirvello design tokens (December 2026 approved designs), in a light and a dark theme. The website, the sign-in
+ * pages, the candidate portal, the recruiter workspace, Simple Hire, the job and gig boards all read these, so the
+ * palette changes in one place. docs/design-system.md describes how to use them.
  *
- * Calm, solid surfaces. The page is a cool off-white (canvas); cards and panels are a step lighter (surface) with a
- * hairline edge of the deep navy at a few percent and a soft shadow. No frosted glass on content and no full-page
- * gradients: the one glow on a page sits behind Bobby or at the very top, and it is faint.
+ * The palette, from the approved handoff:
+ *   #E2F2F8 mist (the website's pale blue page)     #A7DCF4 sky (secondary blue: tints, diagrams, highlights)
+ *   #08636C deep teal (actions and emphasis)          #0B1519 ink (primary text)
+ *   #384E57 charcoal (secondary text)                 #98ADB5 line (fine rules, inactive dashes; never text)
+ *   #657E95 slate (icons and large type only: 3.7:1 on the mist, too faint for small text)
  *
- * Blue is the colour of actions and emphasis. The accent is Hirvello's #2F6BFF; brand, the fill behind white text on
- * primary buttons, is the same blue one imperceptible step deeper (#2D69FC) so that text meets WCAG AA (4.6:1).
- * Navy (ink) is for text. Coral (highlight) marks what's urgent or unread, as dots and small badges, never a large
- * fill. Success is a calm green, caution an amber, danger a muted red: each is paired with words, never the only
- * signal.
+ * The website sits on the mist. Product screens (portals, workspaces, dashboards) sit on a neutral canvas a step
+ * cooler than white, with near-white surfaces: dense work reads better without a coloured page. Cards are calm and
+ * solid, edged with a hairline of ink at a few percent and a restrained shadow. One deep teal panel per section at
+ * most (Meet Bobby's activity panel, the closing call to action). Pure white and pure black never fill large areas.
  *
- * Dark is the same system at night ([data-theme="dark"], set before the first paint by lib/theme.ts): a deep navy
- * canvas, surfaces a step lighter, text in pale blue-white, and blues lifted so they stay readable (AA or better on
- * every surface). Pure black and pure white are never used for large areas in either theme.
+ * Teal is the colour of actions and emphasis: the primary button's fill (white on it is 7.0:1), links, the second
+ * line of a headline, focus. Small text that must be read uses ink, charcoal, stone or faint, which all meet WCAG AA
+ * on the mist, the canvas and surfaces. Coral (highlight) marks what's urgent or unread, as dots and small badges;
+ * success, caution and danger are always paired with words.
  *
- * Type is one family (Ranade, or Manrope until its files are in: app/fonts.ts) on one scale, set in rem against a
- * 15px root (below). Headlines are tight (-0.03 to -0.045em) and bold; body text is 14 to 16px; labels 12 to 13px
- * (labels stay in px, so they never shrink below what's comfortable to read).
+ * Dark is the same system at night ([data-theme="dark"], set before the first paint by lib/theme.ts): a deep
+ * teal-black canvas, surfaces a step lighter, text in pale blue-white, and teals lifted so they stay readable.
+ *
+ * Type is Inter (app/fonts.ts) on one scale, set in rem against a 15px root (below). Headlines are regular weight
+ * (400) with tight tracking (-0.035 to -0.045em); body text is 14 to 16px; small labels 12 to 13px stay in px so
+ * they never shrink below what's comfortable to read. Eyebrows are 12px, uppercase, tracked 0.12em, after a dot.
  */
 @theme {
   /* Tailwind's text-xs follows the root; keep it at 12px, the smallest size used for reading. */
   --text-xs: 0.8rem;
 
-  --color-canvas: #f5f8fc;
-  --color-surface: #fbfcfe;
-  --color-surface-raised: #fdfeff;
-  --color-overlay: #fdfeff;
+  /* Pages and surfaces. */
+  --color-mist: #e2f2f8;
+  --color-mist-deep: #d3eaf3;
+  --color-canvas: #f3f7f8;
+  --color-surface: #fbfdfd;
+  --color-surface-raised: #fdfefe;
+  --color-overlay: #fdfefe;
   /* Kept for the components that name them: solid now, with a little of the page showing through the lighter one. */
-  --color-glass: rgb(251 252 254 / 0.8);
-  --color-glass-strong: #fbfcfe;
-  --color-muted: rgb(20 35 59 / 0.045);
-  --color-border: rgb(20 35 59 / 0.09);
-  --color-border-strong: rgb(20 35 59 / 0.16);
+  --color-glass: rgb(251 253 253 / 0.8);
+  --color-glass-strong: #fbfdfd;
+  --color-muted: rgb(11 21 25 / 0.045);
+  --color-border: rgb(11 21 25 / 0.1);
+  --color-border-strong: rgb(11 21 25 / 0.18);
   /* Behind dialogs and sheets. */
-  --color-scrim: #0b1730;
+  --color-scrim: #061013;
 
-  --color-ink: #14233b;
-  --color-ink-bright: #0b1730;
-  --color-charcoal: #2a3a52;
-  --color-stone: #5f6b80; /* 5.0:1 on the canvas */
-  --color-faint: #66728a; /* 4.5:1 on the canvas: still readable for small labels */
+  /* Text, strongest to quietest. All four meet AA on the mist, the canvas and surfaces. */
+  --color-ink: #0b1519;
+  --color-ink-bright: #061013;
+  --color-charcoal: #384e57;
+  --color-stone: #4c626c; /* 5.6:1 on the mist */
+  --color-faint: #56707c; /* 4.6:1 on the mist: the quietest readable label */
+  /* Non-text neutrals from the handoff. */
+  --color-slate: #657e95;
+  --color-line: #98adb5;
 
-  --color-brand: #2d69fc;
-  --color-brand-hover: #255ce6;
-  --color-brand-soft: rgb(47 107 255 / 0.09);
+  /* Deep teal: the brand. brand fills (white text on it), brand-ink is teal text, brand-deep the dark panels. */
+  --color-brand: #08636c;
+  --color-brand-hover: #06545c;
+  --color-brand-soft: rgb(8 99 108 / 0.08);
   --color-on-brand: #ffffff;
-  --color-brand-ink: #2456cf;
-  --color-brand-deep: #0e1a2e;
+  --color-brand-ink: #08636c;
+  --color-brand-deep: #0d363f;
 
-  --color-accent: #2f6bff;
-  --color-accent-soft: #e3eeff;
-  --color-sky: #cfe4ff;
-  --color-sky-deep: #9dc2f7;
+  --color-accent: #08636c;
+  --color-accent-soft: #d6edf0;
+  --color-sky: #a7dcf4;
+  --color-sky-deep: #6cbfdc;
 
-  --color-highlight: #e8603c;
+  --color-highlight: #c8502a;
   --color-on-highlight: #fff7f3;
 
-  --color-success: #1e7f62;
-  --color-caution: #9a5f00;
-  --color-danger: #c2312d;
-  --color-ai: #2f6bff;
+  --color-success: #1d7a55;
+  --color-caution: #8f5800;
+  --color-danger: #bf2f2b;
+  --color-ai: #08636c;
 
-  --shadow-soft: 0 1px 2px rgb(20 35 59 / 0.04), 0 10px 28px -18px rgb(20 35 59 / 0.16);
-  --shadow-raised: 0 2px 8px rgb(20 35 59 / 0.05), 0 24px 56px -24px rgb(20 35 59 / 0.26);
-  --shadow-glow: 0 2px 6px rgb(20 35 59 / 0.04), 0 30px 70px -30px rgb(47 107 255 / 0.45);
-  --shadow-sheet: 0 0 56px rgb(20 35 59 / 0.16);
+  --shadow-soft: 0 1px 2px rgb(11 21 25 / 0.04), 0 10px 28px -18px rgb(11 21 25 / 0.16);
+  --shadow-raised: 0 2px 8px rgb(11 21 25 / 0.05), 0 24px 56px -24px rgb(11 21 25 / 0.24);
+  --shadow-glow: 0 2px 6px rgb(11 21 25 / 0.04), 0 30px 70px -30px rgb(8 99 108 / 0.42);
+  --shadow-sheet: 0 0 56px rgb(11 21 25 / 0.16);
+  /* The approved product windows: a hairline, then a long soft fall-off. */
+  --shadow-window: 0 1px 2px rgb(11 21 25 / 0.04), 0 30px 60px -36px rgb(11 50 60 / 0.28);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -170,37 +186,41 @@
   }
 }
 
-/* The night: the same tokens, re-mixed for a deep navy page. */
+/* The night: the same tokens, re-mixed for a deep teal-black page. */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --color-canvas: #0b1220;
-  --color-surface: #111a2b;
-  --color-surface-raised: #152036;
-  --color-overlay: #17233a;
-  --color-glass: rgb(17 26 43 / 0.82);
-  --color-glass-strong: #111a2b;
-  --color-muted: rgb(226 234 247 / 0.06);
-  --color-border: rgb(226 234 247 / 0.1);
-  --color-border-strong: rgb(226 234 247 / 0.18);
-  --color-scrim: #02060d;
+  --color-mist: #0c191d;
+  --color-mist-deep: #102227;
+  --color-canvas: #0a1417;
+  --color-surface: #0f1d21;
+  --color-surface-raised: #142730;
+  --color-overlay: #16292f;
+  --color-glass: rgb(15 29 33 / 0.82);
+  --color-glass-strong: #0f1d21;
+  --color-muted: rgb(226 240 242 / 0.06);
+  --color-border: rgb(226 240 242 / 0.1);
+  --color-border-strong: rgb(226 240 242 / 0.18);
+  --color-scrim: #010405;
 
-  --color-ink: #e8edf6;
-  --color-ink-bright: #f5f7fb;
-  --color-charcoal: #c0cad9;
-  --color-stone: #97a3b8; /* 7:1 on the canvas */
-  --color-faint: #7f8ca3; /* 5.5:1 on the canvas */
+  --color-ink: #e6f0f2;
+  --color-ink-bright: #f4f9fa;
+  --color-charcoal: #b8cad0;
+  --color-stone: #93a9b1; /* 7.6:1 on the canvas */
+  --color-faint: #86a0a9; /* 6.8:1 on the canvas */
+  --color-slate: #7d95a3;
+  --color-line: #3b525a;
 
-  --color-brand: #2d69fc;
-  --color-brand-hover: #3a73ff;
-  --color-brand-soft: rgb(91 140 255 / 0.15);
-  --color-brand-ink: #8fb3ff;
-  --color-brand-deep: #0e1a2e;
+  --color-brand: #0e6f7a;
+  --color-brand-hover: #12808c;
+  --color-brand-soft: rgb(77 184 196 / 0.14);
+  --color-brand-ink: #6ccbd5;
+  --color-brand-deep: #0b2a31;
 
-  --color-accent: #6b98ff;
-  --color-accent-soft: rgb(91 140 255 / 0.16);
-  --color-sky: #1d3156;
-  --color-sky-deep: #2c4c86;
+  --color-accent: #4db8c4;
+  --color-accent-soft: rgb(77 184 196 / 0.16);
+  --color-sky: #1b3d48;
+  --color-sky-deep: #275a6a;
 
   --color-highlight: #ff7d57;
   --color-on-highlight: #1d0b04;
@@ -208,19 +228,20 @@
   --color-success: #4fd1a1;
   --color-caution: #f0b04a;
   --color-danger: #ff7a73;
-  --color-ai: #6b98ff;
+  --color-ai: #6ccbd5;
 
   --shadow-soft: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 30px -18px rgb(0 0 0 / 0.7);
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 2px 8px rgb(0 0 0 / 0.4), 0 24px 56px -24px rgb(0 0 0 / 0.8);
-  --shadow-glow: 0 2px 6px rgb(0 0 0 / 0.4), 0 30px 70px -30px rgb(77 132 255 / 0.5);
+  --shadow-glow: 0 2px 6px rgb(0 0 0 / 0.4), 0 30px 70px -30px rgb(77 184 196 / 0.4);
   --shadow-sheet: 0 0 56px rgb(0 0 0 / 0.6);
+  --shadow-window: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 30px 60px -36px rgb(0 0 0 / 0.8);
 }
 
 /* dark: utilities, for the few places a theme needs more than its tokens. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  /* Ranade once its licensed files are in place, Manrope until then (app/fonts.ts): one family for everything. */
+  /* Inter (app/fonts.ts): one family for everything. */
   --font-sans: var(--font-hirvello), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-hirvello), ui-sans-serif, system-ui, sans-serif;
 }
@@ -239,20 +260,19 @@
     background-color: var(--color-canvas);
     color: var(--color-charcoal);
     font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
     text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background-color: rgb(47 107 255 / 0.22);
+    background-color: rgb(8 99 108 / 0.2);
     color: var(--color-ink-bright);
   }
 
-  /* A blue edge with a soft glow, so focus shows on light and dark surfaces alike. */
+  /* A teal edge with a soft halo, so focus shows on the mist, surfaces and the deep teal panels alike. */
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-    box-shadow: 0 0 0 5px rgb(47 107 255 / 0.22);
+    box-shadow: 0 0 0 5px rgb(8 99 108 / 0.2);
   }
 
   h1,
@@ -300,37 +320,43 @@
   }
 }
 
-/* The portals' backdrop: one faint blue light at the top of the page. Depth, without a picture. */
+/* The portals' and workspaces' page: the neutral canvas, with one faint teal light at the top. */
 @utility app-backdrop {
-  background-image: radial-gradient(60% 40% at 85% -12%, color-mix(in oklab, var(--color-accent) 9%, transparent), transparent 70%);
+  background-image: radial-gradient(60% 40% at 85% -12%, color-mix(in oklab, var(--color-accent) 6%, transparent), transparent 70%);
   background-repeat: no-repeat;
 }
 
-/* The website's pages: the canvas with the same faint light at the top, centred. */
+/* The website's pages: the approved pale blue, with a softer, lighter breath at the top. */
 @utility sky-backdrop {
-  background-color: var(--color-canvas);
-  background-image: radial-gradient(70% 34rem at 50% -14rem, color-mix(in oklab, var(--color-accent) 10%, transparent), transparent 70%);
+  background-color: var(--color-mist);
+  background-image: radial-gradient(70% 36rem at 50% -12rem, color-mix(in oklab, var(--color-surface) 55%, transparent), transparent 72%);
   background-repeat: no-repeat;
 }
 
-/* The home page: the canvas, plainly. Bobby carries the hero's light (components/bobby). */
+/* The home page: the same mist, plainly (each section carries its own light). */
 @utility home-sky {
-  background-color: var(--color-canvas);
+  background-color: var(--color-mist);
 }
 
-/* A card on a website page: the same solid panel as the app's cards. */
+/* A card on a website page: a near-white panel on the mist, with a hairline. */
 @utility sky-card {
-  background-color: var(--color-surface);
+  background-color: color-mix(in oklab, var(--color-surface) 82%, transparent);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-soft);
 }
 
-/* The sign-in pages' panel: Hirvello's blue, with one pale light at a corner. */
+/* The sign-in pages' panel and the closing call to action: deep teal, with one pale light at a corner. */
 @utility brand-backdrop {
-  background-color: #2456cf;
+  background-color: #0b4a52;
   background-image:
-    radial-gradient(70% 60% at 100% 0%, rgb(207 228 255 / 0.4), transparent 60%),
-    linear-gradient(160deg, #2f6bff 0%, #2456cf 55%, #1b3f9e 100%);
+    radial-gradient(70% 60% at 100% 0%, rgb(167 220 244 / 0.22), transparent 60%),
+    linear-gradient(160deg, #0b6670 0%, #0b4a52 55%, #0a3239 100%);
+}
+
+/* The faint dotted field behind the approved diagrams (Who it's built for, Why Hirvello). */
+@utility dot-grid {
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--color-ink) 13%, transparent) 1px, transparent 1.2px);
+  background-size: 14px 14px;
 }
 
 /* A loading placeholder: a pale band that sweeps across, slower and softer than a pulse. */

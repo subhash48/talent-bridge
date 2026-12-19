@@ -17,10 +17,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AIComposer } from "@/components/ai/AIComposer";
 import { AIMessageContent } from "@/components/ai/AIMessageContent";
+import { BobbyThinking } from "@/components/ai/BobbyThinking";
+import { Bobby, BobbyAvatar } from "@/components/bobby/Bobby";
 import { SimpleCardView } from "@/components/hire/SimpleCards";
 import type { CardActions } from "@/components/recruiter/assistant/AssistantCards";
 import { useWorkspace } from "@/components/recruiter/WorkspaceProvider";
-import { HirvelloMark } from "@/components/shared/HirvelloLogo";
 import { Button } from "@/components/ui/Button";
 import { handledCards, useAssistant, type AssistantTurn } from "@/hooks/useAssistant";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
@@ -175,12 +176,17 @@ export function HireAssistant({ start = null }: { start?: "post" | null }) {
           type="button"
           onClick={talk}
           className="group mt-8 flex flex-col items-center gap-3 rounded-[24px] p-2 focus-visible:outline-offset-4"
-          aria-label="Talk to Hirvello"
+          aria-label="Talk to Bobby"
         >
-          <span className="flex size-24 items-center justify-center rounded-full bg-brand text-on-brand shadow-raised ring-[8px] ring-accent/25 transition-transform duration-300 group-hover:scale-[1.03] group-active:scale-95 sm:size-28">
-            {noMic ? <Sparkles aria-hidden className="size-9" /> : <Mic aria-hidden className="size-9" />}
+          <span className="relative transition-transform duration-300 group-hover:scale-[1.03] group-active:scale-95">
+            <Bobby size="clamp(6.5rem, 18vw, 8rem)" />
+            {!noMic && (
+              <span className="absolute -right-1 -bottom-1 flex size-10 items-center justify-center rounded-full bg-brand text-on-brand shadow-raised ring-4 ring-canvas">
+                <Mic aria-hidden className="size-5" />
+              </span>
+            )}
           </span>
-          <span className="text-base font-semibold text-ink">{noMic ? "Ask Hirvello" : "Tap and say it"}</span>
+          <span className="text-base font-semibold text-ink">{noMic ? "Ask Bobby" : "Tap and tell Bobby"}</span>
         </button>
         <ul className="mt-10 grid w-full max-w-2xl grid-cols-2 gap-3 sm:gap-4">
           {CHOICES.map((choice) => (
@@ -213,7 +219,7 @@ export function HireAssistant({ start = null }: { start?: "post" | null }) {
   }
 
   return (
-    <section aria-label="Hirvello assistant" className="flex flex-col">
+    <section aria-label="Bobby, your hiring assistant" className="flex flex-col">
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Back to the start">
           <ArrowLeft />
@@ -249,7 +255,7 @@ export function HireAssistant({ start = null }: { start?: "post" | null }) {
 
       <Conversation turns={assistant.turns} actions={actions} hint={hint} />
 
-      <div className="sticky bottom-20 z-10 mt-6 rounded-[22px] bg-overlay/95 p-3 shadow-raised ring-1 ring-ink/[0.07] backdrop-blur-xl md:bottom-4">
+      <div className="sticky bottom-20 z-10 mt-6 rounded-[22px] border border-border bg-overlay p-3 shadow-raised md:bottom-4">
         <AIComposer
           id="hire-prompt"
           label="Say or type what you'd like to do"
@@ -301,22 +307,10 @@ function Conversation({ turns, actions, hint }: { turns: AssistantTurn[]; action
           </p>
         ) : (
           <div key={turn.id} className="flex animate-rise gap-3">
-            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-overlay ring-1 ring-ink/10">
-              <HirvelloMark className="h-4" />
-            </span>
-            <div className="min-w-0 flex-1 text-[0.9375rem] leading-relaxed text-charcoal">
+            <BobbyAvatar size="2rem" state={turn.status === "thinking" ? "thinking" : "idle"} />
+            <div className="min-w-0 flex-1 pt-0.5 text-[0.9375rem] leading-relaxed text-charcoal">
               {turn.status === "thinking" ? (
-                <span className="inline-flex h-7 items-center gap-1">
-                  <span className="sr-only">Working…</span>
-                  {[0, 150, 300].map((delay) => (
-                    <span
-                      key={delay}
-                      aria-hidden
-                      className="size-2 animate-pulse rounded-full bg-brand/50"
-                      style={{ animationDelay: `${delay}ms` }}
-                    />
-                  ))}
-                </span>
+                <BobbyThinking label="Bobby is working on it…" />
               ) : turn.status === "error" ? (
                 <p className="text-danger">{turn.error}</p>
               ) : (

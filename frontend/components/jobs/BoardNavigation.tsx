@@ -106,7 +106,7 @@ export function BoardResults({ children, className }: { children: ReactNode; cla
         <p
           role="status"
           className={cn(
-            "inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-on-brand shadow-raised transition-[opacity,transform] duration-200",
+            "inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-canvas shadow-raised transition-[opacity,transform] duration-200",
             pending ? "translate-y-0 opacity-100 delay-150" : "translate-y-2 opacity-0",
           )}
         >

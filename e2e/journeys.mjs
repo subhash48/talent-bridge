@@ -76,97 +76,101 @@ async function website(browser) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(WEB);
-  check("hero headline", await page.getByRole("heading", { name: "Talent is everywhere. Find the real ones." }).isVisible());
-  check("hero copy", await page.getByText("The work tells you who they are.").isVisible());
-  check("hero: Explore the platform", (await page.getByRole("link", { name: "Explore the platform" }).getAttribute("href")) === "/product");
-  check("hero: See how it works", (await page.getByRole("link", { name: "See how it works" }).first().getAttribute("href")) === "/#how-it-works");
-  const concierge = page.getByPlaceholder("Tell us what you're looking for...");
-  check("hero concierge", await concierge.isVisible());
-  check("concierge question", await page.getByRole("heading", { name: "How can Hirvello help you?" }).isVisible());
-  check("concierge promise", await page.getByText("We'll guide you to the right place.").isVisible());
+  // Personal, the home page: Bobby says hello, the headline asks and answers, and the two ways in are the live product.
+  const hero = page.locator("section[aria-labelledby=hero-title]");
+  check("hero: Bobby says hello", await hero.getByText("Hi, I’m Bobby.").isVisible());
+  check("hero headline", await page.getByRole("heading", { level: 1, name: /^Job hunting\?\s*I’m on it\.$/ }).isVisible());
+  check("hero copy", await hero.getByText(/^I gather roles from employer career sites/).isVisible());
+  check("hero: Find jobs opens the board", (await hero.getByRole("link", { name: "Find jobs" }).getAttribute("href")) === "/jobs");
+  check("hero: Sign in as a candidate", (await hero.getByRole("link", { name: "Sign in", exact: true }).getAttribute("href")) === "/login?as=candidate");
+  check("hero: the small print", await hero.getByText("Free while Hirvello is in beta. Bobby never applies without you.").isVisible());
+  check("no early-access waitlist", (await page.getByText(/waitlist|early access/i).count()) === 0);
+  // Bobby's sample conversation: labelled as a sample, a first line before anyone asks, and three questions to press.
+  const stage = page.getByRole("region", { name: "A sample conversation with Bobby" });
+  const said = stage.locator("[aria-live=polite]");
+  check("Bobby's conversation is labelled as a sample", await stage.getByText("Sample conversation", { exact: true }).isVisible());
+  check("Bobby opens the conversation", (await said.textContent()).includes("I found a paid Electrical Apprentice opening"), await said.textContent());
+  const suggestions = stage.getByRole("group", { name: "Ask Bobby" }).getByRole("button");
+  check("three questions to ask Bobby", (await suggestions.allInnerTexts()).join("|") === "What did you find?|Firefighter jobs?|Accounting jobs?", (await suggestions.allInnerTexts()).join("|"));
+  const firefighter = stage.getByRole("button", { name: "Firefighter jobs?" });
+  await firefighter.click();
+  check("a pressed question says so", (await firefighter.getAttribute("aria-pressed")) === "true");
+  check("Bobby answers it", await shows(stage.locator("[aria-live=polite]", { hasText: "Bobby says: Three fire departments" })), await said.textContent());
   check("no sample candidates or suggestions", (await page.getByText(/Maya Chen|Daniel Okafor|Priya Raman|Strong fit|An office coordinator/).count()) === 0);
-  // Photographs only where they're meant to be: one per audience in Who it's for and one in The product, no gallery anywhere else.
-  check("no gallery of images", (await page.evaluate(() => [...document.images].filter((img) => !img.closest("#solutions, #product")).length)) <= 2);
-  const nav = page.getByRole("navigation", { name: "Website" });
-  for (const label of ["Home", "Find Jobs", "Product", "How it works", "Pricing"]) {
-    check(`nav: ${label}`, await nav.getByRole("link", { name: label, exact: true }).first().isVisible());
-  }
-  check("nav: Home goes to the homepage", (await nav.getByRole("link", { name: "Home", exact: true }).getAttribute("href")) === "/");
-  check("nav: five places, in order", (await nav.locator("a").allInnerTexts()).join("|") === "Home|Find Jobs|Product|How it works|Pricing");
-  check("nav: no Solutions or Company menu", (await nav.getByRole("button").count()) === 0);
-  const banner = page.getByRole("banner");
-  check("Sign in in the header", await banner.getByRole("link", { name: "Sign in", exact: true }).isVisible());
-  const headerDemo = banner.getByRole("link", { name: /^Book a demo/ });
-  check("Book a demo in the header opens the booking page in a new tab", (await headerDemo.getAttribute("href")) === BOOKING
-    && (await headerDemo.getAttribute("target")) === "_blank" && (await headerDemo.getAttribute("rel")) === "noopener noreferrer");
-  check("Book a demo tells screen readers it opens a new tab", /opens in a new tab/.test(await headerDemo.textContent()));
-  check("Create account in the header", await banner.getByRole("link", { name: "Create account", exact: true }).isVisible());
-  check("no Employer portal in the header", (await banner.getByRole("link", { name: "Employer portal" }).count()) === 0);
-  const bar = await banner.evaluate((el) => {
-    const s = getComputedStyle(el);
-    const line = [...el.querySelectorAll("div")].find((d) => getComputedStyle(d).height === "1px");
-    return { bg: s.backgroundColor, shadow: s.boxShadow, radius: getComputedStyle(el.firstElementChild).borderRadius, line: line ? getComputedStyle(line).backgroundColor : null };
-  });
-  check("header is clear on the sky, no box", bar.bg === "rgba(0, 0, 0, 0)" && bar.shadow === "none" && bar.radius === "0px", JSON.stringify(bar));
-  check("a thin line under the header", Boolean(bar.line) && bar.line !== "rgba(0, 0, 0, 0)", JSON.stringify(bar));
+  // Pictures only where they're meant to be: Bobby, plus (on Business HQ) one per audience and one of the product.
+  check("no gallery of images", (await page.evaluate(() => [...document.images].filter((img) => !img.closest("#solutions, #product") && !img.src.includes("/bobby/")).length)) === 0);
 
-  // The home page from the top down: how it works, who it's for, the product, the invitation.
-  for (const id of ["how-it-works", "solutions", "product"]) {
+  // The header: the logo, Personal and Business HQ, then Find jobs, light or dark, Sign in and Get started.
+  const banner = page.getByRole("banner");
+  const switcher = banner.getByRole("navigation", { name: "Experience" });
+  check("header: Personal and Business HQ", (await switcher.getByRole("link").allInnerTexts()).join("|") === "Personal|Business HQ");
+  check("header: Personal is the page you're on", (await switcher.getByRole("link", { name: "Personal" }).getAttribute("aria-current")) === "page");
+  check("header: Find jobs", (await banner.getByRole("link", { name: "Find jobs" }).getAttribute("href")) === "/jobs");
+  check("Sign in in the header", await banner.getByRole("link", { name: "Sign in", exact: true }).isVisible());
+  check("Get started in the header", (await banner.getByRole("link", { name: "Get started", exact: true }).getAttribute("href")) === "/start");
+  check("no Employer portal in the header", (await banner.getByRole("link", { name: "Employer portal" }).count()) === 0);
+  const bar = () => banner.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, line: getComputedStyle(el).borderBottomColor }));
+  const top = await bar();
+  check("header is clear at the top, no box or line", top.bg === "rgba(0, 0, 0, 0)" && top.line === "rgba(0, 0, 0, 0)", JSON.stringify(top));
+  await page.evaluate(() => window.scrollTo(0, 900));
+  // The bar fades in over 300ms: wait for it to finish rather than reading it halfway.
+  await page
+    .waitForFunction(() => {
+      const style = getComputedStyle(document.querySelector("header"));
+      return style.borderBottomColor !== "rgba(0, 0, 0, 0)" && !style.backgroundColor.endsWith("/ 0)") && style.backgroundColor !== "rgba(0, 0, 0, 0)";
+    }, null, { timeout: 5000 })
+    .catch(() => {});
+  const scrolled = await bar();
+  check("header takes the page's colour and a hairline once scrolled", scrolled.bg !== "rgba(0, 0, 0, 0)" && scrolled.line !== "rgba(0, 0, 0, 0)", JSON.stringify(scrolled));
+
+  // Light or dark: the header's switch, remembered on this device and applied before the page paints.
+  const html = page.locator("html");
+  await banner.getByRole("button", { name: "Dark mode" }).click();
+  check("the switch turns the page dark", (await html.getAttribute("data-theme")) === "dark");
+  await page.reload();
+  check("dark is remembered", (await html.getAttribute("data-theme")) === "dark" && (await page.evaluate(() => localStorage.getItem("hirvello-theme"))) === "dark");
+  check("the dark canvas", (await page.locator("main").evaluate((el) => getComputedStyle(el.parentElement).backgroundColor)) === "rgb(11, 18, 32)");
+  await banner.getByRole("button", { name: "Light mode" }).click();
+  check("and back to light", (await html.getAttribute("data-theme")) === "light");
+  const night = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" });
+  const nightPage = await night.newPage();
+  await nightPage.goto(WEB);
+  check("with no choice made, the page follows a dark device", (await nightPage.locator("html").getAttribute("data-theme")) === "dark");
+  await night.close();
+
+  // The rest of Personal: how it works, the concierge, the closing panel.
+  await page.goto(WEB);
+  for (const id of ["how-it-works", "concierge-title", "closing-title"]) {
     check(`anchor #${id}`, (await page.locator(`#${id}`).count()) === 1);
   }
-  await nav.getByRole("link", { name: "How it works", exact: true }).click();
-  await page.waitForTimeout(1000);
-  const stepsTop = await page.evaluate(() => document.getElementById("how-it-works").getBoundingClientRect().top);
-  check("How it works scrolls to its three steps", stepsTop < 160 && (await page.getByRole("heading", { name: "Three steps. No noise." }).isVisible()), `top ${stepsTop}`);
   const steps = page.locator("#how-it-works");
+  await steps.scrollIntoViewIfNeeded();
+  check("Personal: how it works", await page.getByRole("heading", { name: "Less searching. More hearing back." }).isVisible());
   for (const [title, line] of [
-    ["Say who you need", "Describe your role. Review before posting."],
-    ["See the real ones", "See real evidence behind every match."],
-    ["Keep everyone informed", "Keep candidates updated at every stage."],
+    ["Roles worth a look", "Jobs from employer career sites and Hirvello’s board, saved and sorted for you."],
+    ["Know where you stand", "Each requirement beside what your résumé says. No scores, just the evidence."],
+    ["Never left guessing", "Every application, interview and message, with what happens next."],
   ]) {
     check(`step: ${title}`, (await steps.getByRole("heading", { name: new RegExp(`${title}$`) }).isVisible()) && (await steps.getByText(line).isVisible()));
   }
   check("each step shows the product, as one labelled picture", (await steps.getByRole("img").count()) === 3);
   check("no cards around the steps", (await steps.locator(".sky-card, .glass").count()) === 0);
-  check("three ways in", (await page.locator('#solutions a[href^="/for-"]').count()) === 3);
-  const ways = page.locator("#solutions");
-  await ways.scrollIntoViewIfNeeded();
-  for (const [title, line] of [
-    ["Recruiters", "Run a clearer hiring process."],
-    ["Candidates", "Know what happens next."],
-    ["Small business", "Hire without the complexity."],
-  ]) {
-    check(`who it's for: ${title}`, (await ways.getByRole("heading", { name: title, exact: true }).isVisible()) && (await ways.getByText(line).isVisible()));
-  }
-  for (const img of await ways.locator("img").all()) await img.scrollIntoViewIfNeeded();
-  const photos = await ways.locator("img").evaluateAll((imgs) => imgs.map((i) => ({ alt: i.alt, ok: i.complete && i.naturalWidth > 0 })));
-  check("who it's for: three photos, loaded, described", photos.length === 3 && photos.every((p) => p.ok && p.alt.length > 20), JSON.stringify(photos));
-  check("who it's for: no cards", (await ways.locator(".sky-card, .glass").count()) === 0);
-  check("product glimpse", await page.getByRole("heading", { name: "A hiring system that keeps its word." }).isVisible());
-  const product = page.locator("#product");
-  for (const title of ["Communication gaps, noticed", "Updates, drafted", "An assistant that does the work", "Every application, followed"]) {
-    check(`product: ${title}`, await product.getByRole("heading", { name: title, exact: true }).isVisible());
-  }
-  await product.locator("img").scrollIntoViewIfNeeded();
-  check("product: the photo loads, described", await product.locator("img").evaluate((i) => i.complete && i.naturalWidth > 0 && i.alt.length > 20));
-  check("product: the still of Today", (await product.getByText("Today", { exact: true }).isVisible()) && (await product.getByText("3 updates to review").isVisible()));
-  check("product: no sample candidates", (await product.getByText(/Priya Nair|Marcus Lee|Sofia Alvarez/).count()) === 0);
-  // The closing line: a heading, one sentence and two ways in, straight on the sky (no card, no beta label).
   const closing = page.locator("section[aria-labelledby=closing-title]");
   await closing.scrollIntoViewIfNeeded();
-  check("closing line", await closing.getByRole("heading", { name: "Ready to hire with more clarity?" }).isVisible());
-  check("closing: Get started signs up", (await closing.getByRole("link", { name: "Get started" }).getAttribute("href")) === "/start");
-  const closingDemo = closing.getByRole("link", { name: /^Book a demo/ });
-  check("closing: Book a demo opens the booking page in a new tab", (await closingDemo.getAttribute("href")) === BOOKING && (await closingDemo.getAttribute("target")) === "_blank");
-  check("closing: no card, no beta label", (await closing.locator(".sky-card, .glass").count()) === 0 && (await closing.getByText(/beta is open/i).count()) === 0);
+  check("Personal: closing line", await closing.getByRole("heading", { name: "Your next job, with less guessing." }).isVisible());
+  check("closing: Find jobs", (await closing.getByRole("link", { name: "Find jobs" }).getAttribute("href")) === "/jobs");
+  check("closing: Create account signs up", (await closing.getByRole("link", { name: "Create account" }).getAttribute("href")) === "/signup");
+  check("closing: across to Business HQ", (await closing.getByRole("link", { name: /See Business HQ/ }).getAttribute("href")) === "/business");
   const footer = page.getByRole("contentinfo");
   await footer.scrollIntoViewIfNeeded();
-  // The home page ends on its closing line alone: the footer's own invitation is left off here (it stays on the other pages).
+  // The home page ends on its closing panel: the footer's own invitation is left off here (it stays on the other pages).
   check("home: one closing invitation", (await page.getByText("Better hiring starts here.").count()) === 0 && (await footer.getByRole("link", { name: "Get started" }).count()) === 0);
   const footerLinks = {
+    "Business HQ": "/business",
     Product: "/product",
     "How it works": "/#how-it-works",
     Pricing: "/pricing",
+    "Find jobs": "/jobs",
     Recruiters: "/for-recruiters",
     Candidates: "/for-candidates",
     "Small business": "/for-small-businesses",
@@ -191,10 +195,91 @@ async function website(browser) {
     }
   }
   check("footer copyright", await footer.getByText("© 2026 Hirvello").isVisible());
+  check("footer: the theme switch", await footer.getByRole("button", { name: "Dark mode" }).isVisible());
   check("footer: no card around it", (await footer.locator(".sky-card, .glass").count()) === 0);
   check("no made-up claims", !(await page.content()).match(/customers love|trusted by|backed by|funding|market leader/i));
+  // The footer's How it works lands on the three steps.
+  await footer.getByRole("link", { name: "How it works", exact: true }).click();
+  await page.waitForTimeout(1000);
+  const stepsTop = await page.evaluate(() => document.getElementById("how-it-works").getBoundingClientRect().top);
+  check("How it works scrolls to its three steps", stepsTop < 160, `top ${stepsTop}`);
+
+  // Business HQ, the other home page: its own address, headline, ways in and the product.
+  await page.goto(WEB);
+  await page.getByRole("banner").getByRole("navigation", { name: "Experience" }).getByRole("link", { name: "Business HQ" }).click();
+  await page.waitForURL("**/business");
+  check("Business HQ headline", await shows(page.getByRole("heading", { level: 1, name: /^Busy day\?\s*I’ve got you\.$/ })));
+  check("header: Business HQ is the page you're on", (await page.getByRole("banner").getByRole("link", { name: "Business HQ" }).getAttribute("aria-current")) === "page");
+  const businessHero = page.locator("section[aria-labelledby=hero-title]");
+  const heroDemo = businessHero.getByRole("link", { name: /^Book a demo/ });
+  check("Business HQ: Book a demo opens the booking page in a new tab", (await heroDemo.getAttribute("href")) === BOOKING
+    && (await heroDemo.getAttribute("target")) === "_blank" && (await heroDemo.getAttribute("rel")) === "noopener noreferrer");
+  check("Book a demo tells screen readers it opens a new tab", /opens in a new tab/.test(await heroDemo.textContent()));
+  check("Business HQ: sign in as an employer", (await businessHero.getByRole("link", { name: "Sign in to Business HQ" }).getAttribute("href")) === "/login?as=employer");
+  check("Business HQ: Bobby's questions", (await page.getByRole("group", { name: "Ask Bobby" }).getByRole("button").allInnerTexts()).join("|") === "Who applied?|Post a job|Anyone waiting on us?");
+  for (const id of ["how-it-works", "solutions", "product"]) {
+    check(`Business HQ: anchor #${id}`, (await page.locator(`#${id}`).count()) === 1);
+  }
+  const businessSteps = page.locator("#how-it-works");
+  await businessSteps.scrollIntoViewIfNeeded();
+  check("Business HQ: how it works", await page.getByRole("heading", { name: "Three steps. No noise." }).isVisible());
+  for (const [title, line] of [
+    ["Say who you need", "Describe the role in a sentence. Review the draft before it posts."],
+    ["See the real ones", "Evidence from each applicant’s own words, criterion by criterion."],
+    ["Keep everyone informed", "Updates drafted at every stage, sent when you approve them."],
+  ]) {
+    check(`step: ${title}`, (await businessSteps.getByRole("heading", { name: new RegExp(`${title}$`) }).isVisible()) && (await businessSteps.getByText(line).isVisible()));
+  }
+  check("three ways in", (await page.locator('#solutions a[href^="/for-"]').count()) === 3);
+  const ways = page.locator("#solutions");
+  await ways.scrollIntoViewIfNeeded();
+  for (const [title, line] of [
+    ["Recruiters", "Run a clearer hiring process."],
+    ["Candidates", "Know what happens next."],
+    ["Small business", "Hire without the complexity."],
+  ]) {
+    check(`who it's for: ${title}`, (await ways.getByRole("heading", { name: title, exact: true }).isVisible()) && (await ways.getByText(line).isVisible()));
+  }
+  for (const img of await ways.locator("img").all()) await img.scrollIntoViewIfNeeded();
+  // The photos load lazily: give them time on a busy machine before asking whether they did.
+  const loaded = (selector) => page
+    .waitForFunction((sel) => [...document.querySelectorAll(sel)].every((i) => i.complete && i.naturalWidth > 0), selector, { timeout: 15000 })
+    .catch(() => {});
+  await loaded("#solutions img");
+  const photos = await ways.locator("img").evaluateAll((imgs) => imgs.map((i) => ({ alt: i.alt, ok: i.complete && i.naturalWidth > 0 })));
+  check("who it's for: three photos, loaded, described", photos.length === 3 && photos.every((p) => p.ok && p.alt.length > 20), JSON.stringify(photos));
+  check("who it's for: no cards", (await ways.locator(".sky-card, .glass").count()) === 0);
+  check("product glimpse", await page.getByRole("heading", { name: "A hiring system that keeps its word." }).isVisible());
+  const product = page.locator("#product");
+  for (const title of ["Communication gaps, noticed", "Updates, drafted", "An assistant that does the work", "Every application, followed"]) {
+    check(`product: ${title}`, await product.getByRole("heading", { name: title, exact: true }).isVisible());
+  }
+  await product.locator("img").scrollIntoViewIfNeeded();
+  await loaded("#product img");
+  check("product: the photo loads, described", await product.locator("img").evaluate((i) => i.complete && i.naturalWidth > 0 && i.alt.length > 20));
+  check("product: the still of Today", (await product.getByText("Today", { exact: true }).isVisible()) && (await product.getByText("3 updates to review").isVisible()));
+  check("product: no sample candidates", (await product.getByText(/Priya Nair|Marcus Lee|Sofia Alvarez/).count()) === 0);
+  const businessClosing = page.locator("section[aria-labelledby=closing-title]");
+  await businessClosing.scrollIntoViewIfNeeded();
+  check("Business HQ: closing line", await businessClosing.getByRole("heading", { name: "Ready to hire with more clarity?" }).isVisible());
+  check("closing: Get started signs up", (await businessClosing.getByRole("link", { name: "Get started" }).getAttribute("href")) === "/start");
+  const closingDemo = businessClosing.getByRole("link", { name: /^Book a demo/ });
+  check("closing: Book a demo opens the booking page in a new tab", (await closingDemo.getAttribute("href")) === BOOKING && (await closingDemo.getAttribute("target")) === "_blank");
+  check("closing: across to Personal", (await businessClosing.getByRole("link", { name: /See Personal/ }).getAttribute("href")) === "/");
+  check("closing: no beta label", (await businessClosing.getByText(/beta is open/i).count()) === 0);
+
+  // What search engines get: both home pages in the sitemap, the signed-in areas kept out.
+  const robots = await (await fetch(`${WEB}/robots.txt`)).text();
+  check("robots.txt keeps the portals out and names the sitemap", /Disallow: \/recruiter/.test(robots) && /Disallow: \/candidate/.test(robots) && /Sitemap: /.test(robots), robots);
+  const sitemap = await (await fetch(`${WEB}/sitemap.xml`)).text();
+  check("the sitemap lists both home pages", /<loc>[^<]*\/business<\/loc>/.test(sitemap) && /<loc>https?:\/\/[^/<]+\/?<\/loc>/.test(sitemap));
+  check("Business HQ names its own address", (await page.locator('link[rel="canonical"]').getAttribute("href"))?.endsWith("/business"));
 
   // The concierge reads what you type and opens the flow that fits; when it can't tell, it asks.
+  await page.goto(WEB);
+  const concierge = page.getByPlaceholder("Tell Bobby what you're looking for...");
+  check("concierge question", await page.getByRole("heading", { name: "Not sure where to start?" }).isVisible());
+  check("concierge promise", await page.getByText("We'll guide you to the right place.").isVisible());
   await concierge.scrollIntoViewIfNeeded();
   await page.locator("form button[type=submit]").first().click();
   // Still on the home page (the URL may carry #how-it-works from following the header's link above).
@@ -292,9 +377,12 @@ async function website(browser) {
   // Book a demo is the Google Calendar booking page: a click opens it in a new tab (the page itself is Google's, so it's
   // answered here without leaving the test machine), and the old /book-a-demo address redirects there.
   await page.context().route(`${BOOKING}**`, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Booking</title>" }));
-  await page.goto(WEB);
-  const [booking] = await Promise.all([page.waitForEvent("popup"), page.getByRole("banner").getByRole("link", { name: /^Book a demo/ }).click()]);
-  check("Book a demo opens the booking page in a new tab", booking.url() === BOOKING && page.url() === `${WEB}/`);
+  await page.goto(`${WEB}/business`);
+  const [booking] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.locator("section[aria-labelledby=hero-title]").getByRole("link", { name: /^Book a demo/ }).click(),
+  ]);
+  check("Book a demo opens the booking page in a new tab", booking.url() === BOOKING && page.url() === `${WEB}/business`);
   check("the booking tab can't reach back into Hirvello", (await booking.evaluate(() => window.opener)) === null);
   await booking.close();
   const old = await fetch(`${WEB}/book-a-demo`, { redirect: "manual" });
@@ -313,7 +401,7 @@ async function website(browser) {
   check("candidate choice", await page.getByRole("link", { name: /Candidate/ }).first().isVisible());
   check("employer choice", await page.getByRole("link", { name: /Employer \/ Recruiter/ }).isVisible());
   await page.goto(WEB);
-  await page.getByRole("banner").getByRole("link", { name: "Create account", exact: true }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Get started", exact: true }).click();
   await page.waitForURL("**/start");
   check("Sign up asks how you'll use Hirvello", await page.getByRole("heading", { name: /get started/i }).isVisible());
 
@@ -325,7 +413,8 @@ async function website(browser) {
   await small.getByRole("button", { name: "Open menu" }).click();
   check("phone menu opens", await small.locator("#site-menu").isVisible());
   const menuLinks = (await small.locator("#site-menu a").allInnerTexts()).map((text) => text.replace(/\s*\(opens in a new tab\)/, "").trim());
-  check("phone menu: navigation and account links", menuLinks.join("|") === "Home|Find Jobs|Product|How it works|Pricing|Sign in|Book a demo|Create account", menuLinks.join("|"));
+  check("phone menu: navigation and account links", menuLinks.join("|") === "Personal|Business HQ|Find jobs|Product|How it works|Pricing|Sign in|Book a demo|Get started", menuLinks.join("|"));
+  check("phone menu: the theme switch", await small.locator("#site-menu").getByRole("button", { name: "Dark mode" }).isVisible());
   check("phone menu: Book a demo opens the booking page in a new tab", (await small.locator("#site-menu").getByRole("link", { name: /^Book a demo/ }).getAttribute("target")) === "_blank");
   await small.keyboard.press("Escape");
   check("phone menu closes on Escape", (await small.locator("#site-menu").count()) === 0);
@@ -460,7 +549,7 @@ async function alex(browser) {
   await signIn(page, "alex.chen@encord.example", "employer");
   await page.waitForURL("**/recruiter**", { timeout: 20000 });
   check("Alex lands in the full workspace", page.url().includes("/recruiter"));
-  for (const label of ["Today", "Candidates", "Jobs", "Interviews", "Messages", "Analytics", "AI Assistant", "Settings"]) {
+  for (const label of ["Today", "Candidates", "Jobs", "Interviews", "Messages", "Analytics", "Ask Bobby", "Settings"]) {
     check(`full workspace nav: ${label}`, (await page.getByRole("link", { name: label, exact: false }).count()) > 0);
   }
   await page.goto(`${WEB}/recruiter/candidates`);

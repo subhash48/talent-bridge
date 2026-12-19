@@ -1,11 +1,13 @@
 "use client";
 
-import { BriefcaseBusiness, History, Inbox, ListChecks, Mic, MicOff, PenLine, ShieldCheck, Sparkles, X } from "lucide-react";
+import { BriefcaseBusiness, History, Inbox, ListChecks, Mic, MicOff, PenLine, ShieldCheck, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AIComposer, suggestionChipStyles } from "@/components/ai/AIComposer";
 import { AIMessageContent } from "@/components/ai/AIMessageContent";
+import { BobbyThinking } from "@/components/ai/BobbyThinking";
+import { BobbyAvatar } from "@/components/bobby/Bobby";
 import { AssistantCardView, type CardActions } from "@/components/recruiter/assistant/AssistantCards";
 import { RecentActions } from "@/components/recruiter/assistant/RecentActions";
 import { VoicePanel } from "@/components/recruiter/assistant/VoicePanel";
@@ -132,7 +134,7 @@ export function RecruiterAI({ initialCandidateId }: { initialCandidateId?: strin
       type="button"
       onClick={() => (voiceOpen ? press() : openVoice())}
       aria-pressed={listening}
-      aria-label={listening ? "Stop listening" : "Speak to the AI Assistant"}
+      aria-label={listening ? "Stop listening" : "Speak to Bobby"}
       title={micUnavailable ? "Voice input isn't supported in this browser" : undefined}
       className={cn(
         "flex size-9 shrink-0 items-center justify-center rounded-[12px] border border-ink/20 bg-ink/[0.04] text-ink transition-[border-color,background-color,transform] duration-200 hover:border-ink/35 hover:bg-ink/[0.07] active:scale-95",
@@ -146,12 +148,12 @@ export function RecruiterAI({ initialCandidateId }: { initialCandidateId?: strin
   return (
     <div>
       <RecruiterHeader
-        title="AI Assistant"
+        title="Ask Bobby"
         subtitle="Ask who needs an update, find candidates on job-related criteria, draft outreach or a new job. Nothing is sent, scheduled or created until you approve."
       />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section
-          aria-label="Conversation with the AI Assistant"
+          aria-label="Conversation with Bobby"
           className="glass flex min-h-[32.5rem] flex-col rounded-[16px] border border-border p-4 sm:p-5 xl:h-[calc(100dvh-13.5rem)]"
         >
           {(assistant.context.selected_application_ids?.length ?? 0) > 0 && (
@@ -188,8 +190,8 @@ export function RecruiterAI({ initialCandidateId }: { initialCandidateId?: strin
           <AIComposer
             className="mt-4 border-t border-border pt-4"
             id="assistant-prompt"
-            label="Ask the AI Assistant"
-            placeholder="Ask the AI Assistant anything…"
+            label="Ask Bobby"
+            placeholder="Ask Bobby anything…"
             suggestions={[]}
             pending={assistant.pending}
             onSend={(text) => void assistant.send(text, "text")}
@@ -247,10 +249,8 @@ function Welcome({ focusedName, onPick, disabled }: { focusedName: string | null
     : STARTERS;
   return (
     <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
-      <span className="flex size-10 items-center justify-center rounded-full bg-ai/10 ring-1 ring-ai/20">
-        <Sparkles aria-hidden className="size-5 text-ai" />
-      </span>
-      <h2 className="mt-3.5 text-lg font-semibold tracking-tight text-ink">What can I do for you?</h2>
+      <BobbyAvatar size="3.5rem" />
+      <h2 className="mt-4 text-[1.25rem] font-bold tracking-[-0.025em] text-ink">What can I do for you?</h2>
       <p className="mt-1.5 max-w-md text-sm text-stone">Type a request, or tap the microphone and say it.</p>
       <ul className="mt-5 grid w-full max-w-xl gap-2 text-left sm:grid-cols-2">
         {CAPABILITIES.map(({ icon: Icon, label, example }) => (
@@ -327,17 +327,10 @@ type TurnProps = { turn: Exclude<AssistantTurn, { role: "user" }>; actions: Card
 function AssistantTurnView({ turn, actions, latest }: TurnProps) {
   return (
     <div className="flex animate-rise gap-2.5">
-      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft ring-1 ring-brand-ink/20">
-        <Sparkles aria-hidden className="size-3.5 text-brand-ink" />
-      </span>
-      <div className="min-w-0 flex-1 text-sm leading-relaxed text-charcoal">
+      <BobbyAvatar size="1.75rem" state={turn.status === "thinking" ? "thinking" : "idle"} />
+      <div className="min-w-0 flex-1 pt-0.5 text-sm leading-relaxed text-charcoal">
         {turn.status === "thinking" ? (
-          <span className="inline-flex h-6 items-center gap-1">
-            <span className="sr-only">Working…</span>
-            {[0, 150, 300].map((delay) => (
-              <span key={delay} aria-hidden className="size-1.5 animate-pulse rounded-full bg-brand-ink/60" style={{ animationDelay: `${delay}ms` }} />
-            ))}
-          </span>
+          <BobbyThinking label="Bobby is working on it…" />
         ) : turn.status === "error" ? (
           <p className="text-danger">{turn.error}</p>
         ) : (

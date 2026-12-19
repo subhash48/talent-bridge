@@ -1,0 +1,204 @@
+/* The hero's stage around Bobby: the orbits he sits in and the three things he's working on, drifting. */
+
+.sky {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(15rem, min(27vw, 40svh), 24rem);
+}
+
+/* The faint light the whole stage sits in. */
+.sky::before {
+  content: "";
+  position: absolute;
+  inset: -12% -4% -30%;
+  z-index: -2;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-accent) 12%, transparent), transparent 72%);
+  pointer-events: none;
+}
+
+.rings {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.ring {
+  position: absolute;
+  inset: 16% 2%;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 26%, transparent);
+  border-radius: 50%;
+  rotate: -14deg;
+}
+
+.ring:nth-child(2) {
+  inset: 6% 12%;
+  rotate: 22deg;
+  border-color: color-mix(in oklab, var(--color-accent) 16%, transparent);
+  border-style: dashed;
+}
+
+.dot {
+  position: absolute;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--color-accent) 70%, transparent);
+  box-shadow: 0 0 0.6rem color-mix(in oklab, var(--color-accent) 50%, transparent);
+  animation: twinkle 4.8s ease-in-out infinite;
+}
+
+/* The three props: a page (a résumé or a job), a day, a letter. */
+.prop {
+  position: absolute;
+  pointer-events: none;
+  animation: drift 7s ease-in-out infinite;
+}
+
+.paper {
+  left: 6%;
+  top: 6%;
+  width: clamp(3.4rem, 6.6vw, 5.4rem);
+  aspect-ratio: 4 / 5;
+  rotate: -9deg;
+  padding: 0.7rem 0.75rem;
+  border-radius: 0.8rem;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.paper b {
+  display: block;
+  width: 1.15rem;
+  aspect-ratio: 1;
+  border-radius: 0.3rem;
+  background: var(--color-accent);
+  opacity: 0.85;
+  margin-bottom: 0.25rem;
+}
+
+.paper i {
+  display: block;
+  height: 0.28rem;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--color-accent) 32%, transparent);
+}
+
+.paper i:last-child {
+  width: 60%;
+}
+
+.date {
+  right: 6%;
+  top: 9%;
+  width: clamp(3.2rem, 6vw, 4.8rem);
+  rotate: 10deg;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-raised);
+  text-align: center;
+  font-weight: 800;
+  color: var(--color-ink);
+  animation-delay: -2.4s;
+}
+
+.date b {
+  display: block;
+  padding: 0.25em 0 0.15em;
+  background: #e5484d;
+  color: #fff7f6;
+  font-size: clamp(0.6rem, 0.95vw, 0.8rem);
+  letter-spacing: 0.08em;
+}
+
+.date span {
+  display: block;
+  padding: 0.05em 0 0.15em;
+  font-size: clamp(1.4rem, 2.6vw, 2.1rem);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.letter {
+  left: 13%;
+  bottom: 4%;
+  width: clamp(3.4rem, 6.4vw, 5.2rem);
+  aspect-ratio: 4 / 3;
+  rotate: -4deg;
+  animation-delay: -4.6s;
+  filter: drop-shadow(0 0.6rem 0.9rem rgb(33 95 224 / 0.28));
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -0.45rem;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    scale: 0.85;
+  }
+  50% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* What Bobby says: a card with a point towards him. */
+.speech {
+  position: relative;
+  margin-top: 1.25rem;
+}
+
+.speech::before {
+  content: "";
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  width: 1rem;
+  height: 1rem;
+  translate: -50% 0;
+  rotate: 45deg;
+  background: var(--color-surface-raised);
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+  border-top-left-radius: 0.2rem;
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--color-accent);
+  animation: blink-caret 0.9s steps(2, start) infinite;
+}
+
+@keyframes blink-caret {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prop,
+  .dot,
+  .caret {
+    animation: none;
+  }
+}

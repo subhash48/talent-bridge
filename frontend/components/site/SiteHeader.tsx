@@ -6,42 +6,24 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { HirvelloLogo } from "@/components/shared/HirvelloLogo";
-import {
-  DEMO_LINK,
-  NEW_TAB,
-  NEW_TAB_NOTE,
-  HOME_LINK,
-  HOW_IT_WORKS_LINK,
-  JOBS_LINK,
-  LOGIN_LINK,
-  PRICING_LINK,
-  PRODUCT_LINK,
-  SIGNUP_LINK,
-} from "@/components/site/nav";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import { ExperienceSwitch } from "@/components/site/ExperienceSwitch";
+import { DEMO_LINK, HOW_IT_WORKS_LINK, JOBS_LINK, LOGIN_LINK, NEW_TAB, NEW_TAB_NOTE, PRICING_LINK, PRODUCT_LINK } from "@/components/site/nav";
 import { buttonStyles } from "@/components/ui/Button";
+import { EXPERIENCE_LIST } from "@/lib/experiences";
 import { useSignedIn } from "@/lib/signed-in";
 import { cn } from "@/lib/utils";
 
-/** The places in the bar, in order. Find Jobs comes straight after Home; the solutions and company pages are in the footer. */
-const PLACES = [HOME_LINK, JOBS_LINK, PRODUCT_LINK, HOW_IT_WORKS_LINK, PRICING_LINK] as const;
+/** The menu's other places, after the two experiences. */
+const MENU_PLACES = [JOBS_LINK, PRODUCT_LINK, HOW_IT_WORKS_LINK, PRICING_LINK] as const;
 
-// Navy text at 14px with nothing behind it; the place you're on is a shade heavier (aria-current is "page" on the
-// page itself and "true" inside its section, such as a job under Find Jobs), and blue under the pointer.
 const linkStyles =
-  "inline-flex h-10 items-center gap-1 rounded-md text-[0.9375rem] font-medium whitespace-nowrap text-ink transition-colors duration-200 hover:text-brand-ink [&[aria-current]]:font-semibold";
+  "inline-flex h-10 items-center gap-1.5 rounded-md text-[0.9375rem] font-medium whitespace-nowrap text-charcoal transition-colors duration-200 hover:text-ink [&[aria-current]]:text-ink [&[aria-current]]:font-semibold";
 const menuLinkStyles =
-  "flex h-12 items-center gap-1.5 rounded-[10px] px-3 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-ink/[0.04] [&[aria-current]]:font-semibold";
-
-/** A place's words, with a small blue magnifier in front of Find Jobs so the way to the jobs stands out a little. */
-function PlaceLabel({ place }: { place: (typeof PLACES)[number] }) {
-  if (place.href !== JOBS_LINK.href) return place.label;
-  return (
-    <>
-      <Search aria-hidden className="size-[0.9375rem] text-brand-ink" strokeWidth={2.25} />
-      {place.label}
-    </>
-  );
-}
+  "flex h-12 items-center gap-2 rounded-[10px] px-3 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-muted [&[aria-current]]:font-semibold [&[aria-current]]:text-brand-ink";
+/** The one dark pill in the bar (light at night): Get started, or My Hirvello once signed in. */
+const ctaStyles =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[0.9375rem] font-semibold whitespace-nowrap text-canvas shadow-[0_6px_18px_-8px_rgb(11_23_48/0.55)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-px hover:bg-ink-bright active:translate-y-0 active:scale-[0.98]";
 
 // Whether the page has scrolled under the bar. Read as an external store, so the first render on the server and in
 // the browser agree (not scrolled) and no state is set from an effect.
@@ -53,18 +35,16 @@ const isScrolled = () => window.scrollY > 8;
 const isScrolledOnServer = () => false;
 
 /**
- * The public website's header: the logo on the left, Home, Find Jobs, Product, How it works and Pricing in the
- * middle, then Sign in, Book a demo and Create account on the right, all straight on the sky with one thin line under
- * them. No box, no shadow: the bar is clear at the top of the page and takes a little of the mist once the page
- * scrolls under it, so the words stay readable. Under lg the places fold into one menu behind a button, and the bar
- * keeps the logo, Create account and that button. Signed in, My Hirvello takes the place of Sign in and Create
- * account: it opens their portal or workspace. Between lg and xl the spacing tightens so nothing wraps or touches.
+ * The public website's header. The logo on the left; Personal and Business HQ, the two home pages, in the middle
+ * with a blue line under the one you're on; Find jobs, light or dark, Sign in and Get started on the right. Clear at
+ * the top of the page, it takes a little of the page's colour and a hairline once the page scrolls under it. Under lg
+ * everything but the logo and Get started folds into one menu. Signed in, My Hirvello replaces Sign in and Get
+ * started: it opens their portal or workspace.
  */
 export function SiteHeader() {
   const pathname = usePathname();
   const signedIn = useSignedIn();
-  // Signed in, / opens their own portal or workspace.
-  const account = signedIn ? { href: "/", label: "My Hirvello" } : SIGNUP_LINK;
+  const account = signedIn ? { href: "/", label: "My Hirvello" } : { href: "/start", label: "Get started" };
   // The menu remembers the page it was opened on, so leaving that page by any means closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
@@ -73,7 +53,8 @@ export function SiteHeader() {
   const header = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const close = () => setOpen(false);
-  // The page you're on, or (for the job board) the section: a job's details and its apply page sit under Find Jobs.
+  const experience = EXPERIENCE_LIST.find((item) => item.path === pathname)?.id;
+  // The page you're on, or (for the job board) the section: a job's details and its apply page sit under Find jobs.
   const current = (href: string) => {
     if (pathname === href) return "page";
     if (href === JOBS_LINK.href && pathname.startsWith(`${JOBS_LINK.href}/`)) return "true";
@@ -105,40 +86,31 @@ export function SiteHeader() {
     <header
       ref={header}
       className={cn(
-        "fixed inset-x-0 top-0 z-40 transition-[background-color] duration-200",
+        "fixed inset-x-0 top-0 z-40 border-b transition-[background-color,border-color] duration-300",
         // Open: solid, with no blur, because a blur inside a blur shows the page through the menu in Chrome.
-        open ? "bg-canvas" : scrolled && "bg-canvas/85 backdrop-blur-xl",
+        open ? "border-border bg-canvas" : scrolled ? "border-border bg-canvas/80 backdrop-blur-xl backdrop-saturate-150" : "border-transparent",
       )}
     >
-      {/* Up to 1440px the three groups share the width evenly (justify-between, so the gaps either side of the places
-          match); from 1440px there's room to centre the places on the page. A centred grid any narrower leaves the
-          right-hand group no room, and Pricing ends up touching Sign in. */}
-      <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8 lg:h-[4.25rem] xl:px-10 min-[1440px]:grid min-[1440px]:grid-cols-[1fr_auto_1fr] min-[1440px]:gap-8">
+      <div className="mx-auto grid h-16 w-full max-w-[1264px] grid-cols-[1fr_auto] items-center gap-4 px-5 sm:px-8 lg:h-[4.5rem] lg:grid-cols-[1fr_auto_1fr]">
         <Link href="/" className="justify-self-start rounded-md" aria-label="Hirvello home">
           <HirvelloLogo />
         </Link>
 
-        <nav aria-label="Website" className="hidden items-center gap-5 lg:flex xl:gap-7 min-[1440px]:gap-9">
-          {PLACES.map((place) => (
-            <Link key={place.href} href={place.href} aria-current={current(place.href)} className={linkStyles}>
-              <PlaceLabel place={place} />
-            </Link>
-          ))}
-        </nav>
+        <ExperienceSwitch active={experience} className="hidden lg:flex" />
 
-        <div className="flex items-center gap-2 lg:gap-4 xl:gap-6 min-[1440px]:col-start-3 min-[1440px]:justify-self-end min-[1440px]:gap-7">
+        <div className="flex items-center gap-2 justify-self-end lg:gap-5">
+          <Link href={JOBS_LINK.href} aria-current={current(JOBS_LINK.href)} className={cn(linkStyles, "hidden lg:inline-flex")}>
+            <Search aria-hidden className="size-[0.9375rem]" strokeWidth={2.2} />
+            Find jobs
+          </Link>
+          <ThemeToggle className="hidden lg:inline-flex" />
           {!signedIn && (
             <Link href={LOGIN_LINK.href} aria-current={current(LOGIN_LINK.href)} className={cn(linkStyles, "hidden lg:inline-flex")}>
               {LOGIN_LINK.label}
             </Link>
           )}
-          <a href={DEMO_LINK.href} {...NEW_TAB} className={cn(linkStyles, "hidden lg:inline-flex")}>
-            {DEMO_LINK.label}
-            <span className="sr-only">{NEW_TAB_NOTE}</span>
-            <ArrowUpRight aria-hidden className="size-4" strokeWidth={2} />
-          </a>
           {/* Below 360px the logo, this and the menu button don't fit on one line; the menu has it full width. */}
-          <Link href={account.href} className={buttonStyles({ size: "lg", className: "px-5 max-[359px]:hidden" })}>
+          <Link href={account.href} className={cn(ctaStyles, "max-[359px]:hidden")}>
             {account.label}
           </Link>
           <button
@@ -154,44 +126,46 @@ export function SiteHeader() {
           </button>
         </div>
       </div>
-      {/* The thin line under the bar: one pixel of navy at 15%, nearly the width of the page. */}
-      <div aria-hidden className="mx-4 h-px bg-ink/15 sm:mx-6 lg:mx-8" />
 
       {open && (
-        <nav
+        <div
           id="site-menu"
-          aria-label="Website"
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-b border-ink/15 bg-canvas shadow-[0_24px_48px_-28px_rgb(16_33_61/0.3)] lg:hidden"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-border bg-canvas shadow-raised lg:hidden"
         >
-          <div className="mx-auto w-full max-w-[1440px] px-5 pt-2 pb-4 sm:px-8">
-            <ul className="flex flex-col">
-              {PLACES.map((place) => (
-                <li key={place.href}>
-                  <Link href={place.href} onClick={close} aria-current={current(place.href)} className={menuLinkStyles}>
-                    <PlaceLabel place={place} />
-                  </Link>
-                </li>
-              ))}
-              {!signedIn && (
+          <div className="mx-auto w-full max-w-[1264px] px-5 pt-3 pb-5 sm:px-8">
+            <ExperienceSwitch active={experience} variant="segmented" onNavigate={close} className="w-full [&>a]:flex-1 [&>a]:justify-center" />
+            <nav aria-label="Website" className="mt-3">
+              <ul className="flex flex-col">
+                {MENU_PLACES.map((place) => (
+                  <li key={place.href}>
+                    <Link href={place.href} onClick={close} aria-current={current(place.href)} className={menuLinkStyles}>
+                      {place.href === JOBS_LINK.href && <Search aria-hidden className="size-4 text-brand-ink" strokeWidth={2.2} />}
+                      {place.href === JOBS_LINK.href ? "Find jobs" : place.label}
+                    </Link>
+                  </li>
+                ))}
+                {!signedIn && (
+                  <li>
+                    <Link href={LOGIN_LINK.href} onClick={close} aria-current={current(LOGIN_LINK.href)} className={menuLinkStyles}>
+                      {LOGIN_LINK.label}
+                    </Link>
+                  </li>
+                )}
                 <li>
-                  <Link href={LOGIN_LINK.href} onClick={close} aria-current={current(LOGIN_LINK.href)} className={menuLinkStyles}>
-                    {LOGIN_LINK.label}
-                  </Link>
+                  <a href={DEMO_LINK.href} {...NEW_TAB} onClick={close} className={menuLinkStyles}>
+                    {DEMO_LINK.label}
+                    <span className="sr-only">{NEW_TAB_NOTE}</span>
+                    <ArrowUpRight aria-hidden className="size-4" strokeWidth={2} />
+                  </a>
                 </li>
-              )}
-              <li>
-                <a href={DEMO_LINK.href} {...NEW_TAB} onClick={close} className={menuLinkStyles}>
-                  {DEMO_LINK.label}
-                  <span className="sr-only">{NEW_TAB_NOTE}</span>
-                  <ArrowUpRight aria-hidden className="size-4" strokeWidth={2} />
-                </a>
-              </li>
-            </ul>
-            <Link href={account.href} onClick={close} className={buttonStyles({ size: "lg", className: "mt-3 w-full" })}>
+              </ul>
+            </nav>
+            <ThemeToggle variant="row" className="mt-1 h-12 px-3 text-[0.9375rem] text-ink" />
+            <Link href={account.href} onClick={close} className={cn(ctaStyles, "mt-3 h-11 w-full")}>
               {account.label}
             </Link>
           </div>
-        </nav>
+        </div>
       )}
     </header>
   );

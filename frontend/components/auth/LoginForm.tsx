@@ -281,7 +281,7 @@ export function LoginForm({ next, reason, audience = null, emailLink = false }: 
             </Link>
           </div>
         </div>
-        <Button type="submit" size="lg" disabled={pending} className="mt-1 h-11 w-full text-[0.9375rem]">
+        <Button type="submit" size="lg" loading={pending} className="mt-1 h-11 w-full text-[0.9375rem]">
           {pending ? "Signing in…" : "Sign in"}
         </Button>
         {emailLink && (

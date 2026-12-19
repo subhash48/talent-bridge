@@ -40,7 +40,7 @@ export function ProductGlimpse() {
       intro="Everything Hirvello does comes back to one promise: nobody in your hiring process is left guessing."
     >
       <div className="mt-12 grid grid-cols-1 items-center gap-12 lg:mt-14 lg:grid-cols-[52fr_48fr] lg:gap-10 xl:gap-12">
-        <figure className="reveal rounded-[20px] bg-accent-soft/55 p-3 ring-1 ring-accent-soft/80 sm:p-4">
+        <figure className="reveal rounded-[22px] border border-border bg-muted p-3 sm:p-4">
           <div className="relative overflow-hidden rounded-[14px]">
             <Image
               src={PHOTO.src}
@@ -54,7 +54,7 @@ export function ProductGlimpse() {
                 card from sm. Its corner follows the photo's (14px less the inset). Decorative: the features say it. */}
             <div
               aria-hidden
-              className="absolute bottom-2 left-2 w-fit rounded-md bg-accent-soft/85 px-3 py-2 ring-1 ring-white/60 backdrop-blur-md sm:bottom-4 sm:left-4 sm:w-[min(15rem,60%)] sm:rounded-xl sm:px-4 sm:py-3"
+              className="absolute bottom-2 left-2 w-fit rounded-md bg-surface-raised/95 px-3 py-2 shadow-soft ring-1 ring-border sm:bottom-4 sm:left-4 sm:w-[min(15rem,60%)] sm:rounded-xl sm:px-4 sm:py-3"
             >
               <div className="flex items-center justify-between gap-3">
                 <p className="text-base font-medium text-ink sm:text-lg">Today</p>
@@ -71,10 +71,12 @@ export function ProductGlimpse() {
         <ul className="grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2">
           {FEATURES.map(({ icon: Icon, title, text }) => (
             <li key={title} className="reveal grid grid-cols-[auto_1fr] gap-x-4">
-              <Icon aria-hidden className="mt-0.5 size-6 text-accent" strokeWidth={1.75} />
+              <span className="flex size-10 items-center justify-center rounded-[12px] bg-brand-soft text-brand-ink">
+                <Icon aria-hidden className="size-5" strokeWidth={1.9} />
+              </span>
               <div>
-                <h3 className="text-xl font-semibold text-balance text-ink">{title}</h3>
-                <p className="mt-2 text-base text-pretty text-charcoal">{text}</p>
+                <h3 className="pt-1.5 text-[1.1875rem] font-bold tracking-[-0.02em] text-balance text-ink">{title}</h3>
+                <p className="mt-2 text-[0.9875rem] leading-relaxed text-pretty text-stone">{text}</p>
               </div>
             </li>
           ))}

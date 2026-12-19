@@ -1,44 +1,45 @@
 import { ImageResponse } from "next/og";
 
-// The preview a shared link shows: the sky, the Hirvello mark and the headline. Made at build time, no picture file.
-export const alt = "Hirvello: talent is everywhere. Find the real ones.";
+import { MARK_PATHS } from "@/components/shared/HirvelloLogo";
+
+// The preview a shared link shows: the logo, Bobby's hello and headline, and Bobby himself, drawn (no picture file).
+export const alt = "Hirvello. Hi, I’m Bobby. Job hunting? I’m on it.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default function OpenGraphImage() {
   return new ImageResponse(
     (
-      <div
-        style={{
-          position: "relative",
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: "#edf3fc",
-          backgroundImage:
-            "radial-gradient(circle at 88% 95%, rgba(50,102,255,0.55), rgba(50,102,255,0) 45%), radial-gradient(circle at 10% 5%, rgba(255,255,255,0.9), rgba(255,255,255,0) 40%), linear-gradient(160deg, #f9fbff 0%, #edf3fc 40%, #d6e6fc 75%, #b7d0f8 100%)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <svg viewBox="0 0 64 64" width={56} height={56}>
-            <rect width="64" height="64" rx="17" fill="#2456cf" />
-            <path d="M18 24 32 41 46 24" fill="none" stroke="#f8fbff" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="46.5" cy="15" r="3.6" fill="#cfe4ff" />
-          </svg>
-          <div style={{ display: "flex", fontSize: 44, fontWeight: 700, letterSpacing: -2, color: "#14233b" }}>
-            hir<span style={{ color: "#2f6bff" }}>v</span>ello
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", backgroundColor: "#f5f8fc", padding: "0 80px" }}>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <svg viewBox="0 0 40 34" width={46} height={39}>
+              {MARK_PATHS.map((d) => (
+                <path key={d} d={d} fill="#2f6bff" />
+              ))}
+            </svg>
+            <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: -2, color: "#14233b" }}>Hirvello</div>
           </div>
+          <div style={{ marginTop: 56, fontSize: 34, fontWeight: 600, letterSpacing: -1, color: "#14233b" }}>Hi, I’m Bobby.</div>
+          <div style={{ marginTop: 14, fontSize: 92, fontWeight: 800, letterSpacing: -5, lineHeight: 1, color: "#14233b" }}>Job hunting?</div>
+          <div style={{ marginTop: 6, fontSize: 92, fontWeight: 800, letterSpacing: -5, lineHeight: 1, color: "#2f6bff" }}>I’m on it.</div>
         </div>
-        <div style={{ marginTop: 44, fontSize: 76, fontWeight: 700, letterSpacing: -3, lineHeight: 1, color: "#14233b" }}>
-          Talent is everywhere.
+        <div
+          style={{
+            width: 330,
+            height: 330,
+            borderRadius: 999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 40,
+            backgroundImage: "radial-gradient(circle at 34% 28%, #9cc4ff 0%, #2f6bff 30%, #0b2fb8 68%, #061a78 100%)",
+            boxShadow: "0 40px 80px -30px rgba(47,107,255,0.7)",
+          }}
+        >
+          <div style={{ width: 30, height: 72, borderRadius: 99, backgroundColor: "#fdfeff", boxShadow: "0 0 24px #91ebff" }} />
+          <div style={{ width: 30, height: 72, borderRadius: 99, backgroundColor: "#fdfeff", boxShadow: "0 0 24px #91ebff" }} />
         </div>
-        <div style={{ marginTop: 12, display: "flex", fontSize: 76, fontWeight: 700, letterSpacing: -3, lineHeight: 1, color: "#14233b" }}>
-          Find the&nbsp;<span style={{ color: "#2f6bff" }}>real ones.</span>
-        </div>
-        <div style={{ marginTop: 36, fontSize: 22, letterSpacing: 6, color: "#2a3a52" }}>LESS NOISE. MORE SIGNAL.</div>
       </div>
     ),
     size,

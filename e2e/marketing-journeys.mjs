@@ -22,7 +22,7 @@ const PROJECT = process.env.E2E_SANITY_PROJECT ?? "e2e-hirvello";
 const PUBLISHED_TITLE = "Hiring that shows its work.";
 const DRAFT_TITLE = "A draft headline nobody outside should see.";
 const REPUBLISHED_TITLE = "Hiring that keeps its word.";
-const BUILT_IN_TITLE = "Job hunting? I’m on it.";
+const BUILT_IN_TITLE = "The hiring agent that finds the real ones.";
 const DAY = 24 * 60 * 60 * 1000;
 
 const ref = (id, key) => ({ _type: "reference", _ref: id, ...(key ? { _key: key } : {}) });
@@ -41,7 +41,7 @@ function contentLake() {
     {
       _id: "homePage", _type: "homePage",
       hero: { title: PUBLISHED_TITLE, accent: "shows its work.", description: "Every match comes with the evidence behind it.", primaryCtaLabel: "Explore Hirvello" },
-      // Who it's for is on Business HQ (/business), not on the Personal home page.
+      // Who it's built for is a section of the home page (/); Business HQ (/business) keeps its built-in words.
       audiences: { title: "Built for every side of the hire." },
       faqs: [ref("faq-drafts", "f1")],
       seo: { _type: "seo", title: "Hirvello | Hiring that shows its work", description: "Evidence-first hiring for recruiters, candidates and small businesses.", socialImage },
@@ -161,8 +161,9 @@ export function marketingJourneys({ WEB, SHOTS, check, shows }) {
     check("home: the published headline", (await headline(page)) === PUBLISHED_TITLE, await headline(page));
     check("home: the published description", await page.getByText("Every match comes with the evidence behind it.").isVisible());
     const explore = page.getByRole("link", { name: "Explore Hirvello" });
-    check("home: an edited button label keeps its destination", (await explore.getAttribute("href")) === "/jobs");
-    check("home: sections left empty in the Studio keep the built-in copy", await page.getByRole("heading", { name: "Less searching. More hearing back." }).isVisible());
+    check("home: an edited button label keeps its destination", (await explore.getAttribute("href")) === "/start");
+    check("home: sections left empty in the Studio keep the built-in copy", await page.getByRole("heading", { name: "Less searching. More clarity." }).isVisible());
+    check("home: Who it's built for from the Studio", await page.getByRole("heading", { name: "Built for every side of the hire." }).isVisible());
     const homeHtml = await html("/");
     check("home: the draft is nowhere in the page", !homeHtml.text.includes("nobody outside should see") && !homeHtml.text.includes(DRAFT_TITLE));
     const homeHead = await head(page);
@@ -184,11 +185,10 @@ export function marketingJourneys({ WEB, SHOTS, check, shows }) {
     check("home: organization data with the Studio's profiles", organization?.sameAs?.includes("https://www.linkedin.com/company/hirvello-e2e"), JSON.stringify(organization));
     check("home: no ratings or reviews in the structured data", !JSON.stringify(homeHead.jsonLd).match(/aggregateRating|"Review"/));
     await page.goto(`${WEB}/business`);
-    check("Business HQ: Who it's for from the Studio's Home page", await page.getByRole("heading", { name: "Built for every side of the hire." }).isVisible());
-    check("Business HQ: its own opening stays", (await headline(page)) === "Busy day? I’ve got you.", await headline(page));
-    check("Business HQ: the Personal FAQ isn't here", (await page.locator("#faq").count()) === 0);
-    await page.goto(WEB);
-    check("Personal: Who it's for isn't on it", (await page.getByText("Built for every side of the hire.").count()) === 0);
+    check("Business HQ: its own opening stays", (await headline(page)) === "Busy day? Bobby’s got you.", await headline(page));
+    check("Business HQ: the Studio's Home page doesn't reach it",
+      (await page.getByText("Built for every side of the hire.").count()) === 0 && (await page.getByText("Does Hirvello post a job without asking me?").count()) === 0);
+    check("Business HQ: its built-in FAQ", (await page.locator("#faq summary").count()) > 0);
     const asked = await lake("/__log");
     check("public pages ask only for published content", asked.length > 0 && asked.every((entry) => entry.perspective === "published"), JSON.stringify(asked.filter((e) => e.perspective !== "published")));
 
@@ -342,7 +342,7 @@ export function marketingJourneys({ WEB, SHOTS, check, shows }) {
     const reset = await browser.newContext();
     const after = await reset.newPage();
     await after.goto(WEB);
-    check("reset: back to the built-in copy", (await headline(after)) === BUILT_IN_TITLE && (await after.locator("#faq").count()) === 0);
+    check("reset: back to the built-in copy", (await headline(after)) === BUILT_IN_TITLE && (await after.getByText("Does Hirvello post a job without asking me?").count()) === 0);
     // The static pages are regenerated on their next visit: visit them now, so the pages kept in frontend/.next (which
     // E2E_SKIP_BUILD reuses) hold the built-in copy again, not this journey's.
     await after.goto(`${WEB}/for-recruiters`);
@@ -350,7 +350,7 @@ export function marketingJourneys({ WEB, SHOTS, check, shows }) {
     await after.goto(`${WEB}/blog`);
     check("reset: the blog is empty again", await after.getByText("The first articles are on their way.").isVisible());
     await after.goto(`${WEB}/business`);
-    check("reset: Business HQ is back to the built-in copy", await after.getByRole("heading", { name: "One product. Three ways in." }).isVisible());
+    check("reset: Business HQ is back to the built-in copy", await after.getByRole("heading", { name: "Different needs. One connected platform." }).isVisible());
     for (const route of ["/pricing", "/sitemap.xml"]) await html(route);
     await reset.close();
   }

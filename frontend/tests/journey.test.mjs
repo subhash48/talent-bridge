@@ -78,11 +78,13 @@ test("a withdrawn or closed application stops where it got to, without a decisio
   const fromList = journeyFor({ stage: "screening", status: "inactive", stageLabel: "Closed", steps: steps("screening", true), withdrawn: true });
   assert.equal(fromList.outcome, "withdrawn");
   assert.equal(fromList.drawn, 2);
+  // Nothing is still to come on a journey that ended: the interview it never had reads as not reached.
+  assert.deepEqual(states(fromList), ["done", "done", "skipped", "stopped"]);
 
   const closed = journeyFor({ stage: "screening", status: "inactive", stageLabel: "Role closed", steps: steps("screening", true) });
   assert.equal(closed.outcome, "closed");
   assert.equal(closed.title, "Role closed");
-  assert.deepEqual(states(closed), ["done", "done", "upcoming", "stopped"]);
+  assert.deepEqual(states(closed), ["done", "done", "skipped", "stopped"]);
 });
 
 test("every journey says where it stands in words", () => {

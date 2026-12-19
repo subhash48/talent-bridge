@@ -20,7 +20,8 @@ export type JourneyOutcome = "in_progress" | "offer" | "hired" | "not_selected" 
 
 /**
  * One milestone beside the figure. done: reached and passed. current: where it is now. upcoming: still ahead. skipped:
- * never reached because a decision came first. stopped: where a withdrawn or closed journey ended instead.
+ * never reached, because a decision came first or the journey ended. stopped: where a withdrawn or closed journey ended
+ * instead of a decision.
  */
 export type MilestoneState = "done" | "current" | "upcoming" | "skipped" | "stopped";
 
@@ -82,7 +83,8 @@ export function journeyFor({ stage, status, stageLabel, steps, withdrawn }: Jour
     } else if (index === reachedIndex) {
       state = "current";
     } else {
-      state = decided ? "skipped" : "upcoming";
+      // Only a journey still under way has anything to come.
+      state = decided || ended ? "skipped" : "upcoming";
     }
     const label = part === "complete" ? decisionLabel(outcome, stageLabel) : MILESTONE_LABELS[part];
     return { part, label, state, reachedAt: state === "done" || state === "current" ? date(part) : null };

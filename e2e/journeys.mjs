@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { marketingJourneys } from "./marketing-journeys.mjs";
 import { platformJourneys } from "./platform-journeys.mjs";
 
 const require = createRequire(import.meta.url);
@@ -884,7 +885,9 @@ async function boardSamples(browser) {
 }
 
 const platform = platformJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, shows, sql, signIn, lastLink });
-const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, boardSamples };
+// The Marketing Studio's journey runs last and leaves the stand-in content lake empty, as the journeys before it expect.
+const cms = marketingJourneys({ WEB, SHOTS, check, shows });
+const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, boardSamples, ...cms };
 for (const [name, run] of Object.entries(SCENARIOS)) {
   if (only.size && !only.has(name)) continue;
   console.log(`\n== ${name}`);

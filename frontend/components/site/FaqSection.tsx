@@ -1,33 +1,61 @@
-import { ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
+import Link from "next/link";
 
 import { JsonLd } from "@/components/cms/JsonLd";
+import { Eyebrow, sectionTitle } from "@/components/site/SectionIntro";
 import { faqJsonLd } from "@/lib/cms/json-ld";
 import { paragraphs, usableFaqs } from "@/lib/cms/shape";
 import type { CmsFaq } from "@/lib/cms/types";
 import { cn } from "@/lib/utils";
 
+type Faq = { question: string; answer: string };
+
 /**
- * Questions and answers the marketing team attached to a page in the Studio, each one a disclosure (the answer is in
- * the page for everyone, search engines included, and opens on click). The FAQPage structured data is built from the
- * same list, so it only ever describes what the page shows. No FAQs attached, no section.
+ * Questions and answers, compact: the heading on the left, the questions on the right, each a disclosure (the answer
+ * is in the page for everyone, search engines included, and opens on click, Enter or Space). The marketing team's
+ * FAQs from the Studio win; a page can pass built-in ones (`fallback`) for when the Studio has none. The FAQPage
+ * structured data is built from the same list, so it only ever describes what the page shows. No FAQs, no section.
  */
-export function FaqSection({ faqs, id = "faq", className }: { faqs?: CmsFaq[] | null; id?: string; className?: string }) {
-  const items = usableFaqs(faqs);
+export function FaqSection({
+  faqs,
+  fallback,
+  id = "faq",
+  className,
+}: {
+  faqs?: CmsFaq[] | null;
+  fallback?: readonly Faq[];
+  id?: string;
+  className?: string;
+}) {
+  const fromStudio = usableFaqs(faqs);
+  const items = fromStudio.length ? fromStudio : (fallback ?? []).map((faq, index) => ({ id: `built-in-${index}`, ...faq }));
   if (!items.length) return null;
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={cn("scroll-mt-28 px-5 py-10 sm:px-8 sm:py-14", className)}>
-      <div className="mx-auto w-full max-w-[880px]">
-        <h2 id={`${id}-title`} className="text-[clamp(1.625rem,2.8vw,2.25rem)] leading-[1.15] font-semibold tracking-[-0.02em] text-balance text-ink">
-          Questions and answers
-        </h2>
-        <div className="mt-6 divide-y divide-ink/[0.1] border-y border-ink/[0.1]">
+    <section id={id} aria-labelledby={`${id}-title`} className={cn("scroll-mt-24 px-5 py-16 sm:px-8 sm:py-20 lg:px-16 lg:py-24", className)}>
+      <div className="mx-auto grid w-full max-w-[1320px] gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+        <div>
+          <Eyebrow>FAQ</Eyebrow>
+          <h2 id={`${id}-title`} className={cn("mt-6", sectionTitle, "text-[clamp(2rem,3.4vw,3rem)]")}>
+            Questions,
+            <br />
+            <span className="text-brand-ink">answered.</span>
+          </h2>
+          <p className="mt-5 max-w-[34ch] text-[0.9375rem] leading-relaxed text-stone">
+            Something else on your mind?{" "}
+            <Link href="/contact" className="text-brand-ink underline decoration-brand-ink/40 underline-offset-4 hover:decoration-brand-ink">
+              Write to the team
+            </Link>
+            .
+          </p>
+        </div>
+        <div className="border-t border-line/60">
           {items.map((faq) => (
-            <details key={faq.id} className="group py-1">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md py-4 text-[1.0625rem] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+            <details key={faq.id} className="group border-b border-line/60">
+              <summary className="flex cursor-pointer list-none items-start justify-between gap-6 rounded-md py-5 text-[1.0625rem] leading-snug tracking-[-0.01em] text-ink transition-colors hover:text-brand-ink [&::-webkit-details-marker]:hidden">
                 {faq.question}
-                <ChevronDown aria-hidden className="size-5 shrink-0 text-brand-ink transition-transform duration-200 group-open:rotate-180" />
+                <Plus aria-hidden className="mt-0.5 size-5 shrink-0 text-brand-ink transition-transform duration-300 group-open:rotate-45" strokeWidth={1.6} />
               </summary>
-              <div className="flex flex-col gap-3 pb-5 text-[1rem] leading-relaxed text-pretty text-charcoal">
+              <div className="flex max-w-[62ch] flex-col gap-3 pb-6 text-[0.9375rem] leading-relaxed text-pretty text-stone">
                 {paragraphs(faq.answer).map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>
                 ))}

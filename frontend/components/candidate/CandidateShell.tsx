@@ -32,7 +32,7 @@ export function CandidateShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <div className="relative isolate flex min-h-dvh">
-        <aside className="sticky top-0 hidden h-dvh w-[16.25rem] shrink-0 overflow-y-auto border-r border-ink/[0.06] bg-glass backdrop-blur-xl lg:block">
+        <aside className="sticky top-0 hidden h-dvh w-[16.25rem] shrink-0 overflow-y-auto border-r border-border bg-surface lg:block">
           <CandidateSidebarContent />
         </aside>
         <Sheet open={navOpen} onOpenChange={setNavOpen} side="left" title="Navigation">

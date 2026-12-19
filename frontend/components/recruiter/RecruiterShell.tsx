@@ -27,7 +27,7 @@ export function RecruiterShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <div className="relative isolate flex min-h-dvh">
-        <aside className="sticky top-0 hidden h-dvh w-[15.5rem] shrink-0 border-r border-ink/[0.06] bg-glass backdrop-blur-xl lg:block">
+        <aside className="sticky top-0 hidden h-dvh w-[15.5rem] shrink-0 border-r border-border bg-surface lg:block">
           <SidebarContent />
         </aside>
         <Sheet open={navOpen} onOpenChange={setNavOpen} side="left" title="Navigation">

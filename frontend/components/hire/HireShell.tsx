@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { useWorkspace } from "@/components/recruiter/WorkspaceProvider";
 import { Avatar } from "@/components/shared/Avatar";
 import { HirvelloLogo } from "@/components/shared/HirvelloLogo";
+import { ThemeMenuItem } from "@/components/shared/ThemeToggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,7 +60,7 @@ export function HireShell({ children }: { children: ReactNode }) {
       </a>
       <div className="relative isolate flex min-h-dvh flex-col">
         <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4">
-          <div className="mx-auto flex h-14 w-full max-w-[1040px] items-center gap-4 rounded-full bg-glass pr-2 pl-4 shadow-[0_8px_30px_rgb(20_35_59/0.08)] ring-1 ring-[rgb(255_255_255/0.6)] backdrop-blur-[16px] backdrop-saturate-150 sm:pl-5">
+          <div className="mx-auto flex h-14 w-full max-w-[1040px] items-center gap-4 rounded-full bg-surface-raised pr-2 pl-4 shadow-soft ring-1 ring-border sm:pl-5">
             <Link href="/hire" className="flex min-w-0 items-center gap-3 rounded-full" aria-label="Simple Hire home">
               <HirvelloLogo />
               <span className="hidden truncate border-l border-border pl-3 text-sm font-medium text-charcoal sm:block">
@@ -100,6 +101,7 @@ export function HireShell({ children }: { children: ReactNode }) {
                     <Settings aria-hidden /> Settings
                   </Link>
                 </DropdownMenuItem>
+                <ThemeMenuItem />
                 <DropdownMenuItem disabled={signingOut} onSelect={() => void signOut()}>
                   <LogOut aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}
                 </DropdownMenuItem>
@@ -112,7 +114,7 @@ export function HireShell({ children }: { children: ReactNode }) {
         </main>
         <nav
           aria-label="Simple Hire"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/[0.06] bg-glass-strong pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
         >
           <ul className="grid grid-cols-4">
             {HIRE_NAV.map(({ href, label, icon: Icon }) => (

@@ -1,92 +1,64 @@
 /*
- * Hirvello's two experiences, as the website names them. Personal is for someone looking for work: the job board,
- * Career Copilot and the candidate portal. Business HQ is for anyone hiring: Simple Hire for small businesses and the
- * workspace for recruiting teams. The home page shows one at a time (/ and /business), with Bobby's sample
- * conversation for it.
+ * Hirvello's two home pages, as the website names them. The home page (/) is for everyone: the hiring agent that
+ * finds the real ones, with a walkthrough of what candidates see. Business HQ (/business) is the same page for anyone
+ * hiring, from a café to a recruiting team: its hero, walkthrough and Bobby's first sample speak to employers.
  *
- * Bobby's lines are a sample, labelled as one on the page: they show how he talks and what Hirvello does (roles
- * from employer career sites, what a résumé says against a job, drafts a person approves), never a real search.
+ * Only the words differ; the sections, their order and the design are the same (components/site/home). The Marketing
+ * Studio's Home page document can reword the home page (/); Business HQ's words stay here.
  */
 
 export type ExperienceId = "personal" | "business";
 
-export type BobbyExchange = {
-  /** The suggestion a visitor can press. */
-  question: string;
-  /** What Bobby says back. */
-  answer: string;
+export type HeroCopy = {
+  /** The pill above the headline, after "New". */
+  badge: string;
+  /** The whole headline, with a line break before the part in teal. */
+  title: string;
+  /** The part of the title shown in teal. */
+  accent: string;
+  lede: string;
 };
 
 export type Experience = {
   id: ExperienceId;
-  /** The name in the switch. */
+  /** How the site names it (the header's Employers menu, the footer). */
   label: string;
   path: "/" | "/business";
-  /** Bobby's hello, the headline's two lines (the second in blue) and the line under them. */
-  hello: string;
-  headline: [string, string];
-  lede: string;
-  /** Under the buttons, in small print. */
-  disclosure: string;
-  /** Bobby's first line, before anyone asks anything. */
-  opening: string;
-  exchanges: readonly BobbyExchange[];
+  hero: HeroCopy;
+  /** Which of Bobby's sample conversations (lib/bobby-scenarios.ts) Meet Bobby opens on. */
+  bobbyScenario: "create-job" | "review-candidates" | "explore-jobs";
   meta: { title: string; description: string };
 };
 
 export const EXPERIENCES: Record<ExperienceId, Experience> = {
   personal: {
     id: "personal",
-    label: "Personal",
+    label: "Home",
     path: "/",
-    hello: "Hi, I’m Bobby.",
-    headline: ["Job hunting?", "I’m on it."],
-    lede: "I gather roles from employer career sites and show what your résumé says against each one. You pick the ones worth applying to.",
-    disclosure: "Free while Hirvello is in beta. Bobby never applies without you.",
-    opening: "Good morning. I found a paid Electrical Apprentice opening on a Fort Worth contractor’s careers page.",
-    exchanges: [
-      {
-        question: "What did you find?",
-        answer: "An Electrical Apprentice role, posted yesterday on the contractor’s own careers page. Your résumé already shows the OSHA 10 training they ask for. Want to see the rest?",
-      },
-      {
-        question: "Firefighter jobs?",
-        answer: "Three fire departments within 25 miles are hiring. The closest one closes Friday. I’ll lay out what each asks for next to what your résumé says.",
-      },
-      {
-        question: "Accounting jobs?",
-        answer: "Five staff accountant roles went up this week. Two ask for month-end close experience, which your résumé covers. I’ve saved them for you to look at.",
-      },
-    ],
+    hero: {
+      badge: "Meet Hirvello AI",
+      title: "The hiring agent that finds the\nreal ones.",
+      accent: "real ones.",
+      lede: "AI that screens, shortlists, and helps you hire the right talent, faster.",
+    },
+    bobbyScenario: "create-job",
     meta: {
-      title: "Hirvello Personal: job hunting, with Bobby on it",
+      title: "Hirvello: the hiring agent that finds the real ones",
       description:
-        "Bobby gathers roles from employer career sites and shows what your résumé says against each one. Follow every application in one place.",
+        "AI that screens, shortlists and helps you hire the right talent, faster. Candidates see the evidence behind every match and what happens next.",
     },
   },
   business: {
     id: "business",
     label: "Business HQ",
     path: "/business",
-    hello: "Hi, I’m Bobby.",
-    headline: ["Busy day?", "I’ve got you."],
-    lede: "Tell me who you need in a sentence. I draft the job, show who applied with evidence in their own words, and keep every applicant informed.",
-    disclosure: "You approve every post and every message before it goes out.",
-    opening: "Morning. Six people applied for the weekend cashier job overnight. Three say they’re free on Saturdays.",
-    exchanges: [
-      {
-        question: "Who applied?",
-        answer: "Maria, John and Amina are free on weekends and mention customer service in their own words. Want me to draft a note asking about Tuesday afternoon?",
-      },
-      {
-        question: "Post a job",
-        answer: "Tell me in a sentence, like “cashier, $16 an hour, weekends”. I’ll draft the post, and you check it before it goes live.",
-      },
-      {
-        question: "Anyone waiting on us?",
-        answer: "Two applicants haven’t heard from you in five days. I’ve drafted a short update for each. Nothing is sent until you approve it.",
-      },
-    ],
+    hero: {
+      badge: "Hirvello Business HQ",
+      title: "Busy day?\nBobby’s got you.",
+      accent: "Bobby’s got you.",
+      lede: "Tell Bobby who you need in a sentence. He drafts the job, shows who applied with evidence in their own words, and keeps every applicant informed.",
+    },
+    bobbyScenario: "review-candidates",
     meta: {
       title: "Hirvello Business HQ: hiring, with Bobby on it",
       description:
@@ -97,7 +69,7 @@ export const EXPERIENCES: Record<ExperienceId, Experience> = {
 
 export const EXPERIENCE_LIST: readonly Experience[] = [EXPERIENCES.personal, EXPERIENCES.business];
 
-/** The experience a path belongs to: /business is Business HQ, everything else Personal. */
+/** The experience a path belongs to: /business is Business HQ, everything else the home page. */
 export function experienceForPath(pathname: string): ExperienceId {
   return pathname === "/business" || pathname.startsWith("/business/") ? "business" : "personal";
 }

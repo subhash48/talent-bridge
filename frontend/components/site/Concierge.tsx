@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { BobbyAvatar } from "@/components/bobby/Bobby";
-import { RoleChoice } from "@/components/site/home/RoleChoice";
+import { RoleChoice } from "@/components/site/RoleChoice";
 import { classifyIntent, INTENT_MAX_LENGTH, INTENT_PATHS } from "@/lib/intent";
 import { cn } from "@/lib/utils";
 

@@ -1,0 +1,225 @@
+/*
+ * Bobby: Hirvello's glass orb (public/bobby) with two glowing eyes drawn on top. Everything is sized off --size, so
+ * one rule set draws the 28px avatar beside a message and the 240px Bobby in the home page's hero.
+ *
+ * States (data-state): idle (floats, blinks now and then), thinking (eyes narrow to points that look left and
+ * right, the halo breathes faster), speaking (a soft bob, as if talking). --look-x and --look-y move the eyes
+ * towards the pointer (Bobby.tsx sets them); they stay at 0 otherwise. Reduced motion stops every loop.
+ */
+
+.bobby {
+  --size: 2rem;
+  --look-x: 0;
+  --look-y: 0;
+  --eye: #fdfeff;
+  --eye-glow: rgb(145 235 255 / 0.95);
+  --eye-glow-far: rgb(43 205 255 / 0.85);
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--size);
+  height: var(--size);
+  isolation: isolate;
+}
+
+/* The light Bobby gives off, behind the orb. Faint by day, stronger at night. */
+.halo {
+  position: absolute;
+  inset: -38%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-accent) 26%, transparent), transparent 72%);
+  opacity: 0.85;
+  pointer-events: none;
+  animation: breathe 5.3s ease-in-out infinite;
+}
+
+:global([data-theme="dark"]) .halo {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-accent) 40%, transparent), transparent 72%);
+}
+
+.body {
+  position: absolute;
+  inset: 0;
+  animation: float 5.3s ease-in-out infinite;
+  transition: scale 0.4s var(--ease-spring);
+}
+
+.orb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 calc(var(--size) * 0.05) calc(var(--size) * 0.05) rgb(33 95 224 / 0.16));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.face {
+  position: absolute;
+  left: 32%;
+  top: 37%;
+  width: 36%;
+  height: 22%;
+  display: flex;
+  justify-content: space-between;
+  translate: calc(var(--look-x) * var(--size) * 0.07) calc(var(--look-y) * var(--size) * 0.06);
+  transition: translate 0.35s ease-out;
+}
+
+.eye {
+  display: block;
+  width: 23%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--eye);
+  box-shadow:
+    0 0 calc(var(--size) * 0.03) var(--eye-glow),
+    0 0 calc(var(--size) * 0.08) var(--eye-glow-far),
+    inset 0 0 calc(var(--size) * 0.012) rgb(171 242 255);
+  transform-origin: 50% 55%;
+  animation: blink 6.6s ease-in-out infinite;
+  transition:
+    height 0.25s ease,
+    margin 0.25s ease;
+}
+
+.eye + .eye {
+  animation-delay: 0.04s;
+}
+
+/* The shadow on the ground, for Bobby standing on a stage (the hero). It shrinks as Bobby rises. */
+.shadow {
+  position: absolute;
+  left: 50%;
+  top: 104%;
+  width: 70%;
+  height: 11%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 44 150 / 0.32), transparent);
+  filter: blur(calc(var(--size) * 0.02));
+  animation: swell 5.3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+:global([data-theme="dark"]) .shadow {
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent);
+}
+
+/* Thinking: the eyes become short and look side to side, and the light breathes faster. */
+.bobby[data-state="thinking"] .eye {
+  height: 46%;
+  margin-top: 27%;
+  animation: scan 1.4s ease-in-out infinite;
+}
+
+.bobby[data-state="thinking"] .halo {
+  animation-duration: 1.6s;
+}
+
+/* Speaking: a small bob in time with the words. */
+.bobby[data-state="speaking"] .body {
+  animation: talk 0.9s ease-in-out infinite;
+}
+
+/* A hand on Bobby (hover, on the large one): a little lift. */
+.interactive:hover .body {
+  scale: 1.04;
+}
+
+/* Small Bobbies (avatars) keep still apart from blinking and thinking: floating beside text distracts. */
+.still .body {
+  animation: none;
+}
+
+.still .halo {
+  inset: -18%;
+  opacity: 0.55;
+  animation: none;
+}
+
+.still[data-state="thinking"] .halo {
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 calc(var(--size) * -0.045);
+  }
+}
+
+@keyframes swell {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+  50% {
+    scale: 0.86;
+    opacity: 0.7;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.7;
+    scale: 1;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.05;
+  }
+}
+
+@keyframes blink {
+  0%,
+  44%,
+  48%,
+  100% {
+    scale: 1 1;
+  }
+  46% {
+    scale: 1 0.1;
+  }
+}
+
+@keyframes scan {
+  0%,
+  100% {
+    translate: calc(var(--size) * -0.03) 0;
+  }
+  50% {
+    translate: calc(var(--size) * 0.03) 0;
+  }
+}
+
+@keyframes talk {
+  0%,
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+  40% {
+    translate: 0 calc(var(--size) * -0.02);
+    scale: 1.015 0.99;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo,
+  .body,
+  .eye,
+  .shadow {
+    animation: none !important;
+  }
+
+  .face {
+    transition: none;
+  }
+}

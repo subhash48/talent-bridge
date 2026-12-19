@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { suggestionChipStyles } from "@/components/ai/AIComposer";
+import { BobbyAvatar } from "@/components/bobby/Bobby";
 import { buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { rememberAskAIQuestion } from "@/lib/ask-ai";
@@ -17,16 +18,14 @@ type AskAIEntryProps = {
   className?: string;
 };
 
-/** A small way into Ask AI. The conversation itself has its own page. */
-export function AskAIEntry({ title = "Ask AI", description, prompts, className }: AskAIEntryProps) {
+/** A small way into Ask Bobby. The conversation itself has its own page. */
+export function AskAIEntry({ title = "Ask Bobby", description, prompts, className }: AskAIEntryProps) {
   return (
     <Card className={cn("flex flex-col gap-3 p-5 sm:p-5 xl:flex-row xl:items-center xl:justify-between", className)}>
       <div className="flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft ring-1 ring-brand-ink/20">
-          <Sparkles aria-hidden className="size-4 text-brand-ink" />
-        </span>
+        <BobbyAvatar size="2.5rem" />
         <div className="min-w-0">
-          <h2 className="text-base font-semibold tracking-tight text-ink">{title}</h2>
+          <h2 className="text-base font-bold tracking-[-0.015em] text-ink">{title}</h2>
           <p className="text-[13px] text-stone">{description}</p>
         </div>
       </div>
@@ -37,7 +36,7 @@ export function AskAIEntry({ title = "Ask AI", description, prompts, className }
           </Link>
         ))}
         <Link href="/candidate/ai" className={buttonStyles({ variant: "ai", size: "sm" })}>
-          Ask AI <ArrowRight />
+          Ask Bobby <ArrowRight />
         </Link>
       </div>
     </Card>

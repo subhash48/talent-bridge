@@ -23,7 +23,7 @@ type AIComposerProps = {
 
 /** A suggested prompt. Also used for shortcuts into Ask AI, so they look the same everywhere. */
 export const suggestionChipStyles =
-  "inline-flex h-7 items-center rounded-full border border-border bg-ink/[0.05] px-3 text-xs text-charcoal transition-[background-color,border-color,color] duration-200 hover:border-brand-ink/35 hover:bg-brand-soft hover:text-brand-ink disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex h-8 items-center rounded-full border border-border-strong bg-surface-raised px-3.5 text-[13px] font-medium text-charcoal transition-[background-color,border-color,color,transform] duration-200 hover:-translate-y-px hover:border-accent/60 hover:text-brand-ink active:translate-y-0 disabled:pointer-events-none disabled:opacity-50";
 
 /** Prompt box with quick actions. Enter sends, Shift+Enter adds a line, quick actions send at once. */
 export function AIComposer({ id, label, placeholder, suggestions, pending, onSend, onStop, textareaRef, extraActions, className }: AIComposerProps) {
@@ -61,7 +61,7 @@ export function AIComposer({ id, label, placeholder, suggestions, pending, onSen
         }}
         placeholder={placeholder}
         aria-describedby={`${id}-hint`}
-        className="field-sizing-content max-h-40 min-h-[3.75rem] rounded-[10px] px-3.5 py-2.5"
+        className="field-sizing-content max-h-40 min-h-[3.75rem] rounded-[14px] px-3.5 py-2.5"
       />
       <p id={`${id}-hint`} className="sr-only">
         Press Enter to send and Shift plus Enter for a new line.
@@ -87,7 +87,7 @@ export function AIComposer({ id, label, placeholder, suggestions, pending, onSen
           disabled={pending ? !onStop : !value.trim()}
           aria-label={pending ? (onStop ? "Stop generating" : "Working…") : "Send"}
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-[12px] border border-brand bg-brand text-on-brand transition-[border-color,background-color,opacity,transform] duration-200 hover:border-brand-hover hover:bg-brand-hover active:scale-95 disabled:opacity-40",
+            "flex size-9 shrink-0 items-center justify-center rounded-full border border-brand bg-brand text-on-brand shadow-[0_6px_16px_-8px_rgb(47_107_255/0.8)] transition-[border-color,background-color,opacity,transform] duration-200 hover:border-brand-hover hover:bg-brand-hover active:scale-95 disabled:opacity-40 disabled:shadow-none",
             pending && "border-brand-hover bg-brand-hover",
           )}
         >

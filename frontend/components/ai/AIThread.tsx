@@ -1,9 +1,11 @@
 "use client";
 
-import { Check, Copy, Sparkles } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AIMessageContent } from "@/components/ai/AIMessageContent";
+import { BobbyThinking } from "@/components/ai/BobbyThinking";
+import { BobbyAvatar } from "@/components/bobby/Bobby";
 import { cn } from "@/lib/utils";
 
 export type AIMessage = {
@@ -29,7 +31,7 @@ export function AIThread({ messages, className }: { messages: AIMessage[]; class
     <div
       ref={containerRef}
       role="log"
-      aria-label="AI conversation"
+      aria-label="Conversation with Bobby"
       aria-live="polite"
       aria-busy={busy}
       className={cn("flex flex-col gap-3.5 overflow-y-auto overscroll-contain pr-1", className)}
@@ -38,7 +40,7 @@ export function AIThread({ messages, className }: { messages: AIMessage[]; class
         message.role === "user" ? (
           <p
             key={message.id}
-            className="max-w-[85%] animate-rise self-end rounded-[12px] rounded-br-[4px] bg-brand-soft px-3.5 py-2 text-sm text-ink ring-1 ring-brand-ink/15"
+            className="max-w-[85%] animate-rise self-end rounded-[18px] rounded-br-[6px] bg-brand px-3.5 py-2 text-sm leading-relaxed text-on-brand"
           >
             {message.content}
           </p>
@@ -65,22 +67,10 @@ function AssistantMessage({ message }: { message: AIMessage }) {
 
   return (
     <div className="flex animate-rise gap-2.5">
-      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft ring-1 ring-brand-ink/20">
-        <Sparkles aria-hidden className="size-3.5 text-brand-ink" />
-      </span>
-      <div className="min-w-0 flex-1 text-sm leading-relaxed text-charcoal">
+      <BobbyAvatar size="1.75rem" state={message.status === "thinking" ? "thinking" : message.status === "streaming" ? "speaking" : "idle"} />
+      <div className="min-w-0 flex-1 pt-0.5 text-sm leading-relaxed text-charcoal">
         {message.status === "thinking" ? (
-          <span className="inline-flex h-6 items-center gap-1">
-            <span className="sr-only">Thinking…</span>
-            {[0, 150, 300].map((delay) => (
-              <span
-                key={delay}
-                aria-hidden
-                className="size-1.5 animate-pulse rounded-full bg-brand-ink/60"
-                style={{ animationDelay: `${delay}ms` }}
-              />
-            ))}
-          </span>
+          <BobbyThinking />
         ) : message.status === "error" ? (
           <p className="text-danger">{message.content}</p>
         ) : (

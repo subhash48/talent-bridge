@@ -6,7 +6,9 @@
     "test": "bash run.sh"
   },
   "dependencies": {
+    "@sanity/webhook": "^4.0.4",
     "axe-core": "4.10.3",
+    "groq-js": "^2.0.4",
     "pg": "^8.23.1",
     "playwright-core": "^1.64.1"
   }

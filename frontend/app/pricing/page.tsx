@@ -5,12 +5,18 @@ import Link from "next/link";
 import { Section } from "@/components/site/Section";
 import { SitePage } from "@/components/site/SitePage";
 import { buttonStyles } from "@/components/ui/Button";
+import { routeMetadata } from "@/lib/cms/content";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
+const FALLBACK = {
   title: "Pricing",
   description: "Hirvello costs nothing while it's in beta: every workspace and every feature, with sample data to try things on.",
 };
+
+// The SEO Manager in the Marketing Studio can override this page's title, description and sharing image.
+export function generateMetadata(): Promise<Metadata> {
+  return routeMetadata("/pricing", FALLBACK);
+}
 
 // The three ways in, and what each includes. No prices: there are none yet, and the page says so rather than
 // inventing them.

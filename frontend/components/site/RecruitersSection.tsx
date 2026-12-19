@@ -2,10 +2,14 @@ import Link from "next/link";
 
 import { Section } from "@/components/site/Section";
 import { buttonStyles } from "@/components/ui/Button";
+import { filled, list, text } from "@/lib/cms/shape";
+import type { RecruitersPageContent } from "@/lib/cms/types";
 
 // The workspace in three parts, each a short list: the pipeline itself, keeping candidates informed, and the help
 // around both. Plain rows rather than a wall of icon tiles.
-const GROUPS: { title: string; items: { name: string; text: string }[] }[] = [
+type Group = { title: string; items: { name: string; text: string }[] };
+
+const GROUPS: Group[] = [
   {
     title: "Your pipeline",
     items: [
@@ -32,18 +36,39 @@ const GROUPS: { title: string; items: { name: string; text: string }[] }[] = [
   },
 ];
 
+export const RECRUITERS_DEFAULTS = {
+  eyebrow: "For recruiters",
+  title: "A workspace that keeps every candidate informed.",
+  intro:
+    "For recruiting teams and growing companies: your pipeline, and the conversations that go with it, so no candidate waits weeks without a word. Matching only uses criteria about the job that you choose, always shows its reasons, and never gives anyone a score.",
+  primaryCtaLabel: "Create a company workspace",
+  secondaryCtaLabel: "Recruiter sign in",
+};
+
+/** The editor's groups, each with its usable items, when there are one to four of them; else the built-in three. */
+function groupsFrom(content?: RecruitersPageContent | null): Group[] {
+  const groups = (content?.groups ?? []).map((group) => ({
+    title: group?.title?.trim() ?? "",
+    items: (group?.items ?? [])
+      .filter((item) => filled(item?.name) && filled(item?.text))
+      .map((item) => ({ name: item.name!.trim(), text: item.text!.trim() })),
+  }));
+  return list(groups, GROUPS, (group) => filled(group.title) && group.items.length > 0 && group.items.length <= 8, { min: 1, max: 4 });
+}
+
 /** The full recruiting workspace, for recruiting teams and growing companies. */
-export function RecruitersSection() {
+export function RecruitersSection({ content }: { content?: RecruitersPageContent | null }) {
+  const groups = groupsFrom(content);
   return (
     <Section
       level="h1"
       id="recruiters"
-      eyebrow="For recruiters"
-      title="A workspace that keeps every candidate informed."
-      intro="For recruiting teams and growing companies: your pipeline, and the conversations that go with it, so no candidate waits weeks without a word. Matching only uses criteria about the job that you choose, always shows its reasons, and never gives anyone a score."
+      eyebrow={text(content?.eyebrow, RECRUITERS_DEFAULTS.eyebrow)}
+      title={text(content?.title, RECRUITERS_DEFAULTS.title)}
+      intro={text(content?.intro, RECRUITERS_DEFAULTS.intro)}
     >
       <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-8">
-        {GROUPS.map(({ title, items }, index) => (
+        {groups.map(({ title, items }, index) => (
           <section key={title} aria-labelledby={`recruiters-group-${index}`} className="reveal">
             <h2 id={`recruiters-group-${index}`} className="border-b border-ink/[0.12] pb-3 text-[1.25rem] font-semibold tracking-[-0.015em] text-ink">
               {title}
@@ -61,10 +86,10 @@ export function RecruitersSection() {
       </div>
       <div className="mt-12 flex flex-wrap gap-3">
         <Link href="/signup/employer?mode=full" className={buttonStyles({ size: "lg" })}>
-          Create a company workspace
+          {text(content?.primaryCtaLabel, RECRUITERS_DEFAULTS.primaryCtaLabel)}
         </Link>
         <Link href="/login?as=employer" className={buttonStyles({ variant: "secondary", size: "lg" })}>
-          Recruiter sign in
+          {text(content?.secondaryCtaLabel, RECRUITERS_DEFAULTS.secondaryCtaLabel)}
         </Link>
       </div>
     </Section>

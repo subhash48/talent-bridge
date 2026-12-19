@@ -1,3 +1,7 @@
+import { JsonLd } from "@/components/cms/JsonLd";
+import { PreviewBar } from "@/components/cms/PreviewBar";
+import { BUSINESS_EMAIL } from "@/components/site/contact";
+import { FaqSection } from "@/components/site/FaqSection";
 import { Audiences } from "@/components/site/home/Audiences";
 import { ClosingCta } from "@/components/site/home/ClosingCta";
 import { Concierge } from "@/components/site/home/Concierge";
@@ -7,44 +11,56 @@ import { ProductGlimpse } from "@/components/site/home/ProductGlimpse";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SkipLink } from "@/components/site/SitePage";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { socialLinks } from "@/components/site/social";
+import { siteUrl } from "@/lib/cms/config";
+import { organizationJsonLd, websiteJsonLd } from "@/lib/cms/json-ld";
+import type { HomePageContent, SiteSettings } from "@/lib/cms/types";
 import { EXPERIENCES, type ExperienceId } from "@/lib/experiences";
-import { SITE_URL } from "@/lib/site";
-
-// What search engines read about Hirvello: the organisation and its website. Facts only, nothing made up.
-const STRUCTURED_DATA = {
-  "@context": "https://schema.org",
-  "@graph": [
-    { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "Hirvello", url: SITE_URL, logo: `${SITE_URL}/icon.svg` },
-    { "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: "Hirvello", url: SITE_URL, publisher: { "@id": `${SITE_URL}/#organization` } },
-  ],
-};
 
 /**
  * One of the two home pages: Personal (/) or Business HQ (/business). The hero with Bobby for that experience, how
- * it works, then (for Business HQ) the product and who it's for, the concierge for anyone unsure, and a closing
- * panel that also leads across to the other experience.
+ * it works, then (for Business HQ) the product and who it's for, the concierge for anyone unsure, any questions and
+ * answers, and a closing panel that also leads across to the other experience.
+ *
+ * The Marketing Studio's Home page document (`home`) writes Personal's hero, steps, closing and FAQs. Its Product and
+ * Who it's for sections are only on Business HQ, so they're read there; Business HQ's own hero, steps and closing stay
+ * in code. Every field left empty in the Studio shows the built-in copy. `settings` adds the official profiles to the
+ * organisation's structured data.
  */
-export function HomePage({ experience }: { experience: ExperienceId }) {
+export function HomePage({
+  experience,
+  home,
+  settings,
+}: {
+  experience: ExperienceId;
+  home?: HomePageContent | null;
+  settings?: SiteSettings | null;
+}) {
+  const personal = experience === "personal";
+  const base = siteUrl();
+  const profiles = [...(settings?.sameAs ?? []), ...socialLinks().map((link) => link.href)];
   return (
     <div className="home-sky flex min-h-dvh flex-col">
       <SkipLink />
       <SiteHeader />
       <main id="main" className="flex-1">
-        <Hero experience={EXPERIENCES[experience]} />
-        <HowItWorks experience={experience} />
-        {experience === "business" && (
+        <Hero experience={EXPERIENCES[experience]} content={personal ? home?.hero : null} />
+        <HowItWorks experience={experience} content={personal ? home?.howItWorks : null} />
+        {!personal && (
           <>
-            <ProductGlimpse />
-            <Audiences />
+            <ProductGlimpse content={home?.product} />
+            <Audiences content={home?.audiences} />
           </>
         )}
         <section aria-labelledby="concierge-title" className="px-5 pt-16 sm:px-8 sm:pt-20 lg:pt-28">
           <Concierge />
         </section>
-        <ClosingCta experience={experience} />
+        {personal && <FaqSection faqs={home?.faqs} />}
+        <ClosingCta experience={experience} content={personal ? home?.closing : null} />
       </main>
       <SiteFooter invitation={false} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
+      <JsonLd data={[organizationJsonLd({ base, sameAs: profiles, email: BUSINESS_EMAIL }), websiteJsonLd(base)]} />
+      <PreviewBar path={EXPERIENCES[experience].path} />
     </div>
   );
 }

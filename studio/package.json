@@ -1,0 +1,35 @@
+{
+  "name": "hirvello-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Hirvello Marketing Studio: the Sanity Studio the marketing team edits the public website in. See docs/marketing-studio.md.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.21"
+  },
+  "scripts": {
+    "dev": "sanity dev",
+    "build": "sanity build",
+    "start": "sanity preview",
+    "deploy": "sanity deploy",
+    "typecheck": "tsc --noEmit",
+    "validate": "sanity schema validate",
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@sanity/icons": "^5.4.1",
+    "@sanity/ui": "^4.4.16",
+    "@sanity/vision": "^7.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^7.1.0",
+    "sanity-plugin-media": "^7.1.2",
+    "styled-components": "^6.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.0",
+    "typescript": "^6.0.3"
+  }
+}

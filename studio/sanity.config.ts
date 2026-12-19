@@ -1,0 +1,50 @@
+import "@fontsource-variable/manrope";
+
+import { visionTool } from "@sanity/vision";
+import { defineConfig, defineSingleton } from "sanity";
+import { media } from "sanity-plugin-media";
+import { presentationTool } from "sanity/presentation";
+import { structureTool } from "sanity/structure";
+
+import { HirvelloMark, StudioLogo } from "./components/Logo";
+import { resolveActions, ReviewBadge, REVIEWED_TYPES } from "./configuration/actions";
+import { API_VERSION, dataset, projectId } from "./configuration/env";
+import { presentationOptions } from "./configuration/presentation";
+import { SINGLETONS, structure } from "./configuration/structure";
+import { hirvelloTheme } from "./configuration/theme";
+import { isAdministrator } from "./configuration/workflow";
+import { schemaTypes } from "./schemas";
+
+/**
+ * Hirvello Marketing Studio (studio.hirvello.com): where the marketing team edits the public website's words,
+ * pictures, articles, questions and answers, and SEO, previews drafts, and publishes. It edits content only: the
+ * website's layouts and the product (sign-in, applications, recruiting, Supabase) are out of its reach.
+ */
+export default defineConfig({
+  name: "hirvello",
+  title: "Hirvello Marketing Studio",
+  icon: HirvelloMark,
+  projectId,
+  dataset,
+  theme: hirvelloTheme,
+  studio: { components: { logo: StudioLogo } },
+
+  plugins: [
+    structureTool({ title: "Content", structure }),
+    presentationTool(presentationOptions),
+    media(),
+    // The query playground reads the raw dataset: engineering only (see tools below).
+    visionTool({ defaultApiVersion: API_VERSION, title: "Queries" }),
+  ],
+
+  // The query playground is for administrators; everyone else sees Content, Preview and Media.
+  tools: (previous, { currentUser }) => (isAdministrator(currentUser?.roles) ? previous : previous.filter((tool) => tool.name !== "vision")),
+
+  schema: { types: schemaTypes },
+
+  document: {
+    singletons: SINGLETONS.map(({ id, title }) => defineSingleton({ documentId: id, schemaType: id, title })),
+    actions: resolveActions,
+    badges: (previous, context) => (REVIEWED_TYPES.includes(context.schemaType) ? [...previous, ReviewBadge] : previous),
+  },
+});

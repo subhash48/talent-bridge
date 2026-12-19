@@ -1,26 +1,14 @@
 import type { MetadataRoute } from "next";
 
-import { SITE_URL } from "@/lib/site";
+import { siteUrl } from "@/lib/cms/config";
+import { getSitemapContent } from "@/lib/cms/content";
+import { sitemapEntries } from "@/lib/cms/sitemap";
 
-// The public website's pages. The portals, sign-in and the demo are left out; each job's own page is reached from
-// the board.
-const PAGES: { path: string; priority: number }[] = [
-  { path: "/", priority: 1 },
-  { path: "/business", priority: 0.9 },
-  { path: "/jobs", priority: 0.9 },
-  { path: "/product", priority: 0.7 },
-  { path: "/pricing", priority: 0.7 },
-  { path: "/for-candidates", priority: 0.6 },
-  { path: "/for-recruiters", priority: 0.6 },
-  { path: "/for-small-businesses", priority: 0.6 },
-  { path: "/gigs", priority: 0.5 },
-  { path: "/about", priority: 0.5 },
-  { path: "/about/careers", priority: 0.4 },
-  { path: "/contact", priority: 0.4 },
-  { path: "/privacy", priority: 0.2 },
-  { path: "/terms", priority: 0.2 },
-];
-
-export default function sitemap(): MetadataRoute.Sitemap {
-  return PAGES.map(({ path, priority }) => ({ url: `${SITE_URL}${path === "/" ? "" : path}`, priority }));
+/**
+ * /sitemap.xml: the public website's pages and every published article. Pages an editor marked "hide from search
+ * engines" are left out, and so is the blog while it has no articles. Portals, sign-in and the API never appear.
+ * Cached with the rest of the CMS content, so a publish updates it too.
+ */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  return sitemapEntries(await getSitemapContent(), siteUrl());
 }

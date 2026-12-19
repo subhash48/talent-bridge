@@ -1,0 +1,78 @@
+import type { MetadataRoute } from "next";
+
+import { absoluteUrl } from "@/lib/cms/metadata";
+
+/*
+ * What goes in /sitemap.xml and what robots.txt keeps crawlers out of. Pure, so tests/cms.test.mjs can check both.
+ */
+
+/** The public website's pages, in the order a visitor meets them. */
+export const PUBLIC_PAGES = [
+  "/",
+  "/business",
+  "/product",
+  "/pricing",
+  "/for-recruiters",
+  "/for-candidates",
+  "/for-small-businesses",
+  "/jobs",
+  "/gigs",
+  "/about",
+  "/about/careers",
+  "/contact",
+  "/privacy",
+  "/terms",
+] as const;
+
+// The Studio's page documents, by the path they edit (a noIndex on one keeps its page out).
+const PAGE_DOCUMENTS: Record<string, string> = {
+  homePage: "/",
+  recruitersPage: "/for-recruiters",
+  candidatesPage: "/for-candidates",
+  smallBusinessPage: "/for-small-businesses",
+};
+
+/** Signed-in areas, sign-in itself, the API and the development-only demo: never crawled, never in the sitemap. */
+export const PRIVATE_PATHS = [
+  "/api/",
+  "/recruiter",
+  "/candidate",
+  "/hire",
+  "/login",
+  "/signin",
+  "/signup",
+  "/start",
+  "/welcome",
+  "/onboarding",
+  "/forgot-password",
+  "/reset-password",
+  "/auth/",
+  "/demo/",
+];
+
+type SitemapContent = { posts?: { slug?: string; updatedAt?: string }[]; hidden?: { _id?: string; route?: string }[] } | null;
+
+export function sitemapEntries(content: SitemapContent, base: string): MetadataRoute.Sitemap {
+  const hidden = new Set(
+    (content?.hidden ?? []).map((doc) => (doc.route ? doc.route : doc._id ? PAGE_DOCUMENTS[doc._id.replace(/^drafts\./, "")] : undefined)).filter(Boolean),
+  );
+  const posts = (content?.posts ?? []).filter((post): post is { slug: string; updatedAt?: string } => Boolean(post.slug && /^[a-z0-9-]{1,120}$/.test(post.slug)));
+  const pages: MetadataRoute.Sitemap = PUBLIC_PAGES.filter((path) => !hidden.has(path)).map((path) => ({
+    url: absoluteUrl(path, base),
+    changeFrequency: path === "/" || path === "/jobs" ? "daily" : "monthly",
+    priority: path === "/" ? 1 : 0.7,
+  }));
+  if (!posts.length || hidden.has("/blog")) return pages;
+  const newest = posts.map((post) => post.updatedAt).filter(Boolean).sort().at(-1);
+  return [
+    ...pages,
+    { url: absoluteUrl("/blog", base), changeFrequency: "weekly", priority: 0.6, ...(newest ? { lastModified: newest } : {}) },
+    ...posts.map((post) => ({ url: absoluteUrl(`/blog/${post.slug}`, base), changeFrequency: "monthly" as const, priority: 0.6, ...(post.updatedAt ? { lastModified: post.updatedAt } : {}) })),
+  ];
+}
+
+/** robots.txt rules: everything public is open; a deployment that isn't production (a preview) is closed entirely. */
+export function robotsRules(base: string, vercelEnv: string | undefined): MetadataRoute.Robots {
+  if (vercelEnv && vercelEnv !== "production") return { rules: [{ userAgent: "*", disallow: "/" }] };
+  return { rules: [{ userAgent: "*", allow: "/", disallow: PRIVATE_PATHS }], sitemap: absoluteUrl("/sitemap.xml", base), host: base };
+}

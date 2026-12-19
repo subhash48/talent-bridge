@@ -3,7 +3,10 @@
 Hirvello's journeys, run in a real (headless) browser against the whole stack: a database built
 from every migration, the demo seed, the backend and a production build of the frontend. Nothing is mocked
 in Hirvello itself. Only Supabase Auth is replaced: `fake-auth.mjs` is a small stand-in that signs real
-tokens and puts every email in an outbox the journeys read, so no one's inbox is involved.
+tokens and puts every email in an outbox the journeys read, so no one's inbox is involved. The Marketing Studio's
+Sanity project is replaced by `fake-sanity.mjs`, a stand-in content lake that answers the website's GROQ queries with
+[groq-js](https://github.com/sanity-io/groq-js) over documents the journeys put there, drafts and tokens handled the way
+Sanity's API handles them.
 
 | Journey           | What it checks                                                                                      |
 | ----------------- | --------------------------------------------------------------------------------------------------- |
@@ -25,8 +28,10 @@ tokens and puts every email in an outbox the journeys read, so no one's inbox is
 | `accessControl`   | Sixteen requests across accounts and workspaces that must be refused                                |
 | `accessibility`   | axe (serious and critical) and phone width on every new page                                        |
 | `boardSamples`    | The sample employers, one per tab, and hiding them                                                  |
+| `marketing`       | What the Marketing Studio publishes reaching the site: drafts private, the authorized preview, publish through the signed webhook only, metadata, structured data, sitemap, robots, the blog, a CMS outage, secrets out of the browser, a phone |
 
-`careerCopilot` and after are in `platform-journeys.mjs`. `screening` and `simpleHireSteps` build on the people the
+`careerCopilot` to `accessibility` are in `platform-journeys.mjs`, `marketing` in `marketing-journeys.mjs` (it runs last and
+leaves the content lake empty, as the other journeys expect). `screening` and `simpleHireSteps` build on the people the
 journeys before them made, so run those on their own only on a database that has had a full run.
 
 ## Running them
@@ -43,9 +48,9 @@ bash e2e/run.sh sam alex   # only these
 
 It prints `PASS` or `FAIL` for each check and exits non-zero if any failed. Screenshots go to `e2e/shots/`.
 
-The stack uses ports 8200 (auth), 8300 (backend) and 3100 (frontend), so it runs beside a dev setup on 3000
-and 8000. The backend runs from `e2e/` with every setting given by `run.sh`: `backend/.env` is never read,
-so no real Supabase project, AI provider or email service is used.
+The stack uses ports 8200 (auth), 8300 (backend), 8400 (content lake) and 3100 (frontend), so it runs beside a dev
+setup on 3000 and 8000. The backend runs from `e2e/` with every setting given by `run.sh`: `backend/.env` is never read,
+so no real Supabase project, Sanity project, AI provider or email service is used.
 
 | Setting          | Default                                          |                                               |
 | ---------------- | ------------------------------------------------ | --------------------------------------------- |

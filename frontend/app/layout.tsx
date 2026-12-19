@@ -3,16 +3,16 @@ import type { ReactNode } from "react";
 
 import { sans } from "./fonts";
 import "./globals.css";
-import { INDEXABLE, SITE_URL, THEMED_VIEWPORT } from "@/lib/site";
+import { INDEXABLE, THEMED_VIEWPORT } from "@/lib/site";
 // Lets services/api.ts send the signed-in user's access token when rendering on the server.
 import "@/lib/supabase-server";
+import { siteUrl } from "@/lib/cms/config";
+import { SITE_DESCRIPTION as DESCRIPTION } from "@/lib/cms/metadata";
 import { THEME_SCRIPT } from "@/lib/theme";
 
-const DESCRIPTION =
-  "Meet Bobby, Hirvello's assistant. For people looking for work: roles from employer career sites and what your résumé says against each one. For businesses: post a job in a sentence and keep every applicant informed.";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  // Makes every relative URL in metadata (canonical, Open Graph images) absolute, on the site's own address.
+  metadataBase: new URL(siteUrl()),
   title: { default: "Hirvello", template: "%s · Hirvello" },
   description: DESCRIPTION,
   applicationName: "Hirvello",

@@ -2,8 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PolicyPage } from "@/components/site/SitePage";
+import { routeMetadata } from "@/lib/cms/content";
 
-export const metadata: Metadata = { title: "Terms", description: "An early, plain language draft of the terms for using Hirvello." };
+const FALLBACK = { title: "Terms", description: "An early, plain language draft of the terms for using Hirvello." };
+
+// The SEO Manager in the Marketing Studio can override this page's title, description and sharing image.
+export function generateMetadata(): Promise<Metadata> {
+  return routeMetadata("/terms", FALLBACK);
+}
 
 // A plain-language starting point, not legal advice and not final: to be reviewed by a lawyer before
 // Hirvello is offered more widely.

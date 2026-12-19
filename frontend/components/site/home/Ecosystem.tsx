@@ -97,52 +97,70 @@ export function Ecosystem({ content }: { content?: HomePageContent["audiences"] 
         />
 
         <div className="mt-14 grid gap-10 lg:mt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12">
-          <div role="tablist" aria-label="Who Hirvello is for" aria-orientation="vertical" onKeyDown={onKey} className="border-t border-line/60">
-            {audiences.map((audience, position) => {
-              const selected = position === index;
-              return (
-                <div key={audience.key} className={cn("relative border-b border-line/60 transition-colors duration-300", selected && "bg-surface-raised/45")}>
-                  <button
-                    ref={(node) => {
-                      tabs.current[position] = node;
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`${base}-tab-${position}`}
-                    aria-selected={selected}
-                    aria-controls={`${base}-panel`}
-                    tabIndex={selected ? 0 : -1}
-                    onClick={() => setIndex(position)}
-                    className="group block w-full cursor-pointer py-6 pr-16 pl-2 text-left sm:pl-3"
-                  >
-                    <span className="flex gap-4 sm:gap-6">
-                      <span className="pt-2 text-[12px] whitespace-nowrap text-brand-ink tabular-nums">{pad(position + 1)} /</span>
-                      <span>
-                        <span
-                          className={cn(
-                            "block text-[clamp(1.5rem,2.2vw,1.875rem)] leading-tight tracking-[-0.03em] transition-colors",
-                            selected ? "text-brand-ink" : "text-ink group-hover:text-brand-ink",
-                          )}
-                        >
-                          {audience.name}
+          <div>
+            {/* The tabs and the round links to each audience's page share three rows (a subgrid), so the tablist holds
+                only its tabs while each link sits at the end of its own row. */}
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[repeat(3,auto)] border-t border-line/60">
+              <div
+                role="tablist"
+                aria-label="Who Hirvello is for"
+                aria-orientation="vertical"
+                onKeyDown={onKey}
+                className="col-span-2 col-start-1 row-span-3 row-start-1 grid grid-cols-subgrid grid-rows-subgrid"
+              >
+                {audiences.map((audience, position) => {
+                  const selected = position === index;
+                  return (
+                    <button
+                      key={audience.key}
+                      ref={(node) => {
+                        tabs.current[position] = node;
+                      }}
+                      type="button"
+                      role="tab"
+                      id={`${base}-tab-${position}`}
+                      aria-selected={selected}
+                      aria-controls={`${base}-panel`}
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => setIndex(position)}
+                      className={cn(
+                        "group col-span-2 block w-full cursor-pointer border-b border-line/60 py-6 pr-16 pl-2 text-left transition-colors duration-300 sm:pl-3",
+                        selected && "bg-surface-raised/45",
+                      )}
+                    >
+                      <span className="flex gap-4 sm:gap-6">
+                        <span className="pt-2 text-[12px] whitespace-nowrap text-brand-ink tabular-nums">{pad(position + 1)} /</span>
+                        <span>
+                          <span
+                            className={cn(
+                              "block text-[clamp(1.5rem,2.2vw,1.875rem)] leading-tight tracking-[-0.03em] transition-colors",
+                              selected ? "text-brand-ink" : "text-ink group-hover:text-brand-ink",
+                            )}
+                          >
+                            {audience.name}
+                          </span>
+                          <span className="mt-2 block max-w-[42ch] text-[0.9375rem] leading-relaxed text-stone">{audience.line}</span>
                         </span>
-                        <span className="mt-2 block max-w-[42ch] text-[0.9375rem] leading-relaxed text-stone">{audience.line}</span>
                       </span>
-                    </span>
-                  </button>
-                  <Link
-                    href={audience.href}
-                    aria-label={`Hirvello for ${audience.name.toLowerCase()}`}
-                    className={cn(
-                      "absolute top-6 right-2 grid size-9 place-items-center rounded-full border transition-colors duration-300 sm:right-3",
-                      selected ? "border-brand bg-brand text-on-brand hover:bg-brand-hover" : "border-border-strong text-ink hover:border-brand-ink hover:text-brand-ink",
-                    )}
-                  >
-                    <ArrowUpRight aria-hidden className="size-4" />
-                  </Link>
-                </div>
-              );
-            })}
+                    </button>
+                  );
+                })}
+              </div>
+              {audiences.map((audience, position) => (
+                <Link
+                  key={audience.key}
+                  href={audience.href}
+                  aria-label={`Hirvello for ${audience.name.toLowerCase()}`}
+                  style={{ gridRow: position + 1 }}
+                  className={cn(
+                    "relative col-start-2 mt-6 mr-2 grid size-9 place-items-center self-start rounded-full border transition-colors duration-300 sm:mr-3",
+                    position === index ? "border-brand bg-brand text-on-brand hover:bg-brand-hover" : "border-border-strong text-ink hover:border-brand-ink hover:text-brand-ink",
+                  )}
+                >
+                  <ArrowUpRight aria-hidden className="size-4" />
+                </Link>
+              ))}
+            </div>
             <p className="mt-6 text-[12px] text-stone">Three perspectives. A shared hiring experience.</p>
           </div>
 

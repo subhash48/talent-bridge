@@ -1,53 +1,48 @@
-import { useId, type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
 /**
- * Hirvello's mark: a blue tile with a V, the open end of a search that found someone, and a spark above it.
- * Light is for the mist and other light backgrounds, dark for the blue ones; mono takes the text colour around it.
+ * Hirvello's mark: a forward-leaning H in blue with a small flag at its top left, as on hirvello.com.
+ * Light is for the page (blue mark, navy words; both lift for the dark theme), dark for blue panels (white), and mono
+ * takes the text colour around it.
  */
 type Tone = "light" | "dark" | "mono";
 
+/** The H's outline, on a 40 by 34 grid. Shared with app/icon.svg and the social card. */
+export const MARK_PATHS = ["M8 2H17L14.5 13.2 25 10.4 27 2H36L29 32H20L23.8 15.8Q11 21 9.8 28L9 32H1Z", "M0 2H6L5 6Z"] as const;
+
 type MarkProps = ComponentProps<"svg"> & { tone?: Tone };
 
+const MARK_TONES: Record<Tone, string> = { light: "text-accent", dark: "text-on-brand", mono: "" };
+
 export function HirvelloMark({ tone = "light", className, ...props }: MarkProps) {
-  // Each mark owns its gradient: a shared id would resolve to the first mark in the document, which may be in a
-  // hidden sidebar, and a gradient inside a hidden subtree doesn't paint.
-  const gradient = useId();
-  const mono = tone === "mono";
-  const tile = mono ? "currentColor" : tone === "dark" ? "rgb(255 255 255 / 0.16)" : `url(#${gradient})`;
-  const glyph = mono ? "var(--color-canvas)" : "#f8fbff";
-  const spark = mono ? "var(--color-canvas)" : "#cfe4ff";
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" className={cn("h-6 w-auto shrink-0", className)} {...props}>
-      {tone === "light" && (
-        <defs>
-          <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#2f6bff" />
-            <stop offset="1" stopColor="#14233b" />
-          </linearGradient>
-        </defs>
-      )}
-      <rect width="64" height="64" rx="17" fill={tile} />
-      <path d="M18 24 32 41 46 24" fill="none" stroke={glyph} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="46.5" cy="15" r="3.6" fill={spark} />
+    <svg
+      viewBox="0 0 40 34"
+      aria-hidden="true"
+      focusable="false"
+      className={cn("h-6 w-auto shrink-0", MARK_TONES[tone], className)}
+      {...props}
+    >
+      {MARK_PATHS.map((d) => (
+        <path key={d} fill="currentColor" d={d} />
+      ))}
     </svg>
   );
 }
 
-/** The wordmark: hirvello, lower case, with its v in blue. It reads as "Hirvello" to screen readers. */
+/** The wordmark: Hirvello, tight and heavy. */
 export function HirvelloWordmark({ tone = "light", className }: { tone?: Tone; className?: string }) {
   return (
     <span
-      role="img"
-      aria-label="Hirvello"
-      className={cn("font-sans text-[1.25rem] leading-none font-bold tracking-[-0.035em] whitespace-nowrap", className)}
+      className={cn(
+        "font-sans text-[1.375rem] leading-none font-bold tracking-[-0.055em] whitespace-nowrap",
+        tone === "light" && "text-ink",
+        className,
+      )}
     >
-      <span aria-hidden>hir</span>
-      <span aria-hidden className={tone === "light" ? "text-accent" : tone === "dark" ? "text-sky" : "opacity-70"}>
-        v
-      </span>
-      <span aria-hidden>ello</span>
+      Hirvello
     </span>
   );
 }
@@ -55,8 +50,8 @@ export function HirvelloWordmark({ tone = "light", className }: { tone?: Tone; c
 /** The mark and the wordmark side by side, as on every header. */
 export function HirvelloLogo({ tone = "light", className }: { tone?: Tone; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2", tone === "dark" ? "text-on-brand" : "text-ink", className)}>
-      <HirvelloMark tone={tone} className="h-[1.375rem]" />
+    <span className={cn("inline-flex items-center gap-1.5", tone === "dark" ? "text-on-brand" : "text-ink", className)}>
+      <HirvelloMark tone={tone} className="h-[1.3rem]" />
       <HirvelloWordmark tone={tone} />
     </span>
   );

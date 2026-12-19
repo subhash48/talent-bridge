@@ -47,5 +47,10 @@ app.include_router(api_router, prefix=API_PREFIX)
 
 
 @app.get("/health", tags=["ops"])
-async def health() -> dict[str, str]:
-    return {"status": "ok", "database": get_engine().dialect.name, "ai_provider": get_ai_provider().name}
+async def health() -> dict[str, str | None]:
+    return {
+        "status": "ok",
+        "database": get_engine().dialect.name,
+        "ai_provider": get_ai_provider().name,
+        "commit": settings.git_commit_sha,
+    }

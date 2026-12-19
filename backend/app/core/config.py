@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     app_name: str = "Hirvello API"
     environment: Literal["development", "test", "production"] = "development"
     organization_name: str = "Encord"
+    # The commit this process runs, shown on /health so a deploy check can tell which version is live
+    # (docs/CI-CD.md). Railway sets RAILWAY_GIT_COMMIT_SHA on every deploy; anywhere else it's unset.
+    git_commit_sha: str | None = Field(
+        default=None, validation_alias=AliasChoices("RAILWAY_GIT_COMMIT_SHA", "GIT_COMMIT_SHA")
+    )
 
     # Supabase Postgres connection string (Project Settings > Database). Empty: local SQLite.
     database_url: str = SQLITE_DEV_URL

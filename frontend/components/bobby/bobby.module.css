@@ -1,5 +1,5 @@
 /*
- * Bobby: Hirvello's glass orb (public/bobby) with two glowing eyes drawn on top. Everything is sized off --size, so
+ * Bobby: Hirvello's glossy teal orb (public/bobby) with two glowing eyes drawn on top. Everything is sized off --size, so
  * one rule set draws the 28px avatar beside a message and the 240px Bobby in the home page's hero.
  *
  * States (data-state): idle (floats, blinks now and then), thinking (eyes narrow to points that look left and
@@ -12,8 +12,8 @@
   --look-x: 0;
   --look-y: 0;
   --eye: #fdfeff;
-  --eye-glow: rgb(145 235 255 / 0.95);
-  --eye-glow-far: rgb(43 205 255 / 0.85);
+  --eye-glow: rgb(160 245 250 / 0.95);
+  --eye-glow-far: rgb(60 220 230 / 0.8);
   position: relative;
   display: inline-block;
   flex-shrink: 0;
@@ -50,7 +50,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 calc(var(--size) * 0.05) calc(var(--size) * 0.05) rgb(33 95 224 / 0.16));
+  filter: drop-shadow(0 calc(var(--size) * 0.05) calc(var(--size) * 0.05) rgb(8 80 90 / 0.18));
   user-select: none;
   -webkit-user-drag: none;
 }
@@ -76,7 +76,7 @@
   box-shadow:
     0 0 calc(var(--size) * 0.03) var(--eye-glow),
     0 0 calc(var(--size) * 0.08) var(--eye-glow-far),
-    inset 0 0 calc(var(--size) * 0.012) rgb(171 242 255);
+    inset 0 0 calc(var(--size) * 0.012) rgb(190 250 252);
   transform-origin: 50% 55%;
   animation: blink 6.6s ease-in-out infinite;
   transition:
@@ -97,7 +97,7 @@
   height: 11%;
   translate: -50% -50%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(0 44 150 / 0.32), transparent);
+  background: radial-gradient(closest-side, rgb(6 60 70 / 0.3), transparent);
   filter: blur(calc(var(--size) * 0.02));
   animation: swell 5.3s ease-in-out infinite;
   pointer-events: none;

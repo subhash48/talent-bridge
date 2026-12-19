@@ -31,7 +31,7 @@ export function HireApplicants({ initialJob }: { initialJob: string | null }) {
 
   return (
     <div>
-      <h1 className="text-[1.5rem] font-semibold tracking-tight text-ink sm:text-[1.75rem]">Applicants</h1>
+      <h1 className="text-[1.5rem] font-medium tracking-[-0.03em] text-ink sm:text-[1.75rem]">Applicants</h1>
       <p className="mt-1 text-[0.9375rem] text-stone">{pluralize(shown.length, "person", "people")} applied.</p>
       {withApplicants.length > 1 && (
         <div role="group" aria-label="Which job" className="mt-4 flex flex-wrap gap-2">

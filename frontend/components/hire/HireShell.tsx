@@ -59,6 +59,7 @@ export function HireShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <div className="relative isolate flex min-h-dvh flex-col">
+        <div aria-hidden className="app-backdrop pointer-events-none absolute inset-x-0 top-0 -z-10 h-[30rem]" />
         <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4">
           <div className="mx-auto flex h-14 w-full max-w-[1040px] items-center gap-4 rounded-full bg-surface-raised pr-2 pl-4 shadow-soft ring-1 ring-border sm:pl-5">
             <Link href="/hire" className="flex min-w-0 items-center gap-3 rounded-full" aria-label="Simple Hire home">
@@ -109,7 +110,7 @@ export function HireShell({ children }: { children: ReactNode }) {
             </DropdownMenu>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="app-backdrop relative flex-1 pb-28 focus:outline-none md:pb-16">
+        <main id="main" tabIndex={-1} className="relative flex-1 pb-28 focus:outline-none md:pb-16">
           <div className="mx-auto w-full max-w-[1040px] px-4 pt-6 sm:px-6 sm:pt-10">{children}</div>
         </main>
         <nav

@@ -242,7 +242,7 @@ export function CandidatesWorkspace({ greeting, initialCandidateId, initialView,
         <div>
           <h1 className="text-ink">
             <span className="block text-base leading-6 text-stone sm:text-lg sm:leading-6">{greeting},</span>
-            <span className="mt-0.5 block text-[1.625rem] leading-[1.1] font-semibold tracking-[-0.02em] sm:text-[2rem]">
+            <span className="mt-0.5 block text-[1.625rem] leading-[1.1] font-medium tracking-[-0.03em] sm:text-[2rem]">
               {firstName(user.name)}
             </span>
           </h1>

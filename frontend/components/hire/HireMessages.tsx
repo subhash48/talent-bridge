@@ -64,7 +64,7 @@ export function HireMessages({
   return (
     <div>
       <h1
-        className={cn("text-[1.5rem] font-semibold tracking-tight text-ink sm:text-[1.75rem]", active && "hidden md:block")}
+        className={cn("text-[1.5rem] font-medium tracking-[-0.03em] text-ink sm:text-[1.75rem]", active && "hidden md:block")}
       >
         Messages
       </h1>

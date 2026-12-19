@@ -48,7 +48,7 @@ export function JobPipeline({ job }: { job: ManagedJob }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-medium text-stone">{job.department}</p>
-            <h1 className="mt-1 text-xl leading-tight font-semibold tracking-[-0.02em] text-ink sm:text-2xl">{job.title}</h1>
+            <h1 className="mt-1 text-xl leading-tight font-medium tracking-[-0.03em] text-ink sm:text-2xl">{job.title}</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone">{job.summary}</p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">

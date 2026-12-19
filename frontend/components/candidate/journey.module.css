@@ -1,0 +1,48 @@
+/* The Application Journey's figure: the part being worked on now draws itself in, once, when the page opens. */
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 950ms cubic-bezier(0.22, 0.7, 0.2, 1) 300ms forwards;
+}
+
+/* The arms follow the torso. */
+.draw + .draw {
+  animation-delay: 650ms;
+}
+
+.ghost {
+  stroke-dasharray: 3 6;
+}
+
+.badge {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 420ms cubic-bezier(0.3, 1.4, 0.5, 1) 500ms forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw,
+  .badge {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}

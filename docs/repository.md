@@ -40,6 +40,19 @@ in a shared drive rather than in the repository.
 `candidate-dino/` (a small game package, about 16 KB) is untracked and deliberately **not** ignored: it is source, not
 output, and may be committed or moved by its owner.
 
+## Branch workflow
+
+| Branch | Role | What a push does |
+| --- | --- | --- |
+| `main` | Production | Vercel deploys the website to production; Railway redeploys the backend |
+| `staging` | Integration: changes meet here and are tested together before production | A Vercel preview build only |
+| `feature/<name>` | One piece of work, branched from `staging` | A Vercel preview build only |
+
+Work moves one way: a feature branch opens a pull request into `staging`; once `staging` has been checked, `staging`
+opens a pull request into `main`. Nobody pushes to `main` directly, and nothing is force-pushed to `main` or `staging`.
+Vercel previews still use the production environment values until staging services exist, so a preview talks to the
+live Supabase project and API: test on a preview as carefully as on the live site.
+
 ## Branches to merge carefully
 
 At the time of the audit, these branches were ahead of `main` and touch files the Marketing Studio work also changes:

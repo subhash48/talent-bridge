@@ -160,7 +160,8 @@ export function marketingJourneys({ WEB, SHOTS, check, shows }) {
     await page.goto(WEB);
     check("home: the published headline", (await headline(page)) === PUBLISHED_TITLE, await headline(page));
     check("home: the published description", await page.getByText("Every match comes with the evidence behind it.").isVisible());
-    const explore = page.getByRole("link", { name: "Explore Hirvello" });
+    // Scoped to the hero: Meet Bobby has its own Explore Hirvello link, to the product page.
+    const explore = page.locator("section[aria-labelledby=hero-title]").getByRole("link", { name: "Explore Hirvello" });
     check("home: an edited button label keeps its destination", (await explore.getAttribute("href")) === "/start");
     check("home: sections left empty in the Studio keep the built-in copy", await page.getByRole("heading", { name: "Less searching. More clarity." }).isVisible());
     check("home: Who it's built for from the Studio", await page.getByRole("heading", { name: "Built for every side of the hire." }).isVisible());

@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-import { Section } from "@/components/site/Section";
+import { rule, Section, subheading } from "@/components/site/Section";
 import { buttonStyles } from "@/components/ui/Button";
 
 // What Hirvello does, in the order it happens to a hire: the gap is noticed, the update drafted, the candidate kept
@@ -47,22 +47,23 @@ export function ProductSection() {
       id="product"
       eyebrow="Product"
       title="What Hirvello does."
+      accent="Hirvello does."
       intro="Most hiring tools manage the process. Hirvello looks after the conversation around it: it notices when one has gone quiet, drafts the next update for a recruiter to review, and shows each candidate where they stand."
     >
-      <ol className="mt-12 border-t border-ink/[0.08]">
+      <ol className={`mt-14 border-t ${rule}`}>
         {FEATURES.map(({ title, text, href, more }, index) => (
-          <li key={title} className="grid gap-3 border-b border-ink/[0.08] py-7 md:grid-cols-[minmax(0,340px)_1fr] md:gap-12 md:py-8">
-            <h2 className="flex items-baseline gap-3 text-[1.25rem] leading-snug font-semibold tracking-[-0.015em] text-balance text-ink">
-              <span aria-hidden className="text-[0.9375rem] font-semibold text-accent tabular-nums">
+          <li key={title} className={`grid gap-3 border-b ${rule} py-7 md:grid-cols-[minmax(0,26rem)_1fr] md:gap-12 md:py-9`}>
+            <h2 className={`flex items-baseline gap-4 ${subheading}`}>
+              <span aria-hidden className="text-[0.875rem] font-medium whitespace-nowrap text-brand-ink tabular-nums">
                 0{index + 1}
               </span>
               {title}
             </h2>
-            <div className="max-w-[620px]">
+            <div className="max-w-[40rem]">
               <p className="text-[1rem] leading-relaxed text-pretty text-charcoal sm:text-[1.0625rem]">{text}</p>
               <Link
                 href={href}
-                className="group mt-3 inline-flex items-center gap-1.5 rounded-sm text-[0.9375rem] font-semibold text-brand-ink transition-colors duration-200 hover:text-ink"
+                className="group mt-3 inline-flex items-center gap-1.5 rounded-sm text-[0.9375rem] font-medium text-brand-ink transition-colors duration-200 hover:text-ink"
               >
                 {more}
                 <ArrowRight aria-hidden className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />

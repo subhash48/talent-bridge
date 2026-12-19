@@ -1,7 +1,7 @@
 import { Mic } from "lucide-react";
 import Link from "next/link";
 
-import { Section } from "@/components/site/Section";
+import { rule, Section } from "@/components/site/Section";
 import { buttonStyles } from "@/components/ui/Button";
 import { filled, list, text } from "@/lib/cms/shape";
 import type { SmallBusinessPageContent } from "@/lib/cms/types";
@@ -19,6 +19,7 @@ const FACTS = ["$18/hour", "Evening shift", "Friday + Saturday", "2 openings"];
 export const SMALL_BUSINESS_DEFAULTS = {
   eyebrow: "For small businesses",
   title: "Hiring shouldn't require learning recruiting software.",
+  accent: "learning recruiting software.",
   intro:
     "Simple Hire is Hirvello for local shops, restaurants, cafes, warehouses and other small employers. Say what you need, typed or out loud. Hirvello prepares it, and nothing is posted or sent until you've seen it and said yes.",
   quote:
@@ -41,23 +42,24 @@ export function SmallBusinessSection({ content }: { content?: SmallBusinessPageC
       id="small-business"
       eyebrow={text(content?.eyebrow, SMALL_BUSINESS_DEFAULTS.eyebrow)}
       title={text(content?.title, SMALL_BUSINESS_DEFAULTS.title)}
+      accent={SMALL_BUSINESS_DEFAULTS.accent}
       intro={text(content?.intro, SMALL_BUSINESS_DEFAULTS.intro)}
     >
-      <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.1fr]">
-        <ol className="self-start border-t border-ink/[0.08]">
+      <div className="mt-14 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-12">
+        <ol className={`self-start border-t ${rule}`}>
           {actions.map(({ label, text: line }, index) => (
-            <li key={index} className="reveal grid grid-cols-[2rem_1fr] border-b border-ink/[0.08] py-5">
-              <span aria-hidden className="pt-0.5 text-[0.9375rem] font-semibold text-accent tabular-nums">
+            <li key={index} className={`reveal grid grid-cols-[2.25rem_1fr] border-b ${rule} py-5`}>
+              <span aria-hidden className="pt-0.5 text-[0.875rem] font-medium text-brand-ink tabular-nums">
                 0{index + 1}
               </span>
               <div>
-                <p className="text-[1.125rem] font-semibold tracking-[-0.01em] text-ink">{label?.trim()}</p>
+                <p className="text-[1.125rem] font-medium tracking-[-0.015em] text-ink">{label?.trim()}</p>
                 <p className="mt-1 text-[0.9375rem] leading-relaxed text-pretty text-charcoal">{line?.trim()}</p>
               </div>
             </li>
           ))}
         </ol>
-        <figure className="reveal sky-card rounded-[20px] p-5 sm:p-6" aria-label="An example">
+        <figure className="reveal sky-card rounded-[24px] p-5 sm:p-7" aria-label="An example">
           <div className="flex items-start gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand">
               <Mic aria-hidden className="size-4" />
@@ -67,8 +69,8 @@ export function SmallBusinessSection({ content }: { content?: SmallBusinessPageC
             </blockquote>
           </div>
           <div className="mt-5 rounded-[18px] bg-overlay p-5 ring-1 ring-ink/[0.06]">
-            <p className="text-[13px] font-semibold text-brand-ink">{text(content?.example?.draftLabel, SMALL_BUSINESS_DEFAULTS.draftLabel)}</p>
-            <p className="mt-1 text-lg font-semibold text-ink">{text(content?.example?.jobTitle, SMALL_BUSINESS_DEFAULTS.jobTitle)}</p>
+            <p className="text-[13px] font-medium text-brand-ink">{text(content?.example?.draftLabel, SMALL_BUSINESS_DEFAULTS.draftLabel)}</p>
+            <p className="mt-1 text-lg font-medium tracking-[-0.015em] text-ink">{text(content?.example?.jobTitle, SMALL_BUSINESS_DEFAULTS.jobTitle)}</p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {facts.map((fact) => (
                 <li key={fact} className="rounded-full bg-muted px-3 py-1 text-[13px] font-medium text-charcoal">

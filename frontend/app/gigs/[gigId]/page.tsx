@@ -45,7 +45,7 @@ export default async function GigPage({ params }: Props) {
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <article className="min-w-0">
           <p className="text-[0.9375rem] font-medium text-brand-ink">{gig.categoryLabel}</p>
-          <h1 className="mt-2 text-3xl leading-tight font-bold tracking-tight text-ink sm:text-4xl">{gig.title}</h1>
+          <h1 className="mt-2 text-3xl leading-tight font-medium tracking-[-0.03em] text-ink sm:text-4xl">{gig.title}</h1>
           <p className="mt-3 flex items-center gap-1.5 text-sm text-charcoal">
             Posted by {gig.owner.displayName}
             {gig.owner.emailVerified && <><BadgeCheck aria-hidden className="size-4 text-brand-ink" /><span className="text-stone">email verified</span></>}

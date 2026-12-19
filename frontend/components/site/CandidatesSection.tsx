@@ -2,7 +2,7 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 
 import { JOBS_LINK } from "@/components/site/nav";
-import { Section } from "@/components/site/Section";
+import { rule, Section } from "@/components/site/Section";
 import { buttonStyles } from "@/components/ui/Button";
 import { filled, list, text } from "@/lib/cms/shape";
 import type { CandidatesPageContent } from "@/lib/cms/types";
@@ -29,6 +29,7 @@ const APPLICATIONS = [
 export const CANDIDATES_DEFAULTS = {
   eyebrow: "For candidates",
   title: "Know where every application stands.",
+  accent: "every application stands.",
   intro:
     "Apply to a role on the Hirvello job board, or create your account first. Either way, everything about your applications is in one portal: where you stand, what happens next, and how to prepare.",
   exampleTitle: "My applications",
@@ -53,18 +54,20 @@ export function CandidatesSection({ content }: { content?: CandidatesPageContent
       id="candidates"
       eyebrow={text(content?.eyebrow, CANDIDATES_DEFAULTS.eyebrow)}
       title={text(content?.title, CANDIDATES_DEFAULTS.title)}
+      accent={CANDIDATES_DEFAULTS.accent}
       intro={text(content?.intro, CANDIDATES_DEFAULTS.intro)}
     >
-      <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[1.3fr_1fr]">
-        <ul className="grid grid-cols-1 content-start border-t border-ink/[0.08] sm:grid-cols-2 sm:gap-x-8">
+      <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-[1.3fr_1fr]">
+        <ul className={`grid grid-cols-1 content-start border-t ${rule} sm:grid-cols-2 sm:gap-x-10`}>
           {features.map((label) => (
-            <li key={label} className="border-b border-ink/[0.08] py-3.5 text-[1rem] font-medium text-ink">
+            <li key={label} className={`flex items-center gap-3 border-b ${rule} py-4 text-[1rem] text-ink`}>
+              <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-brand-ink" />
               {label}
             </li>
           ))}
         </ul>
-        <figure className="reveal sky-card self-start rounded-[20px] p-5">
-          <p className="text-[0.875rem] font-semibold text-ink">{text(content?.example?.title, CANDIDATES_DEFAULTS.exampleTitle)}</p>
+        <figure className="reveal sky-card self-start rounded-[24px] p-5 sm:p-6">
+          <p className="text-[0.875rem] font-medium text-ink">{text(content?.example?.title, CANDIDATES_DEFAULTS.exampleTitle)}</p>
           <ul className="mt-3 flex flex-col gap-2">
             {applications.map((application, index) => (
               <li
@@ -72,10 +75,10 @@ export function CandidatesSection({ content }: { content?: CandidatesPageContent
                 className="flex items-center justify-between gap-3 rounded-[14px] bg-overlay px-4 py-3 ring-1 ring-ink/[0.06]"
               >
                 <span className="min-w-0 text-sm text-charcoal">
-                  <span className="block font-semibold text-ink">{application.company}</span>
+                  <span className="block font-medium text-ink">{application.company}</span>
                   {application.role}
                 </span>
-                <span className="shrink-0 rounded-full bg-accent-soft/80 px-2.5 py-0.5 text-xs font-medium text-brand-ink">
+                <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-brand-ink">
                   {application.stage}
                 </span>
               </li>

@@ -15,18 +15,19 @@ export function ContactSection() {
       id="contact"
       eyebrow="Contact"
       title="Write to the Hirvello team."
+      accent="Hirvello team."
       intro="Choose what it's about and your message goes straight to the right team. Someone will reply by email."
     >
       <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[1fr_1.6fr]">
         <div className="flex max-w-[26rem] flex-col gap-7">
-          <ul className="border-t border-ink/[0.08]">
+          <ul className="border-t border-ink/[0.09]">
             {CONTACT_CHANNELS.map(({ title, text, email }) => (
-              <li key={email} className="border-b border-ink/[0.08] py-5">
-                <h2 className="text-[1.125rem] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
+              <li key={email} className="border-b border-ink/[0.09] py-5">
+                <h2 className="text-[1.125rem] font-medium tracking-[-0.015em] text-ink">{title}</h2>
                 <p className="mt-1 text-[0.9375rem] leading-relaxed text-pretty text-charcoal">{text}</p>
                 <a
                   href={`mailto:${email}`}
-                  className="mt-2 inline-block rounded-sm text-[0.9375rem] font-semibold text-brand-ink underline-offset-4 transition-colors duration-200 hover:text-ink hover:underline"
+                  className="mt-2 inline-block rounded-sm text-[0.9375rem] font-medium text-brand-ink underline-offset-4 transition-colors duration-200 hover:text-ink hover:underline"
                 >
                   {email}
                 </a>
@@ -45,7 +46,7 @@ export function ContactSection() {
             .
           </p>
         </div>
-        <div className="sky-card self-start rounded-[20px] p-5 sm:p-7">
+        <div className="sky-card self-start rounded-[24px] p-5 sm:p-7">
           <ContactForm />
         </div>
       </div>

@@ -37,22 +37,23 @@ export function AboutSection() {
       id="about"
       eyebrow="About"
       title="Hiring shouldn't go quiet."
+      accent="go quiet."
       intro="Hirvello works on one problem: people who apply, interview, and then hear nothing back. It shows recruiters who is waiting, helps them write the update, and tells candidates what happens next."
     >
-      <div className="mt-12 border-t border-ink/[0.08]">
+      <div className="mt-14 border-t border-ink/[0.09]">
         {CHAPTERS.map((chapter) => (
-          <div key={chapter.title} className="grid gap-3 border-b border-ink/[0.08] py-8 md:grid-cols-[220px_1fr] md:gap-12">
-            <h2 className="text-[1.125rem] font-semibold tracking-[-0.01em] text-ink md:pt-0.5">{chapter.title}</h2>
+          <div key={chapter.title} className="grid gap-3 border-b border-ink/[0.09] py-8 md:grid-cols-[16rem_1fr] md:gap-12">
+            <h2 className="text-[1.125rem] font-medium tracking-[-0.015em] text-ink md:pt-0.5">{chapter.title}</h2>
             <p className="max-w-[640px] text-[1.0625rem] leading-relaxed text-pretty text-charcoal">{chapter.text}</p>
           </div>
         ))}
-        <div className="grid gap-3 border-b border-ink/[0.08] py-8 md:grid-cols-[220px_1fr] md:gap-12">
-          <h2 className="text-[1.125rem] font-semibold tracking-[-0.01em] text-ink md:pt-0.5">Who we serve</h2>
+        <div className="grid gap-3 border-b border-ink/[0.09] py-8 md:grid-cols-[16rem_1fr] md:gap-12">
+          <h2 className="text-[1.125rem] font-medium tracking-[-0.015em] text-ink md:pt-0.5">Who we serve</h2>
           <ul className="flex max-w-[640px] flex-col gap-4">
             {SERVED.map(({ href, who, line }) => (
               <li key={href}>
                 <Link href={href} className="group rounded-md text-[1.0625rem] leading-relaxed text-pretty text-charcoal">
-                  <span className="font-semibold text-ink underline decoration-ink/20 underline-offset-4 transition-colors duration-200 group-hover:decoration-brand-ink">
+                  <span className="font-medium text-ink underline decoration-ink/20 underline-offset-4 transition-colors duration-200 group-hover:decoration-brand-ink">
                     {who}
                   </span>{" "}
                   {line}
@@ -61,13 +62,13 @@ export function AboutSection() {
             ))}
           </ul>
         </div>
-        <div className="grid gap-3 border-b border-ink/[0.08] py-8 md:grid-cols-[220px_1fr] md:gap-12">
-          <h2 className="text-[1.125rem] font-semibold tracking-[-0.01em] text-ink md:pt-0.5">The founders</h2>
+        <div className="grid gap-3 border-b border-ink/[0.09] py-8 md:grid-cols-[16rem_1fr] md:gap-12">
+          <h2 className="text-[1.125rem] font-medium tracking-[-0.015em] text-ink md:pt-0.5">The founders</h2>
           {/* Name, role and work address only: nothing personal. */}
           <ul className="grid max-w-[640px] grid-cols-1 gap-5 sm:grid-cols-2">
             {FOUNDERS.map(({ name, role, email }) => (
               <li key={email} className="text-[1.0625rem] leading-relaxed">
-                <p className="font-semibold text-ink">{name}</p>
+                <p className="font-medium text-ink">{name}</p>
                 <p className="text-charcoal">{role}</p>
                 <a
                   href={`mailto:${email}`}

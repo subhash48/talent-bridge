@@ -65,21 +65,22 @@ export default function PricingPage() {
         id="pricing"
         eyebrow="Pricing"
         title="Free while we're in beta."
+        accent="in beta."
         intro="There's nothing to pay during the beta: every workspace and every feature, with sample data to try things on. When pricing arrives, people in the beta hear about it first, and nothing you've set up changes."
       >
-        <ul className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <ul className="mt-14 grid grid-cols-1 gap-5 lg:grid-cols-3">
           {PLANS.map(({ name, who, href, action, includes, featured }) => (
             <li
               key={name}
               className={cn(
-                "sky-card flex flex-col rounded-[20px] p-6",
-                featured && "bg-glass-strong ring-1 ring-accent/25 lg:-my-3 lg:py-9",
+                "sky-card flex flex-col rounded-[24px] p-6 sm:p-7",
+                featured && "bg-surface-raised ring-1 ring-brand/30 lg:-my-3 lg:py-10",
               )}
             >
-              <h2 className="text-[1.25rem] leading-snug font-semibold tracking-[-0.015em] text-ink">{name}</h2>
+              <h2 className="text-[1.25rem] leading-snug font-medium tracking-[-0.02em] text-ink">{name}</h2>
               <p className="mt-1 text-[0.875rem] text-stone">{who}</p>
               <p className="mt-5 flex items-baseline gap-2">
-                <span className="text-[1.875rem] leading-none font-bold tracking-[-0.03em] text-ink">Free</span>
+                <span className="text-[2.5rem] leading-none font-normal tracking-[-0.04em] text-ink">Free</span>
                 <span className="text-[13px] text-stone">during the beta</span>
               </p>
               <ul className="mt-5 flex flex-col gap-2.5 text-[0.875rem] leading-snug text-charcoal">

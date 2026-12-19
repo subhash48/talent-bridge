@@ -31,7 +31,7 @@ export function JobCard({ job, from = "" }: JobCardProps) {
   return (
     <article
       aria-labelledby={titleId}
-      className="sky-card group/card flex h-full flex-col rounded-[20px] p-5 transition-[box-shadow,border-color] duration-200 hover:border-white/90 hover:shadow-raised sm:p-6"
+      className="sky-card group/card flex h-full flex-col rounded-[20px] p-5 transition-[box-shadow,border-color] duration-200 hover:border-border-strong hover:shadow-raised sm:p-6"
     >
       <div className="flex items-start gap-3.5">
         <CompanyLogo name={company} logoUrl={job.companyLogoUrl} size={44} />

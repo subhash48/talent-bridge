@@ -40,11 +40,11 @@ export function CompanyLogo({ name, logoUrl, size = 44, className }: CompanyLogo
           height={size}
           unoptimized
           onError={() => setFailed(logoUrl)}
-          className="size-full bg-white/60 object-contain"
+          className="size-full bg-white/60 object-contain dark:bg-white/90"
         />
       ) : (
         <span
-          className="flex size-full items-center justify-center bg-linear-to-br from-[#e6ecff] to-[#d8e2ff] font-semibold tracking-tight text-brand-ink"
+          className="flex size-full items-center justify-center bg-brand-soft font-semibold tracking-tight text-brand-ink"
           style={{ fontSize: Math.max(11, Math.round(size * 0.36)) }}
         >
           {initials(name) || "?"}

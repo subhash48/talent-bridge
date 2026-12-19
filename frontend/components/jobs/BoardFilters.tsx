@@ -29,7 +29,7 @@ type Choice<T extends string> = { value: T; label: string };
 // 44px tall, for a thumb. A chosen filter turns cobalt-tinted and says what's chosen.
 const TRIGGER =
   "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-[0.875rem] font-medium whitespace-nowrap transition-colors data-[state=open]:border-brand/60 [&_svg]:size-4 [&_svg]:shrink-0";
-const IDLE = "border-ink/12 bg-white/40 text-ink hover:border-ink/25 hover:bg-white/60";
+const IDLE = "border-ink/12 bg-surface text-ink hover:border-ink/25 hover:bg-surface-raised";
 const ACTIVE = "border-brand/35 bg-accent-soft text-brand-ink hover:border-brand/55";
 // Roomier than a workspace menu's rows: these are picked on phones too.
 const ITEM = "h-10 text-[0.875rem]";

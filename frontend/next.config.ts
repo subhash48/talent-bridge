@@ -17,7 +17,15 @@ const CAREERS_MOVES = [
   { source: "/careers/:jobId/apply", destination: "/jobs/:jobId/apply" },
 ];
 
+// Pictures uploaded to the Marketing Studio come from Sanity's image CDN: only this project's images (docs/marketing-studio.md).
+const SANITY_PROJECT_ID = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID?.trim();
+
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: SANITY_PROJECT_ID && /^[a-z0-9-]+$/.test(SANITY_PROJECT_ID)
+      ? [{ protocol: "https", hostname: "cdn.sanity.io", pathname: `/images/${SANITY_PROJECT_ID}/**` }]
+      : [],
+  },
   async redirects() {
     return [
       { source: "/dashboard", destination: "/recruiter/today", permanent: false },

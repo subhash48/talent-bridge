@@ -14,7 +14,7 @@ const EMPTY = "Tell us a little about what you need first.";
 const PROMISE = "We'll guide you to the right place.";
 
 /**
- * The home page's concierge: Bobby, one question, one line to answer it and a word on what happens next. What
+ * The concierge on Get started (/start), under the four ways in: Bobby, one question, one line to answer it and a word on what happens next. What
  * you type is read here, in the browser, for whether you're a recruiter, a small-business owner or a job seeker
  * (lib/intent.ts), and that sign-in or onboarding flow opens. When the words don't say, a small dialog asks.
  * Nothing typed is sent or kept, and nothing here signs anyone in: the flows it opens ask for that as they always
@@ -56,7 +56,7 @@ export function Concierge({ className }: { className?: string }) {
   return (
     <div className={cn("mx-auto w-full max-w-[880px] text-center", className)}>
       <BobbyAvatar size="4rem" state={pending ? "thinking" : "idle"} className="mx-auto" />
-      <h2 id="concierge-title" className="mt-5 text-[clamp(1.75rem,3.2vw,2.625rem)] leading-[1.08] font-extrabold tracking-[-0.045em] text-ink">
+      <h2 id="concierge-title" className="mt-5 text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.06] font-normal tracking-[-0.04em] text-ink">
         Not sure where to start?
       </h2>
       <p className="mt-3 text-[1.0625rem] text-stone">Say it in your own words. Bobby points you to the right door.</p>
@@ -64,8 +64,8 @@ export function Concierge({ className }: { className?: string }) {
       <form onSubmit={submit} noValidate aria-label="Your hiring concierge" className="mt-7 sm:mt-8">
         <div
           className={cn(
-            "flex items-center gap-2 rounded-full border bg-surface-raised py-1.5 pr-1.5 pl-5 shadow-raised transition-[border-color,box-shadow] duration-150 focus-within:ring-4 focus-within:ring-accent/15 sm:py-2 sm:pr-2 sm:pl-6",
-            problem ? "border-danger/50" : "border-border-strong focus-within:border-accent/60",
+            "flex items-center gap-2 rounded-full border bg-surface-raised py-1.5 pr-1.5 pl-5 shadow-raised transition-[border-color,box-shadow] duration-150 focus-within:ring-4 focus-within:ring-brand/15 sm:py-2 sm:pr-2 sm:pl-6",
+            problem ? "border-danger/50" : "border-border-strong focus-within:border-brand/60",
           )}
         >
           <label htmlFor="concierge-need" className="sr-only">
@@ -92,7 +92,7 @@ export function Concierge({ className }: { className?: string }) {
             type="submit"
             aria-label="Continue"
             disabled={pending}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand shadow-[0_8px_20px_-10px_rgb(47_107_255/0.8)] transition-[background-color,transform] duration-200 hover:bg-brand-hover active:scale-95 disabled:cursor-progress disabled:hover:bg-brand sm:size-12"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand shadow-[0_8px_20px_-10px_rgb(8_99_108/0.75)] transition-[background-color,transform] duration-200 hover:bg-brand-hover active:scale-95 disabled:cursor-progress disabled:hover:bg-brand sm:size-12"
           >
             {pending ? <LoaderCircle aria-hidden className="size-5 animate-spin" /> : <ArrowUp aria-hidden className="size-5" strokeWidth={2.25} />}
           </button>

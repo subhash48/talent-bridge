@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { HirvelloLogo, HirvelloMark } from "@/components/shared/HirvelloLogo";
+import { Bobby } from "@/components/bobby/Bobby";
+import { HirvelloLogo } from "@/components/shared/HirvelloLogo";
+import { Eyebrow } from "@/components/site/SectionIntro";
 import { cn } from "@/lib/utils";
 
 type AuthCardProps = {
@@ -19,8 +21,8 @@ type AuthCardProps = {
 export const AUDIENCE_EYEBROW = { candidate: "Candidate portal", employer: "Employer workspace" } as const;
 
 /**
- * The frame every sign-in, sign-up and activation page shares. On wide screens: the Hirvello panel on the left,
- * the brand's blue deepening to navy, and the form on the sky on the right, in a sheet of glass. On phones the
+ * The frame every sign-in, sign-up and activation page shares. On wide screens: the Hirvello panel on the left, in
+ * the deep teal of the website's closing panel with Bobby on its two faint orbits, and the form on the mist on the right. On phones the
  * panel steps aside and the form keeps the whole screen, under the logo. There's no navigation here: the card's
  * footer holds the one or two links that lead elsewhere.
  */
@@ -28,19 +30,22 @@ export function AuthCard({ title, eyebrow, description, children, footer, wide }
   return (
     <div className="sky-backdrop flex min-h-dvh">
       <aside className="brand-backdrop relative hidden w-[42%] max-w-[600px] shrink-0 flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
-        <HirvelloMark tone="dark" aria-hidden className="pointer-events-none absolute -right-20 -bottom-20 h-[27.5rem] opacity-[0.12]" />
+        <div aria-hidden className="pointer-events-none absolute top-[9%] -right-36 flex h-[20rem] w-[40rem] items-center justify-center">
+          <svg viewBox="0 0 600 300" fill="none" className="absolute inset-0 size-full">
+            <ellipse cx="300" cy="150" rx="290" ry="92" transform="rotate(-13 300 150)" stroke="rgb(167 220 244 / 0.26)" />
+            <ellipse cx="300" cy="150" rx="250" ry="84" transform="rotate(30 300 150)" stroke="rgb(167 220 244 / 0.14)" />
+          </svg>
+          <Bobby size="clamp(6.5rem, 9vw, 8.5rem)" />
+        </div>
         <Link href="/" aria-label="Hirvello home" className="relative w-fit rounded-md">
           <HirvelloLogo tone="dark" />
         </Link>
         <div className="relative max-w-md">
-          <p className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.18em] text-on-brand/80 uppercase">
-            <span aria-hidden className="size-1.5 rounded-full bg-sky" />
-            Less noise. More signal.
+          <Eyebrow tone="dark">Less noise. More signal.</Eyebrow>
+          <p className="mt-6 text-[clamp(1.875rem,2.7vw,2.75rem)] leading-[1.04] font-normal tracking-[-0.04em] text-balance text-on-brand">
+            Hiring shouldn&apos;t feel like a <span className="text-[#a7dcf4]">black box.</span>
           </p>
-          <p className="mt-4 text-[clamp(1.625rem,2.3vw,2.25rem)] leading-[1.12] font-bold tracking-[-0.025em] text-on-brand">
-            Hiring shouldn&apos;t feel like a <span className="text-sky">black box.</span>
-          </p>
-          <p className="mt-4 text-[1rem] leading-relaxed text-on-brand/85">
+          <p className="mt-5 text-[1rem] leading-relaxed text-on-brand/85">
             Hirvello finds the real candidates and keeps recruiters and candidates informed throughout hiring.
           </p>
         </div>
@@ -52,11 +57,11 @@ export function AuthCard({ title, eyebrow, description, children, footer, wide }
           <HirvelloLogo />
         </Link>
         <div className={cn("mx-auto flex w-full flex-1 flex-col justify-center py-6 sm:py-10", wide ? "max-w-[600px]" : "max-w-[440px]")}>
-          <div className="sky-card rounded-[22px] px-5 py-7 sm:px-9 sm:py-9">
+          <div className="sky-card rounded-[28px] px-5 py-7 sm:px-9 sm:py-10">
             {eyebrow && (
-              <p className="mb-2.5 text-[12px] leading-none font-semibold tracking-[0.14em] text-brand-ink uppercase">{eyebrow}</p>
+              <Eyebrow className="mb-4">{eyebrow}</Eyebrow>
             )}
-            <h1 className="text-[clamp(1.5rem,2.1vw,1.875rem)] leading-[1.15] font-bold tracking-[-0.025em] text-ink">{title}</h1>
+            <h1 className="text-[clamp(1.75rem,2.4vw,2.25rem)] leading-[1.08] font-normal tracking-[-0.035em] text-balance text-ink">{title}</h1>
             {description && <div className="mt-2 text-[0.9375rem] leading-relaxed text-charcoal">{description}</div>}
             <div className="mt-7 [&_input:not([type=checkbox]):not([type=radio])]:h-11 [&_button[type=submit]]:h-11 [&_button[type=submit]]:text-[0.9375rem]">
               {children}

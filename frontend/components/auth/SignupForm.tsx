@@ -173,7 +173,7 @@ export function SignupForm({ next }: { next: string | null }) {
             At least {MIN_PASSWORD} characters, with letters and a number.
           </p>
         )}
-        <Button type="submit" size="lg" disabled={pending} className="mt-1 w-full">
+        <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
           {pending ? "Creating your account…" : "Create account"}
         </Button>
         <p className="text-center text-xs leading-relaxed text-stone">

@@ -32,7 +32,7 @@ export function Audiences() {
           const photo = AUDIENCE_PHOTOS[href];
           return (
             <li key={href} className="reveal mx-auto w-full max-w-[520px] lg:max-w-none">
-              <div className="rounded-[20px] bg-accent-soft/55 p-3 ring-1 ring-accent-soft/80 sm:p-3.5">
+              <div className="rounded-[22px] border border-border bg-muted p-3 sm:p-3.5">
                 <Image
                   src={photo.src}
                   alt={photo.alt}
@@ -42,8 +42,8 @@ export function Audiences() {
                   className="aspect-[3/2] w-full rounded-[14px] object-cover"
                 />
               </div>
-              <h3 className="mt-6 px-1 text-[clamp(1.375rem,1.8vw,1.625rem)] leading-tight font-bold tracking-[-0.02em] text-ink">{short}</h3>
-              <p className="mt-2 px-1 text-[1rem] leading-relaxed text-charcoal">{LINES[href]}</p>
+              <h3 className="mt-6 px-1 text-[clamp(1.25rem,1.6vw,1.5rem)] leading-tight font-bold tracking-[-0.03em] text-ink">{short}</h3>
+              <p className="mt-2 px-1 text-[1rem] leading-relaxed text-stone">{LINES[href]}</p>
               <Link
                 href={href}
                 className="group mt-3 ml-1 inline-flex items-center gap-1.5 rounded-md text-[1rem] font-semibold text-brand-ink transition-colors duration-200 hover:text-ink"

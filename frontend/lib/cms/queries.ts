@@ -1,0 +1,85 @@
+/*
+ * The GROQ queries the website runs against the Marketing Studio's dataset. Each asks for named fields only (no `...`
+ * spread at the top level), so a field an editor adds later never reaches a page by accident.
+ *
+ * Singletons are fetched by their fixed document id. In preview mode the "drafts" perspective lays each draft over its
+ * published document under the published id, so the same queries show the draft.
+ */
+
+const IMAGE = `{alt, caption, crop, hotspot, "asset": asset->{_id, url, mimeType, "metadata": metadata{"dimensions": dimensions{width, height}, lqip}}}`;
+
+const SEO = `"seo": seo{title, description, canonicalUrl, noIndex, "socialImage": socialImage${IMAGE}}`;
+
+// References to FAQs that aren't published (or were deleted) come back null: drop them here. The parentheses matter:
+// without them GROQ applies a filter at the end of a `list[]->{...}` chain to each element, not to the list.
+const FAQS = `"faqs": (faqs[]->{_id, question, answer, reviewedAt})[defined(question) && defined(answer)]`;
+
+export const SITE_SETTINGS_QUERY = `*[_id == "siteSettings"][0]{
+  organizationName,
+  "defaultSeo": defaultSeo{title, description, "socialImage": socialImage${IMAGE}},
+  sameAs
+}`;
+
+export const HOME_PAGE_QUERY = `*[_id == "homePage"][0]{
+  hero{eyebrow, title, accent, description, primaryCtaLabel, secondaryCtaLabel, tertiaryCtaLabel},
+  howItWorks{eyebrow, title, intro, steps[]{title, text}},
+  audiences{
+    eyebrow, title, intro,
+    recruiters{line, "image": image${IMAGE}},
+    candidates{line, "image": image${IMAGE}},
+    smallBusinesses{line, "image": image${IMAGE}}
+  },
+  product{eyebrow, title, intro, features[]{title, text}, ctaLabel, "image": image${IMAGE}},
+  closing{title, accent, text, primaryCtaLabel, secondaryCtaLabel},
+  ${FAQS},
+  ${SEO}
+}`;
+
+export const RECRUITERS_PAGE_QUERY = `*[_id == "recruitersPage"][0]{
+  eyebrow, title, intro, groups[]{title, items[]{name, text}}, primaryCtaLabel, secondaryCtaLabel, ${FAQS}, ${SEO}
+}`;
+
+export const CANDIDATES_PAGE_QUERY = `*[_id == "candidatesPage"][0]{
+  eyebrow, title, intro, features, example{title, applications[]{company, role, stage}, caption},
+  primaryCtaLabel, secondaryCtaLabel, tertiaryCtaLabel, ${FAQS}, ${SEO}
+}`;
+
+export const SMALL_BUSINESS_PAGE_QUERY = `*[_id == "smallBusinessPage"][0]{
+  eyebrow, title, intro, steps[]{label, text}, example{quote, draftLabel, jobTitle, facts, caption},
+  primaryCtaLabel, secondaryCtaLabel, ${FAQS}, ${SEO}
+}`;
+
+export const ROUTE_SEO_QUERY = `*[_type == "routeSeo" && route == $route][0]{${SEO}}.seo`;
+
+// A post is public once it's published in the Studio and its publication date has come. Preview mode shows the rest.
+const LIVE_POST = `_type == "post" && defined(slug.current) && ($preview || (defined(publishedAt) && publishedAt <= now()))`;
+
+const POST_SUMMARY = `_id, title, "slug": slug.current, excerpt, publishedAt, updatedAt, "mainImage": mainImage${IMAGE},
+  "categories": (categories[]->{title, "slug": slug.current})[defined(title)]`;
+
+export const POSTS_QUERY = `*[${LIVE_POST}] | order(coalesce(publishedAt, _createdAt) desc)[0...100]{
+  ${POST_SUMMARY},
+  "author": author->{name, role}
+}`;
+
+export const POST_QUERY = `*[${LIVE_POST} && slug.current == $slug][0]{
+  ${POST_SUMMARY},
+  _updatedAt,
+  keyTakeaways,
+  body[]{
+    ...,
+    markDefs[]{..., _type == "internalLink" => {"target": reference->{_type, "slug": slug.current}}},
+    _type == "figure" => ${IMAGE}
+  },
+  "author": author->{name, role, bio, links, "image": image${IMAGE}},
+  "related": (related[]->{${POST_SUMMARY}})[defined(slug) && defined(publishedAt) && publishedAt <= now()],
+  ${FAQS},
+  ${SEO}
+}`;
+
+export const POST_SLUGS_QUERY = `*[${LIVE_POST}].slug.current`;
+
+export const SITEMAP_QUERY = `{
+  "posts": *[${LIVE_POST} && seo.noIndex != true]{"slug": slug.current, "updatedAt": coalesce(updatedAt, _updatedAt)},
+  "hidden": *[(_id in ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage"] || _type == "routeSeo") && seo.noIndex == true]{_id, route}
+}`;

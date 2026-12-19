@@ -1,0 +1,119 @@
+/*
+ * Small, pure helpers that turn whatever the Marketing Studio returned into what a page can render, falling back to
+ * the page's built-in copy field by field. No fetching here, so tests/cms.test.mjs covers it all.
+ */
+import { safeExternalUrl } from "@/lib/external-url";
+
+import type { CmsFaq } from "@/lib/cms/types";
+
+/** The editor's text when it has any, else the built-in copy. Whitespace-only counts as empty. */
+export function text(value: string | null | undefined, fallback: string): string {
+  return typeof value === "string" && value.trim() ? value.trim() : fallback;
+}
+
+/**
+ * The editor's list when it has the right number of usable items, else the built-in list. `exact` is for lists whose
+ * length the layout depends on (three steps, each with its own picture); `min`/`max` bound the others.
+ */
+export function list<T>(
+  values: readonly (T | null | undefined)[] | null | undefined,
+  fallback: readonly T[],
+  usable: (value: T) => boolean,
+  { exact, min = 1, max = 24 }: { exact?: number; min?: number; max?: number } = {},
+): T[] {
+  const items = (values ?? []).filter((value): value is T => value != null && usable(value));
+  const ok = exact ? items.length === exact : items.length >= min && items.length <= max;
+  return ok ? items : [...fallback];
+}
+
+/** A non-empty string, for `list`'s usable check. */
+export const filled = (value: string | null | undefined): boolean => typeof value === "string" && value.trim().length > 0;
+
+/** FAQs with a question and an answer, trimmed, at most 12, no repeated question. */
+export function usableFaqs(faqs: readonly (CmsFaq | null | undefined)[] | null | undefined): { id: string; question: string; answer: string }[] {
+  const seen = new Set<string>();
+  const out: { id: string; question: string; answer: string }[] = [];
+  for (const faq of faqs ?? []) {
+    const question = faq?.question?.trim();
+    const answer = faq?.answer?.trim();
+    if (!faq || !question || !answer || seen.has(question.toLowerCase())) continue;
+    seen.add(question.toLowerCase());
+    out.push({ id: faq._id, question, answer });
+    if (out.length === 12) break;
+  }
+  return out;
+}
+
+/**
+ * Where a link in an article may point: an https address (lib/external-url.ts rules), a mailto: address, or a path on
+ * this site. Anything else (javascript:, data:, http:, protocol-relative //host) is dropped and the text shows unlinked.
+ */
+export function safeLinkHref(value: string | null | undefined): { href: string; external: boolean } | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (/^\/(?![/\\])/.test(trimmed)) return { href: trimmed, external: false };
+  if (/^mailto:[^\s@/]+@[^\s@/]+\.[^\s@/]+$/i.test(trimmed)) return { href: trimmed, external: false };
+  const https = safeExternalUrl(trimmed);
+  return https ? { href: https, external: true } : null;
+}
+
+const PATHS: Record<string, string> = {
+  homePage: "/",
+  recruitersPage: "/for-recruiters",
+  candidatesPage: "/for-candidates",
+  smallBusinessPage: "/for-small-businesses",
+};
+
+/** The website path of a document an editor linked to, or null if it has none (yet). */
+export function documentPath(target: { _type?: string; slug?: string | null } | null | undefined): string | null {
+  if (!target?._type) return null;
+  if (target._type === "post") return target.slug && /^[a-z0-9-]+$/.test(target.slug) ? `/blog/${target.slug}` : null;
+  return PATHS[target._type] ?? null;
+}
+
+/**
+ * A path on this site to send someone to after switching preview on or off: only "/..." (never "//host" or a full URL),
+ * so a crafted preview link can't redirect anywhere else.
+ */
+export function safeRedirectPath(value: string | null | undefined): string {
+  if (!value || !/^\/(?![/\\])/.test(value)) return "/";
+  try {
+    const url = new URL(value, "http://hirvello.invalid");
+    return url.host === "hirvello.invalid" ? `${url.pathname}${url.search}${url.hash}` : "/";
+  } catch {
+    return "/";
+  }
+}
+
+/** Splits text on line breaks the editor typed, for headings and lines that break where they asked. */
+export function lines(value: string): string[] {
+  return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
+/**
+ * A headline's lines, each split around the words shown in blue: the last place `accent` appears in the text. With no
+ * accent, or one the text doesn't contain, nothing is blue.
+ */
+export function accentLines(value: string, accent?: string | null): { before: string; accent: string; after: string }[] {
+  const rows = lines(value);
+  const mark = accent?.trim();
+  const at = mark ? rows.findLastIndex((row) => row.includes(mark)) : -1;
+  return rows.map((row, index) => {
+    if (index !== at || !mark) return { before: row, accent: "", after: "" };
+    const start = row.lastIndexOf(mark);
+    return { before: row.slice(0, start), accent: mark, after: row.slice(start + mark.length) };
+  });
+}
+
+/** Paragraphs of a plain-text answer: separated by a blank line. */
+export function paragraphs(value: string): string[] {
+  return value.split(/\r?\n\s*\r?\n/).map((part) => part.replace(/\s*\r?\n\s*/g, " ").trim()).filter(Boolean);
+}
+
+/** A date as "19 December 2026" (UTC, so the server and the browser agree), or null if it isn't a date. */
+export function formatDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date);
+}

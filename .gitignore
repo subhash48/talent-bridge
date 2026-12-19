@@ -24,6 +24,15 @@ backend/*.db
 # End-to-end runs (e2e/README.md)
 e2e/shots/
 
+# Marketing Studio build output (studio/)
+studio/dist/
+studio/.sanity/
+
+# Generated launch-video renders and frame dumps, hundreds of MB each (docs/repository.md). Kept on disk, out of Git.
+brag-output/
+brag-output-*/
+frames/
+
 # Supabase CLI
 supabase/.branches/
 supabase/.temp/

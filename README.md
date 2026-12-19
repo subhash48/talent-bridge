@@ -16,7 +16,9 @@ Each employer is its own workspace, and none sees another's applicants. Every me
 - `frontend/` — Next.js app: the public website (`/`, `/for-recruiters`, `/for-small-businesses`, `/for-candidates`, `/about`, `/contact`, `/start`, `/privacy`, `/terms`), sign-in and sign-up (`/signin`, `/login`, `/signup`, `/signup/employer`, `/onboarding/workspace`), the gig board (`/gigs`), the public job board (`/jobs`, each role at `/jobs/[id]`, applying at `/jobs/[id]/apply`; old `/careers` links redirect there), the full recruiter workspace (`/recruiter`), Simple Hire (`/hire`) and the candidate portal (`/candidate`).
 - `backend/` — FastAPI service under `/api/v1`: accounts and workspaces, jobs, candidates, applications, interviews, messages, communication (SLA rules, drafts, delivery, analytics), the assistants, the careers site, the website's contact form and an optional Ashby integration.
 - `supabase/` — Postgres migrations (`001`–`028`) and the demo seed (`seed.sql`, generated from `backend/app/db/seed_data.py`).
+- `studio/` — the Marketing Studio (Sanity), where the marketing team edits the website and the blog and publishes without a deploy ([docs/marketing-studio.md](docs/marketing-studio.md)).
 - `e2e/` — the three journeys end to end in a real browser ([e2e/README.md](e2e/README.md)).
+- `docs/` — the architecture, the Marketing Studio, and the repository layout with what is kept out of Git ([docs/repository.md](docs/repository.md)).
 
 ## Quickstart
 
@@ -320,6 +322,10 @@ The homepage (`/`) opens on the sky: a blue-white gradient that deepens towards 
 
 **Contact** (`/contact`, `POST /api/v1/contact`): two ways in, **Business inquiries** (business@hirvello.com: partnerships, investors and sales) and **Customer support** (support@hirvello.com), each shown with its address as a mailto link, beside one form: what it's about (business or support), full name, email, subject and message. The footer lists the same two addresses on every page, and About names the founders with their work addresses only (`components/site/contact.ts` holds all of them). Every message is kept (`contact_requests`; the subject is the first line of the stored message, so the table needed no change). With Resend set up it's also emailed: support requests to support@, everything else (business inquiries, partnerships, Book a demo) to business@. The backend picks the address from the topic; the browser can't. The email comes from `EMAIL_FROM` with the visitor as Reply-To, so the Zoho groups only ever receive, and nothing is sent back to the address someone typed. Names and subjects lose line breaks and control characters before they reach an email. Without Resend, `python -m app.db.contact_requests` (`--not-emailed` for those still waiting) prints them. A hidden field turns away form fillers, and one address can send five in ten minutes. See **Contact email setup** below for the Zoho, DNS and environment steps.
 
+## Marketing Studio and blog
+
+The marketing team edits the website's copy, images, FAQs and search settings, and writes the blog (`/blog`), in the Marketing Studio (`studio/`, a Sanity Studio meant for studio.hirvello.com). A change is saved as a draft, previewed on the real site, approved by a publisher and published; a signed webhook (`/api/revalidate`) then refreshes the site, with no commit or deploy. Every field falls back to the copy in the code, so with no Sanity project configured (`NEXT_PUBLIC_SANITY_PROJECT_ID` empty) or Sanity unreachable, the website looks exactly as it does without the Studio. The website also has `/sitemap.xml`, `/robots.txt` (portals, sign-in and the API excluded), canonical addresses, Open Graph and X cards, and structured data (Organization, WebSite, BlogPosting, FAQPage built only from the questions a page shows). Setup, roles and what each Sanity plan can enforce, security and the DNS record still to add: [docs/marketing-studio.md](docs/marketing-studio.md).
+
 ## Candidate portal and preparation
 
 The portal home opens on **My applications**: one card per application (the employer's logo and name, the role and the candidate-safe stage), in a row that scrolls sideways, with arrows on wider screens, touch on phones and a search by company or role. The chosen card is the application the whole portal shows (dashboard, applications, interviews, messages, company, Ask AI and preparation), read through application → job → company; the sidebar's switcher and opening another application's interview change it too, and it's remembered while the candidate moves around. Below the cards, the home answers four questions about that application from the portal's candidate-safe record: **Where am I** (the plain status), **What happens next**, **Do I need to do anything** (confirm an interview, read new messages, review an offer, or nothing) and **How should I prepare**, with the last update from the hiring team. Candidate responses are built in `backend/app/services/candidate_visibility.py`, which never returns internal notes, interviewer feedback, scores, rejection reasons or the hiring team's internal stage names.
@@ -369,11 +375,12 @@ none of them can be done from the code:
 ## Environment
 
 - `backend/.env` (see `backend/.env.example`) — database URL, Supabase project URL and secret key (portal invitations and sign-in links), AI provider (`mock`, `gemini` or `groq`) and keys, `RESEND_API_KEY` and `EMAIL_FROM` (email delivery; optional), `CONTACT_BUSINESS_EMAIL` and `CONTACT_SUPPORT_EMAIL` (where the contact form delivers; empty means business@hirvello.com and support@hirvello.com), Ashby keys and options, CORS. Server-side only.
-- `frontend/.env.local` (see `frontend/.env.example`) — the API URL, the Supabase URL and publishable key, and the mock-mode switch. Only public values belong here.
+- `frontend/.env.local` (see `frontend/.env.example`) — the API URL, the Supabase URL and publishable key, the mock-mode switch, the site's address and the Marketing Studio's project. Only public values (`NEXT_PUBLIC_`) reach the browser; the two Sanity secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`) are read on the server only.
+- `studio/.env` (see `studio/.env.example`) — the Marketing Studio's Sanity project, dataset and preview address. All public; the Studio holds no token.
 
 Never commit real secrets.
 
-**Checks.** Backend: `python -m pytest` (in-memory SQLite; set `TALENT_BRIDGE_TEST_POSTGRES_URL` to a throwaway Postgres to run them there too, including the migration tests) and `ruff check app tests`. Frontend: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`. End to end: `bash e2e/run.sh` ([e2e/README.md](e2e/README.md)).
+**Checks.** Backend: `python -m pytest` (in-memory SQLite; set `TALENT_BRIDGE_TEST_POSTGRES_URL` to a throwaway Postgres to run them there too, including the migration tests) and `ruff check app tests`. Frontend: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`. Marketing Studio (in `studio/`): `npm run typecheck`, `npm run validate`, `npm test`, `npm run build`. End to end: `bash e2e/run.sh` ([e2e/README.md](e2e/README.md)).
 
 ## Architecture
 

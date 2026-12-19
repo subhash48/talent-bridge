@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { PreviewBar } from "@/components/cms/PreviewBar";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 
@@ -15,14 +16,18 @@ export function SkipLink() {
   );
 }
 
-/** A page of the public website: the floating header, the page (clear of the header) on the sky, the footer. */
-export function SitePage({ children }: { children: ReactNode }) {
+/**
+ * A page of the public website: the floating header, the page (clear of the header) on the sky, the footer, and (for
+ * an editor in preview mode only) the preview bar. previewPath is where Exit preview returns to.
+ */
+export function SitePage({ children, previewPath }: { children: ReactNode; previewPath?: string }) {
   return (
     <div className="sky-backdrop flex min-h-dvh flex-col">
       <SkipLink />
       <SiteHeader />
       <main id="main" className="flex-1 pt-24 sm:pt-28">{children}</main>
       <SiteFooter />
+      <PreviewBar path={previewPath} />
     </div>
   );
 }

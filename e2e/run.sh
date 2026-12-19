@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The end-to-end run: a fresh database with every migration and the demo seed, a stand-in for Supabase Auth,
-# the backend and a production build of the frontend, each on its own port, then the journeys in journeys.mjs
-# in a headless browser. It stops what it started when it ends. See e2e/README.md.
+# a stand-in for Sanity's content lake (the Marketing Studio), the backend and a production build of the frontend,
+# each on its own port, then the journeys in journeys.mjs in a headless browser. It stops what it started when it
+# ends. See e2e/README.md.
 #
 #   E2E_ADMIN_URL=postgresql://postgres@127.0.0.1:5432/postgres bash e2e/run.sh [journey ...]
 #
@@ -11,10 +12,13 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 PYTHON="${E2E_PYTHON:-python}"
 ADMIN_URL="${E2E_ADMIN_URL:-postgresql://postgres@127.0.0.1:5432/postgres}"
-AUTH_PORT=8200 API_PORT=8300 WEB_PORT=3100
+AUTH_PORT=8200 API_PORT=8300 WEB_PORT=3100 SANITY_PORT=8400
 
 export E2E_ADMIN_URL="$ADMIN_URL" E2E_PYTHON="$PYTHON" E2E_DATABASE_URL="${ADMIN_URL%/*}/${E2E_DB_NAME:-tb_e2e}"
 export E2E_AUTH_URL="http://localhost:$AUTH_PORT" E2E_WEB_URL="http://localhost:$WEB_PORT"
+# The Marketing Studio's side (fake-sanity.mjs): made-up project, token and webhook secret, valid only on this stack.
+export E2E_SANITY_URL="http://localhost:$SANITY_PORT" E2E_SANITY_PROJECT=e2e-hirvello E2E_SANITY_TOKEN=e2e-sanity-read-token \
+  E2E_REVALIDATE_SECRET=e2e-revalidate-secret FAKE_SANITY_PORT="$SANITY_PORT" FAKE_SANITY_TOKEN=e2e-sanity-read-token
 # The backend's settings all come from here: it runs from e2e/, where there's no .env to read.
 export PYTHONPATH="$ROOT/backend" DATABASE_URL="$E2E_DATABASE_URL" SUPABASE_URL="$E2E_AUTH_URL" \
   SUPABASE_SECRET_KEY=e2e-secret FRONTEND_URL="$E2E_WEB_URL" CORS_ORIGINS="$E2E_WEB_URL" AI_PROVIDER=mock \
@@ -26,7 +30,7 @@ stop() {
   for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
   # On Windows (Git Bash) a killed shell job can leave its program running: stop whatever holds the ports.
   if command -v taskkill > /dev/null; then
-    for port in $AUTH_PORT $API_PORT $WEB_PORT; do
+    for port in $AUTH_PORT $API_PORT $WEB_PORT $SANITY_PORT; do
       for pid in $(netstat -ano | grep LISTENING | grep -E "[:.]$port +" | awk '{print $NF}' | sort -u); do
         taskkill //PID "$pid" //F > /dev/null 2>&1 || true
       done
@@ -47,6 +51,9 @@ cd "$HERE"
 
 node fake-auth.mjs & pids+=($!)
 ready "$E2E_AUTH_URL/auth/v1/health"
+# Up before the build: the website's static pages ask it for content while they're built (it starts empty).
+node fake-sanity.mjs > /dev/null & pids+=($!)
+ready "$E2E_SANITY_URL/health"
 # The seeded people who sign in: Alex (full workspace), Sophia and Rosa (candidates at several employers), Sam (Simple Hire).
 for email in alex.chen@encord.example sophia.martinez@example.com rosa.navarro@example.com sam@samscafe.example; do
   curl -sf -X POST "$E2E_AUTH_URL/__seed" -H "content-type: application/json" \
@@ -59,7 +66,9 @@ ready "http://localhost:$API_PORT/health"
 
 cd "$ROOT/frontend"
 export NEXT_PUBLIC_SUPABASE_URL="$E2E_AUTH_URL" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key \
-  NEXT_PUBLIC_API_URL="http://localhost:$API_PORT/api/v1"
+  NEXT_PUBLIC_API_URL="http://localhost:$API_PORT/api/v1" NEXT_PUBLIC_SITE_URL="$E2E_WEB_URL" \
+  NEXT_PUBLIC_SANITY_PROJECT_ID="$E2E_SANITY_PROJECT" NEXT_PUBLIC_SANITY_DATASET=production SANITY_API_HOST="$E2E_SANITY_URL" \
+  SANITY_API_READ_TOKEN="$E2E_SANITY_TOKEN" SANITY_REVALIDATE_SECRET="$E2E_REVALIDATE_SECRET"
 if [ -z "${E2E_SKIP_BUILD:-}" ]; then npx next build > "$HERE/next-build.log" 2>&1 || {
   tail -30 "$HERE/next-build.log"
   exit 1

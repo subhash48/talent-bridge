@@ -2,8 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PolicyPage } from "@/components/site/SitePage";
+import { routeMetadata } from "@/lib/cms/content";
 
-export const metadata: Metadata = { title: "Privacy", description: "How Hirvello handles the information you give it." };
+const FALLBACK = { title: "Privacy", description: "How Hirvello handles the information you give it." };
+
+// The SEO Manager in the Marketing Studio can override this page's title, description and sharing image.
+export function generateMetadata(): Promise<Metadata> {
+  return routeMetadata("/privacy", FALLBACK);
+}
 
 // A plain-language starting point, written to match how Hirvello works today. It isn't legal advice and
 // isn't final: it's to be reviewed by a lawyer before Hirvello is offered more widely.

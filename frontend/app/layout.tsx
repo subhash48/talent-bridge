@@ -5,10 +5,12 @@ import { sans } from "./fonts";
 import "./globals.css";
 // Lets services/api.ts send the signed-in user's access token when rendering on the server.
 import "@/lib/supabase-server";
-
-const DESCRIPTION = "Talent is everywhere. Hirvello finds the real ones, and keeps recruiters and candidates informed throughout hiring.";
+import { siteUrl } from "@/lib/cms/config";
+import { SITE_DESCRIPTION as DESCRIPTION } from "@/lib/cms/metadata";
 
 export const metadata: Metadata = {
+  // Makes every relative URL in metadata (canonical, Open Graph images) absolute, on the site's own address.
+  metadataBase: new URL(siteUrl()),
   title: { default: "Hirvello", template: "%s · Hirvello" },
   description: DESCRIPTION,
   applicationName: "Hirvello",

@@ -1,42 +1,49 @@
 @import "tailwindcss";
 
 /*
- * Hirvello design tokens. Light only: the website, the sign-in pages, the recruiter workspace, Simple Hire,
- * the careers site and the candidate portal all read these, so the palette changes in one place.
+ * Hirvello design tokens, in a light and a dark theme. The website, the sign-in pages, the recruiter workspace,
+ * Simple Hire, the job board and the candidate portal all read these, so the palette changes in one place.
  *
- * The brand is blue and white. A misty blue-white carries every page; surfaces are white or frosted glass over
- * it, and the edges between them are hairlines of the deep navy at a few percent. Text is the deep navy.
+ * Calm, solid surfaces. The page is a cool off-white (canvas); cards and panels are a step lighter (surface) with a
+ * hairline edge of the deep navy at a few percent and a soft shadow. No frosted glass on content and no full-page
+ * gradients: the one glow on a page sits behind Bobby or at the very top, and it is faint.
  *
- * Blue is the colour of actions and emphasis. The accent is Hirvello's #2F6BFF; brand, the fill behind white text
- * on primary buttons, is the same blue one imperceptible step deeper (#2D69FC) so that text meets WCAG AA (4.6:1).
- * Both are used for primary buttons, Sign up, the words that matter in a headline, links, focus and the assistant. Navy (ink) is for text, and for the quiet second
- * button's edge. Coral (highlight) marks what's urgent or unread, as dots and small badges, never a large fill.
- * Success is a calm green, caution an amber, danger a muted red: each is paired with words, never the only signal.
+ * Blue is the colour of actions and emphasis. The accent is Hirvello's #2F6BFF; brand, the fill behind white text on
+ * primary buttons, is the same blue one imperceptible step deeper (#2D69FC) so that text meets WCAG AA (4.6:1).
+ * Navy (ink) is for text. Coral (highlight) marks what's urgent or unread, as dots and small badges, never a large
+ * fill. Success is a calm green, caution an amber, danger a muted red: each is paired with words, never the only
+ * signal.
+ *
+ * Dark is the same system at night ([data-theme="dark"], set before the first paint by lib/theme.ts): a deep navy
+ * canvas, surfaces a step lighter, text in pale blue-white, and blues lifted so they stay readable (AA or better on
+ * every surface). Pure black and pure white are never used for large areas in either theme.
  *
  * Type is one family (Ranade, or Manrope until its files are in: app/fonts.ts) on one scale, set in rem against a
- * 15px root (below): the home page's headline 36 to 56px, a page's 30 to 43px, a section's 26 to 38px, card titles
- * 17 to 19px, body 14 to 16px, navigation and buttons 13 to 14px, labels 12 to 13px (labels stay in px, so they
- * never shrink below what's comfortable to read).
+ * 15px root (below). Headlines are tight (-0.03 to -0.045em) and bold; body text is 14 to 16px; labels 12 to 13px
+ * (labels stay in px, so they never shrink below what's comfortable to read).
  */
 @theme {
   /* Tailwind's text-xs follows the root; keep it at 12px, the smallest size used for reading. */
   --text-xs: 0.8rem;
 
-  --color-canvas: #f4f8fc;
-  --color-surface: #f7fafd;
-  --color-surface-raised: #fafcfe;
-  --color-overlay: #fbfdff;
-  --color-glass: rgb(255 255 255 / 0.55);
-  --color-glass-strong: rgb(255 255 255 / 0.72);
-  --color-muted: rgb(20 35 59 / 0.05);
-  --color-border: rgb(20 35 59 / 0.08);
+  --color-canvas: #f5f8fc;
+  --color-surface: #fbfcfe;
+  --color-surface-raised: #fdfeff;
+  --color-overlay: #fdfeff;
+  /* Kept for the components that name them: solid now, with a little of the page showing through the lighter one. */
+  --color-glass: rgb(251 252 254 / 0.8);
+  --color-glass-strong: #fbfcfe;
+  --color-muted: rgb(20 35 59 / 0.045);
+  --color-border: rgb(20 35 59 / 0.09);
   --color-border-strong: rgb(20 35 59 / 0.16);
+  /* Behind dialogs and sheets. */
+  --color-scrim: #0b1730;
 
   --color-ink: #14233b;
   --color-ink-bright: #0b1730;
   --color-charcoal: #2a3a52;
-  --color-stone: #5f6b80; /* 5.0:1 on the mist background */
-  --color-faint: #66728a; /* 4.5:1 on the mist background: still readable for small labels */
+  --color-stone: #5f6b80; /* 5.0:1 on the canvas */
+  --color-faint: #66728a; /* 4.5:1 on the canvas: still readable for small labels */
 
   --color-brand: #2d69fc;
   --color-brand-hover: #255ce6;
@@ -58,12 +65,13 @@
   --color-danger: #c2312d;
   --color-ai: #2f6bff;
 
-  --shadow-soft: 0 1px 2px rgb(20 35 59 / 0.04), 0 12px 32px -20px rgb(20 35 59 / 0.18);
-  --shadow-raised: 0 2px 8px rgb(20 35 59 / 0.05), 0 24px 56px -24px rgb(20 35 59 / 0.28);
+  --shadow-soft: 0 1px 2px rgb(20 35 59 / 0.04), 0 10px 28px -18px rgb(20 35 59 / 0.16);
+  --shadow-raised: 0 2px 8px rgb(20 35 59 / 0.05), 0 24px 56px -24px rgb(20 35 59 / 0.26);
   --shadow-glow: 0 2px 6px rgb(20 35 59 / 0.04), 0 30px 70px -30px rgb(47 107 255 / 0.45);
   --shadow-sheet: 0 0 56px rgb(20 35 59 / 0.16);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   --animate-fade-in: fade-in 180ms ease-out;
   --animate-fade-out: fade-out 150ms ease-in;
@@ -76,6 +84,8 @@
   --animate-rise: rise 260ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-caret: caret 1s steps(2, start) infinite;
   --animate-drift: drift 14s ease-in-out infinite alternate;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-typing: typing 1.2s ease-in-out infinite;
 
   @keyframes fade-in {
     from {
@@ -138,7 +148,76 @@
       transform: translate3d(2%, -2%, 0) scale(1.06);
     }
   }
+  @keyframes shimmer {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
+  @keyframes typing {
+    0%,
+    60%,
+    100% {
+      opacity: 0.35;
+      transform: translateY(0);
+    }
+    30% {
+      opacity: 1;
+      transform: translateY(-3px);
+    }
+  }
 }
+
+/* The night: the same tokens, re-mixed for a deep navy page. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #0b1220;
+  --color-surface: #111a2b;
+  --color-surface-raised: #152036;
+  --color-overlay: #17233a;
+  --color-glass: rgb(17 26 43 / 0.82);
+  --color-glass-strong: #111a2b;
+  --color-muted: rgb(226 234 247 / 0.06);
+  --color-border: rgb(226 234 247 / 0.1);
+  --color-border-strong: rgb(226 234 247 / 0.18);
+  --color-scrim: #02060d;
+
+  --color-ink: #e8edf6;
+  --color-ink-bright: #f5f7fb;
+  --color-charcoal: #c0cad9;
+  --color-stone: #97a3b8; /* 7:1 on the canvas */
+  --color-faint: #7f8ca3; /* 5.5:1 on the canvas */
+
+  --color-brand: #2d69fc;
+  --color-brand-hover: #3a73ff;
+  --color-brand-soft: rgb(91 140 255 / 0.15);
+  --color-brand-ink: #8fb3ff;
+  --color-brand-deep: #0e1a2e;
+
+  --color-accent: #6b98ff;
+  --color-accent-soft: rgb(91 140 255 / 0.16);
+  --color-sky: #1d3156;
+  --color-sky-deep: #2c4c86;
+
+  --color-highlight: #ff7d57;
+  --color-on-highlight: #1d0b04;
+
+  --color-success: #4fd1a1;
+  --color-caution: #f0b04a;
+  --color-danger: #ff7a73;
+  --color-ai: #6b98ff;
+
+  --shadow-soft: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 30px -18px rgb(0 0 0 / 0.7);
+  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 2px 8px rgb(0 0 0 / 0.4), 0 24px 56px -24px rgb(0 0 0 / 0.8);
+  --shadow-glow: 0 2px 6px rgb(0 0 0 / 0.4), 0 30px 70px -30px rgb(77 132 255 / 0.5);
+  --shadow-sheet: 0 0 56px rgb(0 0 0 / 0.6);
+}
+
+/* dark: utilities, for the few places a theme needs more than its tokens. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   /* Ranade once its licensed files are in place, Manrope until then (app/fonts.ts): one family for everything. */
@@ -153,12 +232,15 @@
     font-size: 93.75%;
     color-scheme: light;
     background-color: var(--color-canvas);
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     background-color: var(--color-canvas);
     color: var(--color-charcoal);
     font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {
@@ -166,7 +248,7 @@
     color: var(--color-ink-bright);
   }
 
-  /* A blue edge with a soft glow, so focus shows on the mist as well as on navy. */
+  /* A blue edge with a soft glow, so focus shows on light and dark surfaces alike. */
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
@@ -181,7 +263,7 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(20 35 59 / 0.18) transparent;
+    scrollbar-color: color-mix(in oklab, var(--color-ink) 18%, transparent) transparent;
   }
 
   /* Parts the browser draws itself, which would otherwise be white. */
@@ -197,13 +279,18 @@
     -webkit-text-fill-color: var(--color-ink);
     box-shadow: 0 0 0 1000px var(--color-surface-raised) inset;
   }
+
+  /* Pictures drawn for the light theme (product photos, video) sit a little quieter at night. */
+  [data-theme="dark"] img:not([data-keep-bright]),
+  [data-theme="dark"] video {
+    filter: brightness(0.92);
+  }
 }
 
-/* Card surface: frosted glass lifted from the mist, with a hairline edge (set by the card) and a soft shadow. */
+/* Card surface: a solid panel lifted from the page, with a hairline edge (set by the card) and a soft shadow. */
 @utility glass {
-  background-color: var(--color-glass-strong);
+  background-color: var(--color-surface);
   box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(16px) saturate(1.15);
 }
 
 @utility scrollbar-none {
@@ -213,80 +300,49 @@
   }
 }
 
-/* The portals' backdrop: two soft blue glows at the top of the page, on the mist. Depth, without a picture. */
+/* The portals' backdrop: one faint blue light at the top of the page. Depth, without a picture. */
 @utility app-backdrop {
-  background-image:
-    radial-gradient(55% 60% at 88% -10%, rgb(207 228 255 / 0.75), transparent 70%),
-    radial-gradient(50% 55% at 12% -15%, rgb(227 238 255 / 0.9), transparent 70%);
+  background-image: radial-gradient(60% 40% at 85% -12%, color-mix(in oklab, var(--color-accent) 9%, transparent), transparent 70%);
+  background-repeat: no-repeat;
 }
 
-/*
- * The website's sky: a blue-white mist that deepens towards the lower right, as on the home page, over the whole
- * length of the page.
- */
+/* The website's pages: the canvas with the same faint light at the top, centred. */
 @utility sky-backdrop {
-  background-color: #eef4fc;
-  background-image:
-    radial-gradient(60% 50% at 100% 100%, rgb(47 107 255 / 0.28), transparent 70%),
-    radial-gradient(45% 40% at 0% 0%, rgb(255 255 255 / 0.8), transparent 70%),
-    linear-gradient(165deg, #f8fbff 0%, #ebf2fd 45%, #d4e5fd 80%, #b9d4fa 100%);
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(70% 34rem at 50% -14rem, color-mix(in oklab, var(--color-accent) 10%, transparent), transparent 70%);
   background-repeat: no-repeat;
 }
 
-/*
- * The home page's sky: one gradient over the whole page, from the hero to the footer, so no section starts at an
- * edge of its own. Soft sky blue at the top (#EAF2FF) through powder blue (#D9E8FF) to a stronger pastel blue at
- * the foot (#C9DDFF, #C5DAFF), with the website's light at the top left and its blue at the lower right. The
- * sections on it have no background; the hero's own sky fades into it.
- */
+/* The home page: the canvas, plainly. Bobby carries the hero's light (components/bobby). */
 @utility home-sky {
-  background-color: #dfeaff;
-  background-image:
-    radial-gradient(70% 22% at 100% 100%, rgb(47 107 255 / 0.22), transparent 70%),
-    radial-gradient(45% 12% at 0% 0%, rgb(255 255 255 / 0.7), transparent 70%),
-    linear-gradient(180deg, #eaf2ff 0%, #d9e8ff 32%, #c9ddff 68%, #c5daff 100%);
-  background-repeat: no-repeat;
+  background-color: var(--color-canvas);
 }
 
-/*
- * The home page's hero: the same sky, stronger. Pale at the top left, a deep blue glow at the lower right, and a
- * pale curve at the foot like a horizon.
- */
-@utility hero-sky {
-  background-color: #edf3fc;
-  background-image:
-    radial-gradient(50% 60% at 88% 92%, rgb(47 107 255 / 0.55), transparent 68%),
-    radial-gradient(36% 40% at 68% 100%, rgb(120 170 255 / 0.5), transparent 70%),
-    radial-gradient(40% 36% at 10% 8%, rgb(255 255 255 / 0.85), transparent 65%),
-    linear-gradient(160deg, #f9fbff 0%, #edf3fc 35%, #d9e7fc 70%, #b7d0f8 100%);
-}
-
-/* Frosted glass on the sky: the website's cards, lifted from the gradient rather than a white block on it. */
+/* A card on a website page: the same solid panel as the app's cards. */
 @utility sky-card {
-  background-color: rgb(255 255 255 / 0.5);
-  border: 1px solid rgb(255 255 255 / 0.65);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(18px) saturate(1.2);
 }
 
-/* The sign-in pages' panel: Hirvello's blue, deepening to navy, with a pale glow at one corner. */
+/* The sign-in pages' panel: Hirvello's blue, with one pale light at a corner. */
 @utility brand-backdrop {
   background-color: #2456cf;
   background-image:
-    radial-gradient(70% 60% at 100% 0%, rgb(207 228 255 / 0.55), transparent 60%),
-    radial-gradient(60% 50% at 0% 100%, rgb(14 26 46 / 0.6), transparent 70%),
-    linear-gradient(160deg, #4f86ff 0%, #2f6bff 45%, #1b3f9e 100%);
+    radial-gradient(70% 60% at 100% 0%, rgb(207 228 255 / 0.4), transparent 60%),
+    linear-gradient(160deg, #2f6bff 0%, #2456cf 55%, #1b3f9e 100%);
 }
 
-/* Pages on the sky: the same sky past the edges (overscroll) instead of the app's mist. */
-html:has(.sky-backdrop),
-html:has(.home-sky),
-html:has(.hero-sky) {
-  background-color: #eaf1fb;
-
-  & body {
-    background-color: transparent;
-  }
+/* A loading placeholder: a pale band that sweeps across, slower and softer than a pulse. */
+@utility shimmer {
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--color-ink) 5%, transparent) 30%,
+    color-mix(in oklab, var(--color-ink) 9%, transparent) 50%,
+    color-mix(in oklab, var(--color-ink) 5%, transparent) 70%
+  );
+  background-size: 300% 100%;
+  animation: var(--animate-shimmer);
 }
 
 /*
@@ -297,14 +353,14 @@ html:has(.hero-sky) {
   @supports (animation-timeline: view()) {
     animation: reveal linear both;
     animation-timeline: view();
-    animation-range: entry 5% cover 28%;
+    animation-range: entry 5% cover 24%;
   }
 }
 
 @keyframes reveal {
   from {
     opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(20px);
   }
 }
 

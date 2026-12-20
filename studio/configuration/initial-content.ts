@@ -138,6 +138,38 @@ export const smallBusinessPageInitial = {
   secondaryCtaLabel: "Already using Simple Hire? Sign in",
 };
 
+// The pricing page's built-in words (frontend/components/site/pricing/PricingPlans.tsx). No prices: those are the catalog's.
+export const pricingPageInitial = {
+  eyebrow: "Pricing",
+  title: "Simple plans for every side of hiring.",
+  accent: "every side of hiring.",
+  intro:
+    "Candidates apply free. Small businesses start free. Recruiting teams start with a demo. Every plan says exactly what it includes, and what's still coming.",
+  candidate: {
+    intro: "Finding and applying for jobs is free, always. Plans add AI help for your applications and interviews.",
+    basic: "Everything you need to apply and keep track.",
+    plus: "AI help with your résumé, applications and interviews.",
+    pro: "The most AI help, for an active search.",
+    note: "Paying never changes how employers see you: they don't know your plan, and it plays no part in how applications are reviewed.",
+  },
+  smallBusiness: {
+    intro: "Post a job, see who applied and hire, with Bobby doing the writing. Start free and grow when you need to.",
+    basic: "One job at a time, for one person hiring.",
+    plus: "A few roles at once, with a small team.",
+    pro: "Busy hiring across several roles.",
+    note: "Business verification is separate from your plan: every business is verified the same way, and paying doesn't skip it.",
+  },
+  recruiter: {
+    intro: "For recruiting teams. Every workspace starts with a demo: we verify your organization and set it up with you.",
+    basic: "A small team's pipeline, interviews and messages.",
+    plus: "AI-assisted screening and analytics for a growing team.",
+    pro: "Larger teams with many open roles.",
+    note: "Plans are bought after your organization is verified and your workspace is approved. Paying never stands in for either.",
+  },
+  comparisonTitle: "Compare plans",
+  creditsTitle: "What AI credits pay for",
+};
+
 export const siteSettingsInitial = {
   organizationName: "Hirvello",
   defaultSeo: {

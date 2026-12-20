@@ -167,7 +167,7 @@ Nothing below has been done yet. Each step needs someone with access to that acc
    | URL | `https://hirvello.com/api/revalidate` |
    | Dataset | `production` |
    | Trigger on | Create, Update, Delete |
-   | Filter | `_type in ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "siteSettings", "routeSeo", "post", "author", "category", "faq"]` |
+   | Filter | `_type in ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "routeSeo", "post", "author", "category", "faq"]` |
    | Projection | `{_type, _id}` |
    | HTTP method | POST |
    | API version | `v2025-02-19` |

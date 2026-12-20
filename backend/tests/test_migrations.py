@@ -22,11 +22,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import normalize_database_url
 from app.core.database import create_engine_for, get_session
+from app.core.enums import UserRole
+from app.db.platform import OPERATOR
 from app.db.seed import seed_id
 from app.main import app
 from app.models import Base
 from app.services.account_service import link_account
 from app.services.candidate_service import list_pipeline
+from app.services.organization_service import PLATFORM_ADMIN
 from tests.conftest import ALEX_AUTH, ALEX_EMAIL, API, AUTH_SCHEMA, POSTGRES_URL, bearer
 
 pytestmark = pytest.mark.skipif(not POSTGRES_URL, reason="needs TALENT_BRIDGE_TEST_POSTGRES_URL")
@@ -284,3 +287,18 @@ async def test_020_gives_each_application_the_phone_number_it_came_with(
     )
     job = await connection.fetchrow(f"select pay, shift, work_days, openings from public.jobs where id = '{JOB}'")
     assert dict(job) == {"pay": None, "shift": None, "work_days": "[]", "openings": None}
+
+
+async def test_the_audit_trail_takes_every_actor_role_the_backend_records(
+    database: tuple[str, asyncpg.Connection, Apply],
+) -> None:
+    """The models don't carry the check on audit_events.actor_role, so only a migrated database shows a role
+    the backend writes but Postgres refuses (029's platform admins and operators were, at first)."""
+    _, connection, apply = database
+    await apply(MIGRATIONS)
+    roles = [*(role.value for role in UserRole), "system", PLATFORM_ADMIN, OPERATOR]
+    for role in roles:
+        await connection.execute(
+            "insert into public.audit_events (actor_role, action, entity_type) values ($1, 'test', 'user')", role
+        )
+    assert await connection.fetchval("select count(*) from public.audit_events") == len(roles)

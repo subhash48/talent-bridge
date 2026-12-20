@@ -221,9 +221,9 @@ async def fresh_engine() -> AsyncEngine:
 @pytest.fixture(autouse=True)
 def fresh_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every test starts with the public forms' limits unused, as a new visitor would."""
-    from app.api import copilot
+    from app.api import copilot, invitations
     from app.core.rate_limit import RateLimiter
-    from app.services import careers, contact_service
+    from app.services import careers, contact_service, signup_service
     from app.services.ai import structured
     from app.services.gigs import service as gigs
     from app.services.screening import candidate as screening_candidate
@@ -234,6 +234,8 @@ def fresh_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
         (careers, "links"),
         (contact_service, "limiter"),
         (copilot, "limiter"),
+        (invitations, "lookups"),
+        (signup_service, "workspace_limiter"),
         (structured, "_limiter"),
         (gigs, "creating"),
         (gigs, "responding"),

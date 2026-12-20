@@ -51,7 +51,13 @@ def supabase(monkeypatch: pytest.MonkeyPatch) -> Inbox:
 
 
 NAMES = {"first_name": "Test", "last_name": "Candidate"}
-SAMS = {"full_name": "Rosie Chen", "company_name": "Rosie's Bakery", "mode": "simple", "location": "Portland, OR"}
+SAMS = {
+    "full_name": "Rosie Chen",
+    "company_name": "Rosie's Bakery",
+    "mode": "simple",
+    "location": "Portland, OR",
+    "accepted_terms": True,
+}
 
 
 async def test_a_new_candidate_signs_up_and_opens_their_portal(anonymous: AsyncClient, supabase: Inbox) -> None:
@@ -148,13 +154,48 @@ async def test_a_small_business_sets_up_simple_hire(
     assert admin is not None and admin.full_name == "Rosie Chen"
 
 
-async def test_a_recruiting_team_sets_up_the_full_workspace(anonymous: AsyncClient, supabase: Inbox) -> None:
+async def test_a_recruiting_team_never_sets_itself_up(
+    anonymous: AsyncClient, supabase: Inbox, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Recruiting workspaces are Hirvello's to make, after a demo: asking for one is refused, and nothing is made."""
     token = supabase.sign_up("talent@northwind.example")
-    body = {"full_name": "Nadia Okafor", "company_name": "Northwind Labs", "mode": "full"}
-    me = (await anonymous.post(f"{API}/accounts/workspace", json=body, headers=token)).json()
-    assert (me["workspace"]["mode"], me["workspace"]["location"]) == ("full", None)
+    body = {**SAMS, "full_name": "Nadia Okafor", "company_name": "Northwind Labs", "mode": "full"}
+    refused = await anonymous.post(f"{API}/accounts/workspace", json=body, headers=token)
+    assert refused.status_code == 403 and refused.json()["error"]["code"] == "recruiters_by_invitation"
     status = (await anonymous.get(f"{API}/accounts/status", headers=token)).json()
-    assert (status["account"], status["workspace_mode"]) == ("staff", "full")
+    assert (status["account"], status["workspace_mode"]) == ("none", None)
+    async with sessions() as session:
+        assert await session.scalar(select(Company.id).where(Company.name == "Northwind Labs")) is None
+        assert await session.scalar(select(User.id).where(User.email == "talent@northwind.example")) is None
+
+
+async def test_a_small_business_starts_unverified_and_must_agree_to_the_rules(
+    anonymous: AsyncClient, supabase: Inbox, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    token = supabase.sign_up("owner@corner-shop.example")
+    no_terms = await anonymous.post(f"{API}/accounts/workspace", json={**SAMS, "accepted_terms": False}, headers=token)
+    assert no_terms.status_code == 422 and no_terms.json()["error"]["code"] == "terms_required"
+    no_place = await anonymous.post(f"{API}/accounts/workspace", json={**SAMS, "location": ""}, headers=token)
+    assert no_place.status_code == 422
+    me = (await anonymous.post(f"{API}/accounts/workspace", json=SAMS, headers=token)).json()
+    assert (me["workspace"]["status"], me["workspace"]["verified"], me["workspace"]["can_invite"]) == (
+        "active",
+        False,
+        False,
+    )
+    assert me["is_platform_admin"] is False
+    async with sessions() as session:
+        company = await session.get(Company, uuid.UUID(me["workspace"]["id"]))
+        assert company is not None and company.verified_at is None and company.workspace_mode == "simple"
+
+
+async def test_new_workspaces_from_one_address_are_limited(anonymous: AsyncClient, supabase: Inbox) -> None:
+    for number in range(5):
+        token = supabase.sign_up(f"owner{number}@shops.example")
+        assert (await anonymous.post(f"{API}/accounts/workspace", json=SAMS, headers=token)).status_code == 200
+    token = supabase.sign_up("owner5@shops.example")
+    limited = await anonymous.post(f"{API}/accounts/workspace", json=SAMS, headers=token)
+    assert limited.status_code == 429 and limited.json()["error"]["code"] == "too_many_workspaces"
 
 
 async def test_a_candidate_email_is_never_an_employer_account(anonymous: AsyncClient, supabase: Inbox) -> None:
@@ -164,13 +205,16 @@ async def test_a_candidate_email_is_never_an_employer_account(anonymous: AsyncCl
         assert refused.status_code == 409 and refused.json()["error"]["code"] == "candidate_email"
 
 
-async def test_staff_their_company_added_are_linked_to_it_not_moved(
+async def test_staff_their_company_added_are_never_linked_by_setting_up(
     anonymous: AsyncClient, supabase: Inbox, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Julia hires for OpenAI but hasn't signed in yet. Choosing "Create company workspace" by mistake signs
-    Julia in to OpenAI's workspace as the recruiter they already are: no new company, no new role."""
+    """Julia hires for OpenAI but hasn't signed in yet. Setting up a business with that address doesn't join OpenAI's
+    workspace (only an invitation or an operator does), and makes no company of its own."""
     token = supabase.sign_up(OPENAI_RECRUITER["email"])
-    me = (await anonymous.post(f"{API}/accounts/workspace", json=SAMS, headers=token)).json()
-    assert (me["role"], me["workspace"]["name"], me["workspace"]["can_manage"]) == ("recruiter", "OpenAI", False)
+    refused = await anonymous.post(f"{API}/accounts/workspace", json=SAMS, headers=token)
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "added_by_a_team"
+    assert (await anonymous.get(f"{API}/me", headers=token)).json()["error"]["code"] == "account_not_linked"
     async with sessions() as session:
         assert await session.scalar(select(Company.id).where(Company.name == "Rosie's Bakery")) is None
+        julia = await session.scalar(select(User).where(User.email == OPENAI_RECRUITER["email"]))
+        assert julia is not None and julia.auth_user_id is None and julia.role == "recruiter"

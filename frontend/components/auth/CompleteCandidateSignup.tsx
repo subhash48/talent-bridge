@@ -36,7 +36,7 @@ export function CompleteCandidateSignup({ next }: { next: string | null }) {
       setState({ kind: "working" });
       try {
         await createCandidateAccount({ firstName, lastName });
-        window.location.replace(landingPath("candidate", next));
+        window.location.replace(landingPath({ role: "candidate" }, next));
       } catch (cause) {
         if (cause instanceof ApiError && cause.status === 401) return setState({ kind: "signed_out" });
         const code = cause instanceof ApiError ? cause.code : "error";
@@ -89,8 +89,8 @@ export function CompleteCandidateSignup({ next }: { next: string | null }) {
       <div className="flex flex-col gap-4">
         <AuthAlert>{state.message}</AuthAlert>
         {state.code === "staff_email" ? (
-          <Link href="/login?as=employer" className={`${authLinkStyles} text-center text-sm`}>
-            Sign in to your employer account
+          <Link href="/login?as=business" className={`${authLinkStyles} text-center text-sm`}>
+            Sign in to your business account
           </Link>
         ) : (
           <Link href={loginPath({ audience: "candidate", next })} className={`${authLinkStyles} text-center text-sm`}>

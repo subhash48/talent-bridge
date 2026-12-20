@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { AUDIENCE_EYEBROW, AuthCard, authLinkStyles } from "@/components/auth/AuthCard";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
-import { localPath, loginPath } from "@/lib/auth";
+import { localPath, loginPath, parseAudience } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Reset your password" };
 
@@ -13,7 +13,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 // sign in" returns to the same page.
 export default async function ForgotPasswordPage({ searchParams }: Props) {
   const params = await searchParams;
-  const audience = params.as === "candidate" || params.as === "employer" ? params.as : null;
+  const audience = parseAudience(params.as);
   const next = localPath(typeof params.next === "string" ? params.next : null);
   return (
     <AuthCard

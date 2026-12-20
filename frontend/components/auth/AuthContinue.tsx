@@ -7,17 +7,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthAlert } from "@/components/auth/AuthAlert";
 import { AUDIENCE_EYEBROW, AuthCard } from "@/components/auth/AuthCard";
 import { Button, buttonStyles } from "@/components/ui/Button";
-import { candidateCompletePath, landingPath, loginPath, type Audience, type AuthIntent } from "@/lib/auth";
+import {
+  candidateCompletePath,
+  fitsAudience,
+  isInvitePath,
+  landingPath,
+  loginPath,
+  type Audience,
+  type AuthIntent,
+} from "@/lib/auth";
 import { SUPABASE_CONFIGURED, createClient } from "@/lib/supabase";
 import { ApiError, errorMessage } from "@/services/api";
 import { getAccountStatus } from "@/services/accounts";
 import { getCurrentUser } from "@/services/me";
-import type { WorkspaceMode } from "@/types/workspace";
 
 export type ContinueParams = {
   audience: Audience | null;
   intent: AuthIntent;
-  mode: WorkspaceMode | null;
   next: string | null;
   /** How the sign-in itself went, from /auth/confirm: cancelled at Google, or failed. */
   error: "cancelled" | "failed" | null;
@@ -27,9 +33,9 @@ export type ContinueParams = {
 
 type State =
   | { kind: "working" }
-  // Signed in with Google, but no Hirvello workspace uses that address: set one up, or try another account.
+  // Signed in with Google at the small business sign-in, but no workspace uses that address: set one up, or try another.
   | { kind: "no_workspace"; email: string | null }
-  // Signed in, but nothing says which account to make: a candidate's, or a company's.
+  // Signed in, but nothing says which account to make: a candidate's, or a small business's.
   | { kind: "choose"; email: string | null }
   // The sign-in's email isn't verified, so the API won't make an account for it.
   | { kind: "unverified"; email: string | null }
@@ -38,11 +44,12 @@ type State =
 /**
  * After Google (or an emailed link) has signed someone in, /auth/confirm brings them here. The API says what the
  * sign-in is in Hirvello (GET /me): an account of the kind this page was for opens its home or `next`; the other
- * kind is signed out and sent back with the reason; a verified address with no account yet goes on to make one
- * (a candidate's at once; an employer's workspace when they came to set one up). The role always comes from the
- * API, never from Google or the browser.
+ * kind is signed out and sent back with the reason. With no account yet: accepting an invitation goes back to it; the
+ * recruiter sign-in explains that Hirvello sets up recruiter workspaces (Google never makes one, or lets anyone
+ * past approval); a verified address goes on to make a candidate account or a small business's workspace. The role
+ * always comes from the API, never from Google or the browser.
  */
-export function AuthContinue({ audience, intent, mode, next, error, via }: ContinueParams) {
+export function AuthContinue({ audience, intent, next, error, via }: ContinueParams) {
   const [state, setState] = useState<State>({ kind: "working" });
   const started = useRef(false);
 
@@ -54,28 +61,30 @@ export function AuthContinue({ audience, intent, mode, next, error, via }: Conti
     const supabase = createClient();
 
     async function newAccount() {
+      if (next && isInvitePath(next)) return window.location.replace(next);
       const status = await getAccountStatus().catch(() => null);
       if (!status || status.account !== "none") return login("account_not_linked");
+      // Recruiter workspaces come from Hirvello: nothing is made for this sign-in, and the page says how to get one.
+      if (audience === "recruiter") return window.location.replace("/onboarding/recruiter");
       if (!status.emailVerified) return setState({ kind: "unverified", email: status.email });
       // The page they came from decides; a sign-up made here says which account it was for (it grants nothing).
       const { data } = await supabase.auth.getUser();
       const said = data.user?.user_metadata?.account_type;
-      const kind = audience ?? (said === "candidate" || said === "employer" ? said : null);
+      const saidBusiness = said === "employer" || said === "business";
+      const kind = audience ?? (saidBusiness ? "business" : said === "candidate" ? "candidate" : null);
       if (kind === "candidate") return window.location.replace(candidateCompletePath(next));
-      if (kind === "employer" && (intent === "signup" || said === "employer")) {
-        return window.location.replace(mode ? `/onboarding/workspace?mode=${mode}` : "/onboarding/workspace");
-      }
-      if (kind === "employer") return setState({ kind: "no_workspace", email: status.email });
+      if (kind === "business" && (intent === "signup" || saidBusiness)) return window.location.replace("/onboarding/workspace");
+      if (kind === "business") return setState({ kind: "no_workspace", email: status.email });
       setState({ kind: "choose", email: status.email });
     }
 
     try {
       const user = await getCurrentUser();
-      if (audience && (user.role === "candidate") !== (audience === "candidate")) {
+      if (!fitsAudience(user, audience)) {
         await supabase.auth.signOut({ scope: "local" });
         return login("wrong_account");
       }
-      window.location.replace(landingPath(user.role, next, user.workspace?.mode));
+      window.location.replace(landingPath(user, next));
     } catch (cause) {
       if (!(cause instanceof ApiError)) return setState({ kind: "problem", message: errorMessage(cause) });
       if (cause.status === 401) return login("expired");
@@ -83,7 +92,7 @@ export function AuthContinue({ audience, intent, mode, next, error, via }: Conti
       if (cause.status === 403) return login(cause.code);
       setState({ kind: "problem", message: errorMessage(cause) });
     }
-  }, [audience, intent, mode, next, error, via]);
+  }, [audience, intent, next, error, via]);
 
   useEffect(() => {
     // Development runs effects twice; the redirects must only start once.
@@ -118,7 +127,10 @@ export function AuthContinue({ audience, intent, mode, next, error, via }: Conti
         <div className="flex flex-col gap-3">
           <AuthAlert tone="info">No Hirvello workspace uses {address(state.email)} yet.</AuthAlert>
           <Link href="/onboarding/workspace" className={buttonStyles({ size: "lg", className: "w-full" })}>
-            Set up your company
+            Set up your business
+          </Link>
+          <Link href="/onboarding/recruiter" className={buttonStyles({ variant: "secondary", size: "lg", className: "w-full" })}>
+            I&apos;m on a recruiting team
           </Link>
           <Button variant="secondary" size="lg" className="w-full" onClick={() => void switchAccount()}>
             Use a different account
@@ -137,7 +149,10 @@ export function AuthContinue({ audience, intent, mode, next, error, via }: Conti
             Create a candidate account
           </Link>
           <Link href="/onboarding/workspace" className={buttonStyles({ variant: "secondary", size: "lg", className: "w-full" })}>
-            Set up your company
+            Set up your small business
+          </Link>
+          <Link href="/onboarding/recruiter" className={buttonStyles({ variant: "secondary", size: "lg", className: "w-full" })}>
+            I&apos;m on a recruiting team
           </Link>
           <Button variant="ghost" size="lg" className="w-full" onClick={() => void switchAccount()}>
             Use a different account

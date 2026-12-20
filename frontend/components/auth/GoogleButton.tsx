@@ -6,7 +6,6 @@ import { AuthAlert } from "@/components/auth/AuthAlert";
 import { authContinuePath, authRedirectUrl, type Audience, type AuthIntent } from "@/lib/auth";
 import { SUPABASE_CONFIGURED, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, createClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import type { WorkspaceMode } from "@/types/workspace";
 
 const UNAVAILABLE = "Google sign-in isn't available right now. Use your email and password.";
 
@@ -30,8 +29,6 @@ function isGoogleEnabled(): Promise<boolean> {
 type GoogleButtonProps = {
   audience: Audience | null;
   intent: AuthIntent;
-  /** The workspace mode an employer picked before making their account. */
-  mode?: WorkspaceMode | null;
   /** Where to go after, a local path; checked again on the way back. */
   next?: string | null;
   disabled?: boolean;
@@ -44,7 +41,7 @@ type GoogleButtonProps = {
  * the account is in Hirvello and opens the right place (or finishes a new account). The button is white, the one
  * white block on these pages, because that's how Google's own button looks.
  */
-export function GoogleButton({ audience, intent, mode, next, disabled, className }: GoogleButtonProps) {
+export function GoogleButton({ audience, intent, next, disabled, className }: GoogleButtonProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,7 +61,7 @@ export function GoogleButton({ audience, intent, mode, next, disabled, className
       setPending(false);
       return;
     }
-    const continuePath = authContinuePath({ audience, intent, mode, next });
+    const continuePath = authContinuePath({ audience, intent, next });
     try {
       const { error: oauthError } = await createClient().auth.signInWithOAuth({
         provider: "google",

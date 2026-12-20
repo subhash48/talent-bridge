@@ -16,6 +16,8 @@ import {
   authErrorMessage,
   authRedirectUrl,
   candidateCompletePath,
+  fitsAudience,
+  isInvitePath,
   landingPath,
   type Audience,
 } from "@/lib/auth";
@@ -33,17 +35,19 @@ const UNUSABLE_SESSION = new Set(["account_not_linked", "account_disabled", "acc
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Signing in where the other kind of account belongs: stopped, and pointed to the right place, so a candidate
-// account and an employer account are never mixed up. Keyed by the page the person was on.
-const WRONG_PLACE: Record<Audience, { message: string; href: string; link: string }> = {
-  employer: {
-    message: "This is a candidate account. Use candidate sign in to follow your applications.",
-    href: "/login?as=candidate",
-    link: "Go to candidate sign in",
-  },
+// account and a business's account are never mixed up. Keyed by the page the person was on.
+const CANDIDATE_ACCOUNT = {
+  message: "This is a candidate account. Use candidate sign in to follow your applications.",
+  href: "/login?as=candidate",
+  link: "Go to candidate sign in",
+};
+export const WRONG_PLACE: Record<Audience, { message: string; href: string; link: string }> = {
+  business: CANDIDATE_ACCOUNT,
+  recruiter: CANDIDATE_ACCOUNT,
   candidate: {
-    message: "This is an employer account. Use employer sign in to open your workspace.",
-    href: "/login?as=employer",
-    link: "Go to employer sign in",
+    message: "This account is for hiring, not a candidate account. Sign in to your workspace instead.",
+    href: "/login",
+    link: "Go to sign in",
   },
 };
 
@@ -56,7 +60,7 @@ type LoginFormProps = {
   next: string | null;
   reason: string | null;
   audience?: Audience | null;
-  /** Offer "Email me a sign-in link" as well (employers, and the page for either). */
+  /** Offer "Email me a sign-in link" as well (businesses and recruiters, and the page for anyone). */
   emailLink?: boolean;
 };
 
@@ -115,18 +119,19 @@ export function LoginForm({ next, reason, audience = null, emailLink = false }: 
         window.location.assign(user); // verified, but the account was never finished: finish it now
         return;
       }
-      const isCandidate = user.role === "candidate";
-      if (audience && isCandidate !== (audience === "candidate")) {
+      if (audience && !fitsAudience(user, audience)) {
         await supabase.auth.signOut({ scope: "local" });
         setWrongPlace(audience);
         fail(WRONG_PLACE[audience].message);
         return;
       }
-      // Still pending: the loading screen stays up until the browser has the workspace to show instead.
-      window.location.assign(landingPath(user.role, next, user.workspace?.mode));
+      // Still pending: the loading screen stays up until the browser has the workspace to show instead. A workspace
+      // waiting for approval or closed lands on /account, which says so; it never opens.
+      window.location.assign(landingPath(user, next));
     } catch (cause) {
       await supabase.auth.signOut({ scope: "local" });
-      fail(cause instanceof ApiError && cause.status === 403 ? cause.message : errorMessage(cause));
+      if (cause instanceof ApiError && cause.status === 403) fail(LOGIN_NOTICES[cause.code] ?? cause.message);
+      else fail(errorMessage(cause));
     }
   }
 
@@ -302,17 +307,22 @@ export function LoginForm({ next, reason, audience = null, emailLink = false }: 
 }
 
 /**
- * Where to finish an account that was verified but never set up (the tab closed before it was): the
- * candidate account, or the company's workspace. The account type given at sign-up decides, else the page's
- * audience; neither, and there's nothing to finish here.
+ * Where a sign-in with no Hirvello account goes. Accepting an invitation: back to it. On the recruiter sign-in: the
+ * page that explains recruiter workspaces come from Hirvello (nothing is made, nothing is granted). Otherwise an
+ * account that was verified but never set up (the tab closed before it was) is finished: the candidate account, or
+ * the small business's workspace, by the page's audience, else the account type given at sign-up (which grants
+ * nothing: the API makes only those two, and only for a verified address). Neither, and /account offers the choice.
  */
 async function unfinishedSetup(audience: Audience | null, next: string | null): Promise<string | null> {
+  if (isInvitePath(next)) return next;
   const status = await getAccountStatus().catch(() => null);
-  if (!status?.emailVerified || status.account !== "none") return null;
+  if (!status || status.account !== "none") return null;
+  if (audience === "recruiter") return "/onboarding/recruiter";
+  if (!status.emailVerified) return null;
   const { data } = await createClient().auth.getUser();
   const said = data.user?.user_metadata?.account_type;
-  const kind = said === "employer" || said === "candidate" ? said : audience;
-  if (kind === "employer") return "/onboarding/workspace";
+  const kind = audience ?? (said === "employer" || said === "business" ? "business" : said === "candidate" ? "candidate" : null);
+  if (kind === "business") return "/onboarding/workspace";
   if (kind === "candidate") return candidateCompletePath(next);
-  return null;
+  return "/account";
 }

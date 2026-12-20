@@ -14,10 +14,10 @@ export const SITE_NAME = "Hirvello";
 
 /** What Hirvello is, in a sentence: the description of any page that doesn't have its own. */
 export const SITE_DESCRIPTION =
-  "Talent is everywhere. Hirvello finds the real ones, and keeps recruiters and candidates informed throughout hiring.";
+  "Meet Bobby, Hirvello's assistant. For people looking for work: roles from employer career sites and what your résumé says against each one. For businesses: post a job in a sentence and keep every applicant informed.";
 
 /** The shared preview image (app/opengraph-image.tsx), for pages without one of their own. */
-export const DEFAULT_SOCIAL_IMAGE = { path: "/opengraph-image", alt: "Hirvello: talent is everywhere. Find the real ones." };
+export const DEFAULT_SOCIAL_IMAGE = { path: "/opengraph-image", alt: "Hirvello. Hi, I’m Bobby. Job hunting? I’m on it." };
 
 export function absoluteUrl(path: string, base = siteUrl()): string {
   return new URL(path, `${base}/`).href;

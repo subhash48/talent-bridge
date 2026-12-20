@@ -1,10 +1,11 @@
 "use client";
 
-import { ShieldCheck, Sparkles } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useEffect, useId } from "react";
 
 import { AIComposer } from "@/components/ai/AIComposer";
 import { AIThread } from "@/components/ai/AIThread";
+import { BobbyAvatar } from "@/components/bobby/Bobby";
 import { useCandidatePortal } from "@/components/candidate/CandidatePortalProvider";
 import { Card } from "@/components/ui/Card";
 import { usePortalAssistant } from "@/hooks/usePortalAssistant";
@@ -53,11 +54,9 @@ export function AskAssistant({
   return (
     <Card className={cn("flex flex-col p-5 sm:p-5", className)}>
       <div className="flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft ring-1 ring-brand-ink/20">
-          <Sparkles aria-hidden className="size-4 text-brand-ink" />
-        </span>
+        <BobbyAvatar size="2.5rem" state={pending ? "thinking" : "idle"} />
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-ink">Ask AI</h2>
+          <h2 className="text-base font-bold tracking-[-0.015em] text-ink">Ask Bobby</h2>
           <p className="text-[13px] text-stone">{description}</p>
         </div>
       </div>
@@ -66,7 +65,7 @@ export function AskAssistant({
 
       <AIComposer
         id={composerId}
-        label="Ask the AI assistant"
+        label="Ask Bobby"
         placeholder="Ask what to prepare, what to expect, or how to get ready..."
         suggestions={messages.length > 0 ? [] : [...prompts]}
         pending={pending}

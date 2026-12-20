@@ -90,7 +90,7 @@ export function GoogleButton({ audience, intent, mode, next, disabled, className
         onClick={() => void start()}
         disabled={disabled || pending}
         aria-busy={pending}
-        className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-full border border-ink/15 bg-white px-5 text-[0.9375rem] font-semibold text-ink shadow-[0_1px_2px_rgb(20_35_59/0.06)] transition-[background-color,border-color,box-shadow] duration-200 select-none hover:border-ink/25 hover:bg-[#f8fafd] hover:shadow-[0_2px_8px_rgb(20_35_59/0.08)] focus-visible:ring-4 focus-visible:ring-accent/25 focus-visible:outline-none active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
+        className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-full border border-ink/15 bg-white px-5 dark:bg-surface-raised text-[0.9375rem] font-semibold text-ink shadow-[0_1px_2px_rgb(20_35_59/0.06)] transition-[background-color,border-color,box-shadow] duration-200 select-none hover:border-ink/25 hover:bg-[#f8fafd] dark:hover:bg-overlay hover:shadow-[0_2px_8px_rgb(20_35_59/0.08)] focus-visible:ring-4 focus-visible:ring-accent/25 focus-visible:outline-none active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
       >
         <GoogleMark />
         {pending ? "Connecting to Google…" : "Continue with Google"}

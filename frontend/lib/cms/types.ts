@@ -36,7 +36,6 @@ export type HomePageContent = {
     description?: string;
     primaryCtaLabel?: string;
     secondaryCtaLabel?: string;
-    tertiaryCtaLabel?: string;
   };
   howItWorks?: { eyebrow?: string; title?: string; intro?: string; steps?: { title?: string; text?: string }[] };
   audiences?: {

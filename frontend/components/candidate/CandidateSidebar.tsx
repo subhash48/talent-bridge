@@ -32,6 +32,7 @@ import { HelpDialog } from "@/components/candidate/HelpDialog";
 import { useCandidatePortal } from "@/components/candidate/CandidatePortalProvider";
 import { Avatar } from "@/components/shared/Avatar";
 import { HirvelloLogo } from "@/components/shared/HirvelloLogo";
+import { ThemeMenuItem } from "@/components/shared/ThemeToggle";
 import { SidebarNavItem } from "@/components/shared/SidebarNavItem";
 import {
   DropdownMenu,
@@ -74,7 +75,7 @@ const SECTIONS: { title: string | null; items: NavItem[] }[] = [
       { href: "/candidate/resumes", label: "Résumés", icon: FileText, matches: [] },
       { href: "/candidate/projects", label: "Projects", icon: FolderKanban, matches: [] },
       { href: "/candidate/drafts", label: "Drafts", icon: NotebookPen, matches: [] },
-      { href: "/candidate/ai", label: "Ask AI", icon: Sparkles, matches: [] },
+      { href: "/candidate/ai", label: "Ask Bobby", icon: Sparkles, matches: [] },
     ],
   },
   {
@@ -173,6 +174,7 @@ export function CandidateSidebarContent({ onNavigate }: { onNavigate?: () => voi
                 <UserRound /> Your profile
               </Link>
             </DropdownMenuItem>
+            <ThemeMenuItem />
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={signingOut} onSelect={() => void signOut()}>
               <LogOut /> {signingOut ? "Signing out…" : "Sign out"}

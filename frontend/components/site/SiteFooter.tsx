@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 
 import { HirvelloLogo } from "@/components/shared/HirvelloLogo";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { CONTACT_CHANNELS } from "@/components/site/contact";
 import {
   COMPANY_LINKS,
@@ -21,7 +22,7 @@ import { cn } from "@/lib/utils";
 // The footer's columns: the product, who it's for by name (led by the job and gig boards, which need no
 // account), then the company.
 const COLUMNS: { title: string; links: readonly { href: string; label: string }[] }[] = [
-  { title: "Product", links: [PRODUCT_LINK, HOW_IT_WORKS_LINK, PRICING_LINK] },
+  { title: "Product", links: [{ href: "/business", label: "Business HQ" }, PRODUCT_LINK, HOW_IT_WORKS_LINK, PRICING_LINK] },
   {
     title: "For you",
     links: [{ href: JOBS_LINK.href, label: "Find jobs" }, { href: "/gigs", label: "Find gigs" }, ...SOLUTIONS.map(({ href, short }) => ({ href, label: short }))],
@@ -29,10 +30,9 @@ const COLUMNS: { title: string; links: readonly { href: string; label: string }[
   { title: "Company", links: COMPANY_LINKS },
 ];
 
-// Charcoal rather than grey: the sky is at its bluest behind the footer, and grey there falls below AA contrast.
-const headingStyles = "text-[12px] font-semibold tracking-[0.16em] text-charcoal uppercase";
+const headingStyles = "text-[12px] font-semibold tracking-[0.14em] text-stone uppercase";
 const linkStyles = "rounded-sm text-[0.9375rem] text-charcoal transition-colors duration-200 hover:text-brand-ink";
-const rule = "border-ink/[0.08]";
+const rule = "border-border";
 
 /** The two networks' marks, drawn in the same thin line as the site's other icons. */
 function SocialIcon({ network, ...props }: ComponentProps<"svg"> & { network: SocialNetwork }) {
@@ -65,7 +65,7 @@ function SocialIcon({ network, ...props }: ComponentProps<"svg"> & { network: So
 export function SiteFooter({ className, invitation = true }: { className?: string; invitation?: boolean }) {
   const social = socialLinks();
   return (
-    <footer className={cn("px-5 pb-8 sm:px-8 sm:pb-10", invitation ? "pt-10 sm:pt-14" : "pt-8 sm:pt-10 lg:pt-12", className)}>
+    <footer className={cn("border-t border-border bg-surface px-5 pb-8 sm:px-8 sm:pb-10", invitation ? "pt-10 sm:pt-14" : "pt-12 sm:pt-14 lg:pt-16", className)}>
       <div className="mx-auto w-full max-w-[1200px]">
         {invitation && (
           <div className={cn("flex flex-col gap-6 border-b pb-10 sm:pb-12 lg:flex-row lg:items-end lg:justify-between lg:gap-12", rule)}>
@@ -85,7 +85,7 @@ export function SiteFooter({ className, invitation = true }: { className?: strin
             <Link href="/" aria-label="Hirvello home" className="inline-flex rounded-md">
               <HirvelloLogo />
             </Link>
-            <p className="mt-4 max-w-[30ch] text-[0.9375rem] leading-relaxed text-charcoal sm:text-[1rem]">Find real talent. See the work behind the résumé.</p>
+            <p className="mt-4 max-w-[30ch] text-[0.9375rem] leading-relaxed text-charcoal sm:text-[1rem]">Job hunting and hiring, with Bobby on it.</p>
             <p className={cn("mt-7", headingStyles)}>Follow Hirvello</p>
             <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
               {social.map(({ network, href }) => (
@@ -147,7 +147,7 @@ export function SiteFooter({ className, invitation = true }: { className?: strin
 
         <div className={cn("mt-12 flex flex-col gap-3 border-t pt-6 text-[13px] text-charcoal sm:mt-14 sm:flex-row sm:items-center sm:justify-between", rule)}>
           <p>© 2026 Hirvello</p>
-          <ul className="flex items-center gap-5">
+          <ul className="flex flex-wrap items-center gap-5">
             {POLICY_LINKS.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className="rounded-sm transition-colors duration-200 hover:text-ink">
@@ -155,6 +155,9 @@ export function SiteFooter({ className, invitation = true }: { className?: strin
                 </Link>
               </li>
             ))}
+            <li>
+              <ThemeToggle variant="row" className="h-8 w-auto gap-2 px-2 text-[13px] text-charcoal" />
+            </li>
           </ul>
         </div>
       </div>

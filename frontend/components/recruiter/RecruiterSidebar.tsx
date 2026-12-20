@@ -20,6 +20,7 @@ import { useWorkspace } from "@/components/recruiter/WorkspaceProvider";
 import { Avatar } from "@/components/shared/Avatar";
 import { SidebarNavItem } from "@/components/shared/SidebarNavItem";
 import { HirvelloLogo } from "@/components/shared/HirvelloLogo";
+import { ThemeMenuItem } from "@/components/shared/ThemeToggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,7 +39,7 @@ const NAV = [
   { href: "/recruiter/interviews", label: "Interviews", icon: CalendarDays },
   { href: "/recruiter/messages", label: "Messages", icon: MessageSquareText },
   { href: "/recruiter/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/recruiter/ai", label: "AI Assistant", icon: Sparkles },
+  { href: "/recruiter/ai", label: "Ask Bobby", icon: Sparkles },
 ] as const;
 
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
@@ -103,6 +104,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 <Settings /> Profile and settings
               </Link>
             </DropdownMenuItem>
+            <ThemeMenuItem />
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={signingOut} onSelect={() => void signOut()}>
               <LogOut /> {signingOut ? "Signing out…" : "Sign out"}

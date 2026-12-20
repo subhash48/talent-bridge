@@ -169,7 +169,7 @@ export function EmployerSignupForm({ mode }: { mode: WorkspaceMode | null }) {
             aria-describedby={shown.confirm ? fieldErrorId("confirm-password") : undefined}
           />
         </Field>
-        <Button type="submit" size="lg" disabled={pending} className="mt-1 w-full">
+        <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
           {pending ? "Creating your sign-in…" : "Continue"}
         </Button>
       </form>

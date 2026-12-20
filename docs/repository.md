@@ -57,12 +57,11 @@ live Supabase project and API: test on a preview as carefully as on the live sit
 
 At the time of the audit, these branches were ahead of `main` and touch files the Marketing Studio work also changes:
 
-- **`feature/frontend-redesign`** (PR #1, into `staging`): changes the homepage sections (`Hero`, `HowItWorks`,
-  `Audiences`, `ProductGlimpse`, `ClosingCta`), `SitePage`, `app/page.tsx`, `app/layout.tsx`, `.env.example` and
-  `e2e/journeys.mjs`, and **adds its own `app/robots.ts` and `app/sitemap.ts`** (with `lib/site.ts`, `/business` and
-  `/gigs`). When both land, keep the CMS versions of `robots.ts` and `sitemap.ts` (`lib/cms/sitemap.ts`) and add the
-  redesign's new public pages (`/business`, `/gigs`) to `PUBLIC_PAGES`. In each section, keep the redesign's markup and
-  read the text through the `*_DEFAULTS` + `content` prop pattern.
+- **`feature/frontend-redesign`** (PR #1, merged into `staging`, then `main` merged into `staging` for PR #3): done as
+  planned. `robots.ts` and `sitemap.ts` are the CMS versions, with `/business` and `/gigs` in `PUBLIC_PAGES`; the
+  home sections keep the redesign's markup and read their words through a `content` prop. The Studio's Home page
+  writes Hirvello Personal (`/`) and Business HQ's The product and Who it's for; `lib/site.ts` takes the site's
+  address from `lib/cms/config.ts`.
 - **`feat/three-sign-ins`**: touches `pricing/page.tsx`, `RecruitersSection`, `SmallBusinessSection` and
   `e2e/journeys.mjs`.
 - **`feature/ci-cd`** (not pushed): adds `.github/workflows/` and `scripts/ci/check_env_exposure.py`, and changes

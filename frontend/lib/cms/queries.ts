@@ -21,7 +21,7 @@ export const SITE_SETTINGS_QUERY = `*[_id == "siteSettings"][0]{
 }`;
 
 export const HOME_PAGE_QUERY = `*[_id == "homePage"][0]{
-  hero{eyebrow, title, accent, description, primaryCtaLabel, secondaryCtaLabel, tertiaryCtaLabel},
+  hero{eyebrow, title, accent, description, primaryCtaLabel, secondaryCtaLabel},
   howItWorks{eyebrow, title, intro, steps[]{title, text}},
   audiences{
     eyebrow, title, intro,

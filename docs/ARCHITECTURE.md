@@ -1327,8 +1327,8 @@ class Principal:
 
 **Navigation**
 
-- Recruiter: Candidates (dashboard) · Jobs · Interviews · Messages · Analytics · AI Assistant · Settings.
-- Candidate: Dashboard · Applications · Interviews · Messages · Company · Ask AI · Profile. Interview prep opens from Interviews and the dashboard's next step.
+- Recruiter: Candidates (dashboard) · Jobs · Interviews · Messages · Analytics · Ask Bobby (the AI assistant) · Settings.
+- Candidate: Dashboard · Applications · Interviews · Messages · Company · Ask Bobby · Profile. Interview prep opens from Interviews and the dashboard's next step.
 
 **Data fetching**
 
@@ -1397,7 +1397,7 @@ app/layout.tsx
 
 ### 12.2 Design tokens
 
-Defined once in `globals.css` with Tailwind v4 `@theme` and consumed by shadcn/ui through CSS variables. The MVP ships light mode only; the tokens leave room for dark mode later.
+Defined once in `globals.css` with Tailwind v4 `@theme` and consumed by shadcn/ui through CSS variables. The table below is the MVP's first palette, kept for the record; the current values, and the dark theme that redefines the same names under `[data-theme="dark"]` (`lib/theme.ts` sets it before the first paint, following the device until someone picks), are in `globals.css` and described in the README's Website section.
 
 | Token | Value | Use |
 |---|---|---|

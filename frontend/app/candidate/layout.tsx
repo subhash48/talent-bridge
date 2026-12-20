@@ -11,14 +11,15 @@ import { selectedApplicationId } from "@/lib/selected-application-server";
 import { requireRole } from "@/lib/session";
 import { errorMessage, isServerUnavailable } from "@/services/api";
 import { getCandidateMe } from "@/services/portal";
+import { THEMED_VIEWPORT } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: { default: "Candidate portal", template: "%s · Hirvello Candidate Portal" },
   description: "Follow your applications, interviews and messages with each company's hiring team.",
 };
 
-// The portals sit on the mist, so the browser's toolbar matches them rather than the website's sky.
-export const viewport: Viewport = { themeColor: "#F4F8FC" };
+// The browser's toolbar follows the page's light or dark canvas.
+export const viewport: Viewport = THEMED_VIEWPORT;
 
 // The Candidate Portal. It reads the same records as the recruiter workspace through /candidate/*,
 // so a change on either side shows on the other. The API decides whose records those are from the

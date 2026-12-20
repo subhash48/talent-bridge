@@ -9,12 +9,14 @@ import { absoluteUrl } from "@/lib/cms/metadata";
 /** The public website's pages, in the order a visitor meets them. */
 export const PUBLIC_PAGES = [
   "/",
+  "/business",
   "/product",
   "/pricing",
   "/for-recruiters",
   "/for-candidates",
   "/for-small-businesses",
   "/jobs",
+  "/gigs",
   "/about",
   "/about/careers",
   "/contact",

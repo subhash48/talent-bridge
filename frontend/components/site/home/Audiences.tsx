@@ -28,7 +28,8 @@ const CMS_KEYS = { "/for-recruiters": "recruiters", "/for-candidates": "candidat
 /**
  * The three ways in: recruiters, candidates and small businesses. Each is a photograph in the same soft-blue frame
  * as How it works' pictures, then its name, one line and Learn more (its page), straight on the home page's one
- * sky rather than in a card. Side by side from lg, stacked (no wider than 520px) below it.
+ * sky rather than in a card. Side by side from lg, stacked (no wider than 520px) below it. On Business HQ; the
+ * words and photos can come from the Marketing Studio's Home page ("Who it's for").
  */
 export function Audiences({ content }: { content?: HomePageContent["audiences"] | null }) {
   return (
@@ -46,7 +47,7 @@ export function Audiences({ content }: { content?: HomePageContent["audiences"] 
           const photo = cmsSrc && entry?.image?.alt ? { src: cmsSrc, alt: entry.image.alt.trim() } : AUDIENCE_PHOTOS[href];
           return (
             <li key={href} className="reveal mx-auto w-full max-w-[520px] lg:max-w-none">
-              <div className="rounded-[20px] bg-accent-soft/55 p-3 ring-1 ring-accent-soft/80 sm:p-3.5">
+              <div className="rounded-[22px] border border-border bg-muted p-3 sm:p-3.5">
                 <Image
                   src={photo.src}
                   alt={photo.alt}
@@ -56,8 +57,8 @@ export function Audiences({ content }: { content?: HomePageContent["audiences"] 
                   className="aspect-[3/2] w-full rounded-[14px] object-cover"
                 />
               </div>
-              <h3 className="mt-6 px-1 text-[clamp(1.375rem,1.8vw,1.625rem)] leading-tight font-bold tracking-[-0.02em] text-ink">{short}</h3>
-              <p className="mt-2 px-1 text-[1rem] leading-relaxed text-charcoal">{text(entry?.line, LINES[href])}</p>
+              <h3 className="mt-6 px-1 text-[clamp(1.25rem,1.6vw,1.5rem)] leading-tight font-bold tracking-[-0.03em] text-ink">{short}</h3>
+              <p className="mt-2 px-1 text-[1rem] leading-relaxed text-stone">{text(entry?.line, LINES[href])}</p>
               <Link
                 href={href}
                 className="group mt-3 ml-1 inline-flex items-center gap-1.5 rounded-md text-[1rem] font-semibold text-brand-ink transition-colors duration-200 hover:text-ink"

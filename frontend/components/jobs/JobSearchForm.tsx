@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 // Each field is a plain transparent input on the one frosted bar, so there's no second layer of white behind the text.
 const FIELD =
-  "h-12 w-full min-w-0 rounded-[14px] bg-transparent pr-4 pl-11 text-base text-ink placeholder:text-stone focus-visible:bg-white/45 sm:text-[0.9375rem] md:rounded-full";
+  "h-12 w-full min-w-0 rounded-[14px] bg-transparent pr-4 pl-11 text-base text-ink placeholder:text-stone focus-visible:bg-surface-raised sm:text-[0.9375rem] md:rounded-full";
 
 /** As the board's URL keeps it: single spaces, at most the API's 100 characters. */
 function tidy(value: string): string {

@@ -1,90 +1,99 @@
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { Fragment } from "react";
 
 import { AccentText } from "@/components/site/AccentText";
-import { Concierge } from "@/components/site/home/Concierge";
-import { HOW_IT_WORKS_LINK, JOBS_LINK, PRODUCT_LINK } from "@/components/site/nav";
+import { BobbyStage } from "@/components/site/home/BobbyStage";
+import { ExperienceSwitch } from "@/components/site/ExperienceSwitch";
+import { DEMO_LINK, JOBS_LINK, NEW_TAB, NEW_TAB_NOTE } from "@/components/site/nav";
 import { buttonStyles } from "@/components/ui/Button";
 import { lines, text } from "@/lib/cms/shape";
 import type { HomePageContent } from "@/lib/cms/types";
+import type { Experience } from "@/lib/experiences";
+import { cn } from "@/lib/utils";
 
-/** The hero's words when the Marketing Studio has none for it (and the defaults its fields start from). */
-export const HERO_DEFAULTS = {
-  eyebrow: "Less noise. More signal.",
-  title: "Talent is everywhere.\nFind the real ones.",
-  accent: "real ones.",
-  description: "The résumé gets them noticed.\nThe work tells you who they are.",
-  primaryCtaLabel: "Explore the platform",
-  secondaryCtaLabel: "Browse jobs",
-  tertiaryCtaLabel: "See how it works",
-};
+type HeroContent = HomePageContent["hero"] | null | undefined;
+
+const primaryStyles = buttonStyles({ size: "lg", className: "group h-12 px-7 text-[1rem]" });
+const secondaryStyles =
+  "group inline-flex h-12 items-center gap-1.5 rounded-full px-3 text-[1rem] font-semibold text-brand-ink transition-colors duration-200 hover:text-ink";
+const arrow = "size-4 transition-transform duration-200 group-hover:translate-x-0.5";
 
 /**
- * The home page's opening: the sky, a small label, one headline in two lines with the words that matter in blue,
- * two short lines, two buttons (the platform, and the job board for anyone looking for work) with a quieter link to
- * how it works, and the hiring concierge close under them, so its top is in view on a desktop screen before anyone
- * scrolls. Centred, and no wider than a comfortable page.
+ * The two ways in for each experience: the live product, and signing in to it. The Marketing Studio can reword
+ * Personal's two (Find jobs, Sign in); where they lead stays in code.
  */
-export function Hero({ content }: { content?: HomePageContent["hero"] | null }) {
-  const title = text(content?.title, HERO_DEFAULTS.title);
-  const accent = content?.title?.trim() ? content.accent : HERO_DEFAULTS.accent;
-  const description = lines(text(content?.description, HERO_DEFAULTS.description));
+function Actions({ experience, content }: { experience: Experience; content: HeroContent }) {
+  if (experience.id === "business") {
+    return (
+      <>
+        <a href={DEMO_LINK.href} {...NEW_TAB} className={primaryStyles}>
+          {DEMO_LINK.label}
+          <span className="sr-only">{NEW_TAB_NOTE}</span>
+          <ArrowUpRight aria-hidden className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </a>
+        <Link href="/login?as=employer" className={secondaryStyles}>
+          Sign in to Business HQ
+          <ArrowRight aria-hidden className={arrow} />
+        </Link>
+      </>
+    );
+  }
   return (
-    <section
-      aria-labelledby="hero-title"
-      className="relative isolate px-5 pt-[6.5rem] pb-8 text-center sm:px-8 sm:pb-10 lg:pt-[7.5rem] lg:pb-12"
-    >
-      {/* The hero's own sky, its horizon and its glow, on one layer that reaches 12rem past the hero and fades out
-          there, so the hero melts into the page's sky (home-sky) instead of stopping at an edge. It clips its own
-          overflow, so the wide horizon never makes the page scroll sideways. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+12rem)] overflow-hidden [mask-image:linear-gradient(to_bottom,#000_0%,#000_58%,transparent_100%)]"
-      >
-        <div className="hero-sky absolute inset-0" />
-        {/* A soft curve at the foot, like a horizon, and a drifting glow behind the words. */}
-        <div className="absolute bottom-[calc(12rem-40vw)] left-1/2 h-[56vw] w-[150vw] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgb(255_255_255/0.7),rgb(214_230_253/0.45)_55%,transparent)] blur-2xl" />
-        <div className="absolute top-[14%] left-1/2 h-[40vh] w-[64vw] -translate-x-1/2 animate-drift rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.55),transparent)] blur-3xl motion-reduce:animate-none" />
-      </div>
+    <>
+      <Link href={JOBS_LINK.href} className={primaryStyles}>
+        <Search aria-hidden className="size-4" strokeWidth={2.2} />
+        {text(content?.primaryCtaLabel, "Find jobs")}
+      </Link>
+      <Link href="/login?as=candidate" className={secondaryStyles}>
+        {text(content?.secondaryCtaLabel, "Sign in")}
+        <ArrowRight aria-hidden className={arrow} />
+      </Link>
+    </>
+  );
+}
 
-      <p className="flex items-center justify-center gap-2 text-[12px] font-semibold tracking-[0.18em] text-charcoal uppercase">
-        <span aria-hidden className="size-1.5 rounded-full bg-accent" />
-        {text(content?.eyebrow, HERO_DEFAULTS.eyebrow)}
-      </p>
-      <h1
-        id="hero-title"
-        className="mx-auto mt-5 max-w-[1050px] text-[clamp(2.375rem,4.8vw,3.75rem)] leading-[1.06] font-bold tracking-[-0.03em] text-ink"
-      >
-        <AccentText text={title} accent={accent} />
-      </h1>
-      <p className="mx-auto mt-6 max-w-[40ch] text-[1.0625rem] leading-[1.6] text-charcoal sm:text-[1.125rem]">
-        {description.map((line, index) => (
-          <Fragment key={index}>
-            {index > 0 && <br />}
-            {line}
-          </Fragment>
-        ))}
-      </p>
-      {/* On a phone the two buttons stack at one width with the link under them; from sm they share a row. */}
-      <div className="mx-auto mt-8 flex max-w-[320px] flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
-        <Link href={PRODUCT_LINK.href} className={buttonStyles({ size: "lg", className: "group px-6" })}>
-          {text(content?.primaryCtaLabel, HERO_DEFAULTS.primaryCtaLabel)}
-          <ArrowRight aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
-        </Link>
-        <Link href={JOBS_LINK.href} className={buttonStyles({ variant: "secondary", size: "lg", className: "px-6" })}>
-          <Search aria-hidden className="text-brand-ink" />
-          {text(content?.secondaryCtaLabel, HERO_DEFAULTS.secondaryCtaLabel)}
-        </Link>
-        <Link
-          href={HOW_IT_WORKS_LINK.href}
-          className="inline-flex h-11 items-center justify-center rounded-full px-3 text-[0.9375rem] font-semibold text-ink underline-offset-4 transition-colors duration-200 hover:text-brand-ink hover:underline"
-        >
-          {text(content?.tertiaryCtaLabel, HERO_DEFAULTS.tertiaryCtaLabel)}
-        </Link>
-      </div>
+/**
+ * The home page's opening, for one experience: Bobby says hello, a two-line headline (the answer in blue), one line
+ * on what he does, the two ways in and the small print, beside Bobby on his stage with a sample conversation. Two
+ * columns from lg; on a phone the words come first and the switch between the experiences sits above them.
+ *
+ * Personal's words can come from the Marketing Studio's Home page (`content`): the label above the headline, the
+ * headline and its blue words, the line under it and the two button labels. Anything left empty there, and all of
+ * Business HQ, is the experience's built-in copy (lib/experiences.ts).
+ */
+export function Hero({ experience, content }: { experience: Experience; content?: HeroContent }) {
+  const title = text(content?.title, experience.headline.join("\n"));
+  const accent = content?.title?.trim() ? content.accent : experience.headline[1];
+  const lede = lines(text(content?.description, experience.lede));
+  return (
+    <section aria-labelledby="hero-title" className="relative isolate px-5 pt-24 pb-16 sm:px-8 sm:pt-28 lg:pt-28 lg:pb-24">
+      <div className="mx-auto grid w-full max-w-[1200px] items-center gap-14 lg:min-h-[min(calc(100svh-10rem),52rem)] lg:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] lg:gap-10 xl:gap-16">
+        <div className="max-w-[38rem]">
+          <ExperienceSwitch active={experience.id} variant="segmented" className="mb-9 lg:hidden" />
+          <p className="animate-rise text-[clamp(1.25rem,1.75vw,1.625rem)] font-semibold tracking-[-0.035em] text-ink">{text(content?.eyebrow, experience.hello)}</p>
+          <h1
+            id="hero-title"
+            className="mt-4 animate-rise text-[clamp(2.9rem,6.2vw,5.75rem)] leading-[0.98] font-extrabold tracking-[-0.055em] text-ink [animation-delay:60ms]"
+          >
+            <AccentText text={title} accent={accent} />
+          </h1>
+          <p className="mt-7 max-w-[33ch] animate-rise text-[clamp(1.0625rem,1.35vw,1.3125rem)] leading-[1.55] tracking-[-0.01em] text-pretty text-stone [animation-delay:120ms]">
+            {lede.map((line, index) => (
+              <Fragment key={index}>
+                {index > 0 && <br />}
+                {line}
+              </Fragment>
+            ))}
+          </p>
+          <div className={cn("mt-9 flex flex-wrap items-center gap-x-3 gap-y-3 animate-rise [animation-delay:180ms]")}>
+            <Actions experience={experience} content={content} />
+          </div>
+          <p className="mt-5 text-[13px] text-faint">{experience.disclosure}</p>
+        </div>
 
-      <Concierge className="mt-12 lg:mt-14" />
+        <BobbyStage experience={experience} />
+      </div>
     </section>
   );
 }

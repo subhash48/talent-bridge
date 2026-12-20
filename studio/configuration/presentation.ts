@@ -26,6 +26,8 @@ export const presentationOptions: PresentationPluginOptions = {
     ]),
     locations: {
       ...Object.fromEntries(PAGE_ROUTES.map(({ route, id, title }) => [id, defineLocations({ locations: [{ title, href: route }] })])),
+      // The Home page's Product and Who it's for sections appear on Business HQ.
+      homePage: defineLocations({ locations: [{ title: "Home page", href: "/" }, { title: "Business HQ", href: "/business" }] }),
       post: defineLocations({
         select: { title: "title", slug: "slug.current" },
         resolve: (doc) => ({

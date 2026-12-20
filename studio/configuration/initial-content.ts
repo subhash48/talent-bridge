@@ -6,23 +6,24 @@
  */
 
 export const homePageInitial = {
+  // The opening, How it works and the closing are Hirvello Personal's (/): frontend/lib/experiences.ts and the
+  // home sections. Who it's for and The product appear on Business HQ (/business).
   hero: {
-    eyebrow: "Less noise. More signal.",
-    title: "Talent is everywhere.\nFind the real ones.",
-    accent: "real ones.",
-    description: "The résumé gets them noticed.\nThe work tells you who they are.",
-    primaryCtaLabel: "Explore the platform",
-    secondaryCtaLabel: "Browse jobs",
-    tertiaryCtaLabel: "See how it works",
+    eyebrow: "Hi, I’m Bobby.",
+    title: "Job hunting?\nI’m on it.",
+    accent: "I’m on it.",
+    description: "I gather roles from employer career sites and show what your résumé says against each one. You pick the ones worth applying to.",
+    primaryCtaLabel: "Find jobs",
+    secondaryCtaLabel: "Sign in",
   },
   howItWorks: {
     eyebrow: "How it works",
-    title: "Three steps. No noise.",
-    intro: "Hiring, with the signal kept and the guesswork removed.",
+    title: "Less searching. More hearing back.",
+    intro: "Bobby keeps an eye on employers’ own career sites, reads each job against your résumé and keeps every application in one place.",
     steps: [
-      { _key: "step1", title: "Say who you need", text: "Describe your role. Review before posting." },
-      { _key: "step2", title: "See the real ones", text: "See real evidence behind every match." },
-      { _key: "step3", title: "Keep everyone informed", text: "Keep candidates updated at every stage." },
+      { _key: "step1", title: "Roles worth a look", text: "Jobs from employer career sites and Hirvello’s board, saved and sorted for you." },
+      { _key: "step2", title: "Know where you stand", text: "Each requirement beside what your résumé says. No scores, just the evidence." },
+      { _key: "step3", title: "Never left guessing", text: "Every application, interview and message, with what happens next." },
     ],
   },
   audiences: {
@@ -46,11 +47,11 @@ export const homePageInitial = {
     ctaLabel: "See the whole product",
   },
   closing: {
-    title: "Ready to hire with more clarity?",
-    accent: "more clarity?",
-    text: "Explore Hirvello and find the right people for your team.",
-    primaryCtaLabel: "Get started",
-    secondaryCtaLabel: "Book a demo",
+    title: "Your next job, with less guessing.",
+    accent: "with less guessing.",
+    text: "Look through the board now. Create an account when you’re ready to apply and follow along.",
+    primaryCtaLabel: "Find jobs",
+    secondaryCtaLabel: "Create account",
   },
 };
 

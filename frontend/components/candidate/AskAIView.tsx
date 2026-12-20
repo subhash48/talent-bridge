@@ -29,10 +29,10 @@ export function AskAIView() {
   if (!applicationId || !company) {
     return (
       <>
-        <CandidateHeader title="Ask AI" subtitle="Ask about a company, its role, culture, benefits, the interview process or your application." />
+        <CandidateHeader title="Ask Bobby" subtitle="Ask about a company, its role, culture, benefits, the interview process or your application." />
         <EmptyState
           icon={Sparkles}
-          title="Ask AI opens once you have an application"
+          title="Ask Bobby opens once you have an application"
           description="It answers about the company and role you applied for, from what that company shares with candidates."
         />
       </>
@@ -43,7 +43,7 @@ export function AskAIView() {
 
   return (
     <>
-      <CandidateHeader title="Ask AI" subtitle={subtitle} />
+      <CandidateHeader title="Ask Bobby" subtitle={subtitle} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_288px]">
         {/* A conversation is about one application: switching applications starts a new one. */}
         <AskAssistant

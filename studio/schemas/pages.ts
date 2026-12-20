@@ -65,22 +65,23 @@ export const homePage = defineType({
     defineField({
       name: "hero",
       title: "Opening (hero)",
+      description: "Hirvello Personal (/): Bobby's hello, the headline beside him and the two ways in.",
       type: "object",
       group: "content",
       options: { collapsible: true },
       fields: [
-        lineField("eyebrow", "Label above the headline", 40),
+        lineField("eyebrow", "Bobby's hello, above the headline", 40),
         headline("title", "Headline", 70),
         accent(),
         lineField("description", "Lines under the headline", 140, { rows: 2, description: "Press Enter where the line should break." }),
-        ctaLabelField("primaryCtaLabel", "Main button (to the product page)"),
-        ctaLabelField("secondaryCtaLabel", "Second button (to the job board)"),
-        ctaLabelField("tertiaryCtaLabel", "Link (to How it works)"),
+        ctaLabelField("primaryCtaLabel", "Main button (to the job board)"),
+        ctaLabelField("secondaryCtaLabel", "Link (candidate sign in)"),
       ],
     }),
     defineField({
       name: "howItWorks",
       title: "How it works",
+      description: "Hirvello Personal's three steps (/).",
       type: "object",
       group: "content",
       options: { collapsible: true, collapsed: true },
@@ -101,6 +102,7 @@ export const homePage = defineType({
     defineField({
       name: "audiences",
       title: "Who it's for",
+      description: "Shown on Business HQ (/business).",
       type: "object",
       group: "content",
       options: { collapsible: true, collapsed: true },
@@ -128,6 +130,7 @@ export const homePage = defineType({
     defineField({
       name: "product",
       title: "The product",
+      description: "Shown on Business HQ (/business).",
       type: "object",
       group: "content",
       options: { collapsible: true, collapsed: true },
@@ -150,6 +153,7 @@ export const homePage = defineType({
     defineField({
       name: "closing",
       title: "Closing invitation",
+      description: "The panel with Bobby at the foot of Hirvello Personal (/).",
       type: "object",
       group: "content",
       options: { collapsible: true, collapsed: true },
@@ -157,13 +161,13 @@ export const homePage = defineType({
         headline("title", "Headline", 70),
         accent(),
         lineField("text", "Line", 140),
-        ctaLabelField("primaryCtaLabel", "Main button (to sign up)"),
-        ctaLabelField("secondaryCtaLabel", "Second button (book a demo)"),
+        ctaLabelField("primaryCtaLabel", "Main button (to the job board)"),
+        ctaLabelField("secondaryCtaLabel", "Second button (create an account)"),
       ],
     }),
     ...common,
   ],
-  preview: { prepare: () => ({ title: "Home page", subtitle: "/" }) },
+  preview: { prepare: () => ({ title: "Home page", subtitle: "/ (and Business HQ's product and audiences)" }) },
 });
 
 export const recruitersPage = defineType({
@@ -323,6 +327,7 @@ export const siteSettings = defineType({
 
 /** The routes whose words stay in code but whose SEO the SEO Manager can set. */
 export const SEO_ROUTES = [
+  { title: "Business HQ (/business)", value: "/business" },
   { title: "Product (/product)", value: "/product" },
   { title: "Pricing (/pricing)", value: "/pricing" },
   { title: "About (/about)", value: "/about" },

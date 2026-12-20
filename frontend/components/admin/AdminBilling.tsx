@@ -465,7 +465,7 @@ function CustomerPanel({ accountId, onChanged }: { accountId: string; onChanged:
               <li key={`h${index}`} className="flex flex-wrap justify-between gap-2 py-2">
                 <span className="text-ink">
                   {item.kind.replaceAll("_", " ")}
-                  {item.toPlan && <span className="text-stone"> · {planName(item.fromPlan)} → {planName(item.toPlan)}</span>}
+                  {item.toPlan && <span className="text-stone"> · {item.fromPlan ? planName(item.fromPlan) : "Default plan"} → {planName(item.toPlan)}</span>}
                   <span className="text-faint"> · {item.source}</span>
                 </span>
                 <span className="text-stone">{formatDateTime(item.createdAt)}</span>

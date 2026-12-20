@@ -1,5 +1,6 @@
 import { Store, UserRound, Users, type LucideIcon } from "lucide-react";
 
+import { loginPath, type Audience } from "@/lib/auth";
 import { DEMO_BOOKING_URL } from "@/lib/booking";
 
 /*
@@ -23,6 +24,23 @@ export const GIGS_LINK = { href: "/gigs", label: "Find gigs" } as const;
 export const RECRUITERS_LINK = { href: "/for-recruiters", label: "Recruiters" } as const;
 export const SMALL_BUSINESS_LINK = { href: "/for-small-businesses", label: "Small Business" } as const;
 export const CANDIDATES_LINK = { href: "/for-candidates", label: "Candidates" } as const;
+/**
+ * The header's places. Signed out, the three audience links open their pages. Signed in, each is that side's door:
+ * its sign-in page, which opens the account's own side straight away and, on the others, asks them to sign in with
+ * the account for it (a candidate following Recruiters isn't shown the recruiters' sales page as if signed out).
+ */
+export function headerPlaces(signedIn: boolean) {
+  const door = (link: { href: string; label: string }, audience: Audience) =>
+    signedIn ? { href: loginPath({ audience }), label: link.label } : link;
+  return [
+    PRODUCT_LINK,
+    HOW_IT_WORKS_LINK,
+    door(RECRUITERS_LINK, "recruiter"),
+    door(SMALL_BUSINESS_LINK, "business"),
+    door(CANDIDATES_LINK, "candidate"),
+  ];
+}
+
 /**
  * Business HQ (/business): the overview page for anyone hiring. It's no longer in the header or footer, but the page,
  * its CMS content and the links to it from other pages stay.

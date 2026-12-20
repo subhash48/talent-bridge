@@ -7,16 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type
 
 import { HirvelloLogo } from "@/components/shared/HirvelloLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import {
-  CANDIDATES_LINK,
-  GIGS_LINK,
-  HOW_IT_WORKS_LINK,
-  JOBS_LINK,
-  PRODUCT_LINK,
-  RECRUITERS_LINK,
-  SMALL_BUSINESS_LINK,
-  myHirvelloLink,
-} from "@/components/site/nav";
+import { GIGS_LINK, JOBS_LINK, headerPlaces, myHirvelloLink } from "@/components/site/nav";
 import { buttonStyles } from "@/components/ui/Button";
 import { useSignedIn } from "@/lib/signed-in";
 import { cn } from "@/lib/utils";
@@ -63,7 +54,8 @@ function useDismiss(open: boolean, root: RefObject<HTMLElement | null>, close: (
  * The public website's header: the slanted-H logo on the left; Product, How it works, Recruiters, Small Business and
  * Candidates in the middle; the deep teal My Hirvello on the right, the one way into an account (signed out, the
  * three ways in at /start; signed in, their portal or workspace by way of /account). Clear at the top of the page, it
- * takes a little of the page's colour and a hairline once the page scrolls under it. Under lg everything but the logo
+ * takes a little of the page's colour and a hairline once the page scrolls under it. Signed in, Recruiters, Small
+ * Business and Candidates lead to those sides' sign-in pages (headerPlaces). Under lg everything but the logo
  * and My Hirvello folds into one menu, which also carries the job and gig boards and the light or dark switch.
  * Pricing and Book a demo live in the footer and on the Recruiters page.
  */
@@ -88,7 +80,7 @@ export function SiteHeader() {
     if (byKey) menuButton.current?.focus();
   });
 
-  const places = [PRODUCT_LINK, HOW_IT_WORKS_LINK, RECRUITERS_LINK, SMALL_BUSINESS_LINK, CANDIDATES_LINK] as const;
+  const places = headerPlaces(signedIn);
 
   return (
     <header

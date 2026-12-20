@@ -6,6 +6,7 @@ import { test } from "node:test";
 
 import {
   AUTH_NEXT_COOKIE,
+  audienceLanding,
   authContinuePath,
   authRedirectUrl,
   candidateCompletePath,
@@ -86,6 +87,25 @@ test("the audience a link asks for: three, and the old employer link means anyon
   assert.ok(fitsAudience(owner, "recruiter")); // lands in Simple Hire: the account decides, not the page
   assert.ok(!fitsAudience(recruiter, "candidate"));
   assert.ok(fitsAudience(candidate, null));
+});
+
+test("signed in, another side's sign-in page asks for that account; their own side opens straight away", () => {
+  // A candidate following the header's Recruiters or Small Business link is asked to sign in, not sent home.
+  assert.equal(audienceLanding(candidate, "recruiter"), null);
+  assert.equal(audienceLanding(candidate, "business"), null);
+  assert.equal(audienceLanding(candidate, "candidate"), "/candidate");
+  // A small business isn't a recruiting team, and the other way round.
+  assert.equal(audienceLanding(owner, "business"), "/hire");
+  assert.equal(audienceLanding(owner, "recruiter"), null);
+  assert.equal(audienceLanding(recruiter, "recruiter"), "/recruiter");
+  assert.equal(audienceLanding(recruiter, "business"), null);
+  assert.equal(audienceLanding(recruiter, "candidate"), null);
+  // A workspace waiting for approval opens nothing from any door.
+  assert.equal(audienceLanding({ role: "recruiter", workspace: { mode: "full", status: "pending" } }, "recruiter"), null);
+  // Where they were going still counts, within their own areas only.
+  assert.equal(audienceLanding(candidate, "candidate", "/jobs/7/apply"), "/jobs/7/apply");
+  assert.equal(audienceLanding(recruiter, "recruiter", "/recruiter/jobs"), "/recruiter/jobs");
+  assert.equal(audienceLanding(recruiter, "recruiter", "/admin"), "/recruiter");
 });
 
 test("an invitation's page is recognised only as a local path", () => {

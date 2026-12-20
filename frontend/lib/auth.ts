@@ -101,6 +101,20 @@ export function parseAudience(value: string | string[] | null | undefined): Audi
   return value === "candidate" || value === "business" || value === "recruiter" ? value : null;
 }
 
+/** The area each sign-in page is the door to. */
+const AUDIENCE_PLACE: Record<Audience, PlaceKey> = { candidate: "candidate", business: "hire", recruiter: "recruiter" };
+
+/**
+ * Where someone already signed in goes from the sign-in page for `audience`: straight into that area if their account
+ * opens it (or to `next` where they may go), or null when it doesn't, so the page asks for the right account instead
+ * of sending them back to their own. A candidate following the header's Recruiters link is asked to sign in.
+ */
+export function audienceLanding(user: Routable, audience: Audience, next?: string | null): string | null {
+  const place = places(user).find((candidate) => candidate.key === AUDIENCE_PLACE[audience]);
+  if (!place) return null;
+  return localPath(next) ? landingPath(user, next) : place.href;
+}
+
 /** Whether an account belongs at a sign-in page: candidates sign in as candidates, everyone else as a business. */
 export function fitsAudience(user: Routable, audience: Audience | null): boolean {
   return !audience || (user.role === "candidate") === (audience === "candidate");

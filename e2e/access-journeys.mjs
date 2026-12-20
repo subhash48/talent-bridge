@@ -551,5 +551,89 @@ export function accessJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, BOOKING, ch
     await desktop.close();
   }
 
-  return { waysIn, recruiterDoor, invitations, escalation, directAccess, sessions, accessLayout };
+  /**
+   * The header's Recruiters, Small Business and Candidates once signed in: each side's sign-in page, which opens the
+   * account's own side straight away and asks for the right account on the others (not the sales page, as if signed
+   * out). Reported: a candidate on the job board followed Recruiters and got the recruiters' page.
+   */
+  async function headerDoors(browser) {
+    const nav = (page) => page.locator("header").getByRole("navigation", { name: "Website" }).first();
+    // The header learns it's signed in once the page has loaded in the browser, then its links change.
+    async function leadsTo(page, name, href) {
+      try {
+        await page.waitForFunction(
+          ([label, target]) =>
+            [...document.querySelectorAll('header nav[aria-label="Website"] a')].some(
+              (a) => a.textContent.trim() === label && a.getAttribute("href") === target,
+            ),
+          [name, href],
+          { timeout: 10000 },
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    async function follow(page, name, href) {
+      await page.goto(`${WEB}/jobs`);
+      await leadsTo(page, name, href);
+      await nav(page).getByRole("link", { name, exact: true }).click();
+    }
+    const notice = (page) => page.getByTestId("signed-in-elsewhere");
+
+    // A candidate, as reported.
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await signIn(page, "sophia.martinez@example.com", "candidate");
+    await page.waitForURL("**/candidate**", { timeout: 20000 });
+    await page.goto(`${WEB}/jobs`);
+    check("signed-in candidate on /jobs: Recruiters leads to the recruiter sign-in", await leadsTo(page, "Recruiters", "/login?as=recruiter"));
+    check("signed-in candidate on /jobs: Small Business leads to the small business sign-in", await leadsTo(page, "Small Business", "/login?as=business"));
+    await follow(page, "Recruiters", "/login?as=recruiter");
+    await page.waitForURL("**/login?as=recruiter", { timeout: 20000 });
+    check("candidate following Recruiters gets the sign-in page, not the recruiters' page", await shows(page.getByRole("heading", { level: 1, name: "Welcome back" })));
+    check("it names who's signed in and asks for a recruiter account", (await shows(notice(page).getByText("sophia.martinez@example.com"))) && (await notice(page).getByText(/recruiter account/).isVisible()));
+    check("with the way back to their own portal", (await notice(page).getByRole("link", { name: "go back to your Candidate portal" }).getAttribute("href")) === "/candidate");
+    await shot(page, "header-door-candidate-recruiters");
+    await follow(page, "Small Business", "/login?as=business");
+    await page.waitForURL("**/login?as=business", { timeout: 20000 });
+    check("candidate following Small Business gets that sign-in, asking for a small business account", await shows(notice(page).getByText(/small business account/)));
+    await follow(page, "Candidates", "/login?as=candidate");
+    await page.waitForURL("**/candidate**", { timeout: 20000 });
+    check("candidate following Candidates goes straight to their portal", new URL(page.url()).pathname.startsWith("/candidate"));
+    // Signing in there with the right account switches to it.
+    await signIn(page, "alex.chen@encord.example", "recruiter");
+    await page.waitForURL("**/recruiter**", { timeout: 20000 });
+    check("signing in there with a recruiter account opens the recruiter workspace", new URL(page.url()).pathname.startsWith("/recruiter"));
+    await context.close();
+
+    // A small business owner and a recruiter: their own side opens, the other asks.
+    for (const [email, as, own, ownPath, other] of [
+      ["sam@samscafe.example", "business", "Small Business", "/hire", "Recruiters"],
+      ["alex.chen@encord.example", "recruiter", "Recruiters", "/recruiter", "Small Business"],
+    ]) {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const p = await ctx.newPage();
+      await signIn(p, email, as);
+      await p.waitForURL(`**${ownPath}**`, { timeout: 20000 });
+      await follow(p, own, `/login?as=${as}`);
+      await p.waitForURL(`**${ownPath}**`, { timeout: 20000 });
+      check(`${email}: ${own} opens their own workspace`, new URL(p.url()).pathname.startsWith(ownPath));
+      await follow(p, other, `/login?as=${other === "Recruiters" ? "recruiter" : "business"}`);
+      check(`${email}: ${other} asks for that side's account`, (await shows(notice(p))) && (await notice(p).getByText(email).isVisible()));
+      await follow(p, "Candidates", "/login?as=candidate");
+      check(`${email}: Candidates asks for a candidate account`, await shows(notice(p).getByText(/candidate account/)));
+      await ctx.close();
+    }
+
+    // Signed out, nothing changes: the audience pages.
+    const out = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    await out.goto(`${WEB}/jobs`);
+    check("signed out, Recruiters is still the recruiters' page", (await nav(out).getByRole("link", { name: "Recruiters", exact: true }).getAttribute("href")) === "/for-recruiters");
+    await out.goto(`${WEB}/login?as=recruiter`);
+    check("signed out, the recruiter sign-in shows no signed-in notice", (await out.getByTestId("signed-in-elsewhere").count()) === 0);
+    await out.context().close();
+  }
+
+  return { waysIn, recruiterDoor, invitations, escalation, directAccess, sessions, accessLayout, headerDoors };
 }

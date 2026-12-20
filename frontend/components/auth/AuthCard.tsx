@@ -33,7 +33,8 @@ const smallLinkStyles = "rounded-sm transition-colors duration-200 hover:text-in
 /**
  * The frame every account page shares: the logo at the top, the page's content in the middle of the mist, and where
  * to get help and the policies underneath. Centered at every width, with one faint orbit behind the content and no
- * navigation: the content's own links lead elsewhere.
+ * navigation: the content's own links lead elsewhere. Cards here are solid, so the orbit passes behind them rather
+ * than showing through.
  */
 export function AuthShell({ children, width = "narrow" }: { children: ReactNode; width?: "narrow" | "wide" | "full" }) {
   return (
@@ -51,7 +52,7 @@ export function AuthShell({ children, width = "narrow" }: { children: ReactNode;
       </Link>
       <main
         className={cn(
-          "relative flex w-full flex-1 flex-col justify-center py-8 sm:py-10",
+          "relative flex w-full flex-1 flex-col justify-center py-8 sm:py-10 [&_.sky-card]:bg-surface",
           width === "narrow" ? "max-w-[440px]" : width === "wide" ? "max-w-[600px]" : "max-w-[1080px]",
         )}
       >

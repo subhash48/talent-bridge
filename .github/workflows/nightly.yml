@@ -1,0 +1,191 @@
+# Nightly Regression: what is too slow or too wide for every pull request, run every night on main, the code in
+# production (staging's code gets the full regression on every push to staging, staging.yml).
+#
+#   Full backend suite     every backend test on Postgres, not only the security suite
+#   Full regression        every journey, Firefox and WebKit, and each journey twice to catch flaky checks
+#   Security               the whole of security.yml, so advisories published since the last merge are found
+#   Load test              Mondays (and by hand): 100 concurrent users against the throwaway CI stack
+#   Environment health     staging's live checks (with one live AI request when LIVE_AI_ENABLED is "true"), staging's
+#                          database integrity, and production's read-only smoke tests, for the environments set up
+#
+# A failure opens (or comments on) one issue, "Nightly regression failed", so it is seen in the morning.
+name: Nightly Regression
+
+on:
+  schedule:
+    - cron: "17 7 * * *" # every day, 07:17 UTC
+    - cron: "47 7 * * 1" # Mondays, 07:47 UTC: the load test
+  workflow_dispatch:
+    inputs:
+      load_test:
+        description: Also run the load test (100 users, CI stack)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.event.schedule || 'manual' }}
+  cancel-in-progress: false
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  backend:
+    name: Full Backend Suite (Postgres)
+    if: ${{ github.event.schedule != '47 7 * * 1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TALENT_BRIDGE_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          python: "true"
+      - name: Every backend test (Postgres)
+        working-directory: backend
+        run: python -m pytest -q -p no:cacheprovider --junitxml=../reports/backend-postgres.xml
+      - name: Test report
+        if: ${{ !cancelled() }}
+        run: python3 scripts/ci/report.py junit "Full Backend Suite (Postgres)" reports/backend-postgres.xml
+
+  regression:
+    name: Full Regression
+    if: ${{ github.event.schedule != '47 7 * * 1' }}
+    uses: ./.github/workflows/e2e.yml
+    with:
+      suite: full
+      browsers: true
+      repeat: true
+
+  security:
+    name: Security Validation
+    if: ${{ github.event.schedule != '47 7 * * 1' }}
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
+  load:
+    name: Load Test
+    if: ${{ github.event.schedule == '47 7 * * 1' || inputs.load_test }}
+    uses: ./.github/workflows/load-test.yml
+    with:
+      target: ci-stack
+      levels: "100"
+      duration: 3m
+
+  staging-health:
+    name: Staging Health
+    if: ${{ github.event.schedule != '47 7 * * 1' && vars.STAGING_WEB_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    env:
+      SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+      SANITY_PROJECT_ID: ${{ vars.STAGING_SANITY_PROJECT_ID }}
+      SANITY_DATASET: ${{ vars.STAGING_SANITY_DATASET }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      LIVE_TEST_PASSWORD: ${{ secrets.LIVE_TEST_PASSWORD }}
+      LIVE_CANDIDATE_EMAIL: ${{ vars.LIVE_CANDIDATE_EMAIL }}
+      LIVE_BUSINESS_EMAIL: ${{ vars.LIVE_BUSINESS_EMAIL }}
+      LIVE_RECRUITER_EMAIL: ${{ vars.LIVE_RECRUITER_EMAIL }}
+      LIVE_UNLINKED_EMAIL: ${{ vars.LIVE_UNLINKED_EMAIL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Live checks
+        env:
+          WEB_URL: ${{ vars.STAGING_WEB_URL }}
+          API_URL: ${{ vars.STAGING_API_URL }}
+          LIVE_AI: ${{ vars.LIVE_AI_ENABLED == 'true' && '--live-ai' || '' }}
+          FORBID: >-
+            ${{ vars.PRODUCTION_WEB_URL }} ${{ vars.PRODUCTION_API_URL }} ${{ vars.PRODUCTION_SUPABASE_URL }}
+        run: |
+          args=()
+          for value in $FORBID; do args+=(--forbid "$value"); done
+          [ -z "$LIVE_AI" ] || args+=("$LIVE_AI")
+          python3 scripts/ci/live_checks.py --tier staging --web "$WEB_URL" --api "$API_URL" "${args[@]}"
+      - uses: ./.github/actions/setup
+        if: ${{ !cancelled() && env.DATABASE_URL != '' }}
+        with:
+          python: "true"
+      # Read-only: unvalidated constraints, invalid indexes, tables without a key or row-level security, and pending
+      # migrations.
+      - name: Database integrity
+        if: ${{ !cancelled() && env.DATABASE_URL != '' }}
+        run: |
+          python3 scripts/db/migrate.py integrity
+          python3 scripts/db/migrate.py status --fail-on-pending
+
+  production-health:
+    name: Production Health (read-only)
+    if: ${{ github.event.schedule != '47 7 * * 1' && vars.PRODUCTION_WEB_URL != '' && vars.PRODUCTION_API_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+      SANITY_PROJECT_ID: ${{ vars.PRODUCTION_SANITY_PROJECT_ID }}
+      SANITY_DATASET: ${{ vars.PRODUCTION_SANITY_DATASET }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Smoke tests (no sign-in, no writes, no AI)
+        env:
+          WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
+          API_URL: ${{ vars.PRODUCTION_API_URL }}
+        run: python3 scripts/ci/live_checks.py --tier production --web "$WEB_URL" --api "$API_URL"
+
+  notify:
+    name: Report
+    if: ${{ always() }}
+    needs: [backend, regression, security, load, staging-health, production-health]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Summary, and an issue when something failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "### Nightly regression"
+            echo
+            echo "| Job | Result |"
+            echo "|---|---|"
+            echo "$RESULTS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+            echo
+            echo "Skipped: not scheduled tonight, or the environment isn't set up (docs/environments.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if echo "$RESULTS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null; then
+            exit 0
+          fi
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          title="Nightly regression failed"
+          body="$(date -u +%F): $(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "\(.key) \(.value.result)"] | join(", ")'). $run_url"
+          issue=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then gh issue comment "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          exit 1

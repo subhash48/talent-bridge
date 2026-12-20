@@ -1,0 +1,249 @@
+# Staging Deployment: every push to staging (a merged pull request) is checked, deployed to the staging environment
+# and checked again there, live. When everything passes, the commit gets the status "release/staging-validated", and
+# only code with that status can be released to production (ci.yml, Release Validation; docs/CI-CD.md, Releases).
+#
+# Staging is its own Supabase project, Railway environment, Vercel domain and Sanity dataset: it never reads or
+# writes production's data. The preflight refuses to run against anything that is production's.
+#
+# Who deploys (repository variable STAGING_DEPLOYER):
+#   platform-git    (default) Vercel and Railway build the staging branch themselves; this waits until both run this
+#                   commit, then checks them.
+#   github-actions  this workflow builds and deploys with the Vercel and Railway CLIs (turn the platforms' own
+#                   staging-branch builds off first, so there is one deployer).
+# Migrations are applied here in both cases, before the deploy is checked.
+name: Staging Deployment
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One staging deployment at a time, never cancelled halfway: a newer push waits for the current one.
+  group: staging-deployment
+  cancel-in-progress: false
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  VERCEL_CLI: vercel@69.6.0
+  RAILWAY_CLI: "@railway/cli@5.91.2"
+
+jobs:
+  ci:
+    name: CI
+    if: ${{ github.ref == 'refs/heads/staging' }}
+    uses: ./.github/workflows/ci.yml
+    with:
+      e2e: false # the full regression below runs every journey
+      base: main
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+      statuses: read
+
+  regression:
+    name: Full Regression
+    if: ${{ github.ref == 'refs/heads/staging' }}
+    uses: ./.github/workflows/e2e.yml
+    with:
+      suite: full
+      browsers: true
+
+  deploy:
+    name: Deploy to staging
+    needs: [ci, regression]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_WEB_URL }}
+    permissions:
+      contents: read
+      statuses: write # deploy/staging/{frontend,backend}, which rollback.yml reads
+    env:
+      DEPLOYER: ${{ vars.STAGING_DEPLOYER || 'platform-git' }}
+      WEB_URL: ${{ vars.STAGING_WEB_URL }}
+      API_URL: ${{ vars.STAGING_API_URL }}
+      DB_HOST: ${{ vars.STAGING_DB_HOST }}
+      SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+      SANITY_DATASET: ${{ vars.STAGING_SANITY_DATASET }}
+      PRODUCTION_HOSTS: >-
+        ${{ vars.PRODUCTION_WEB_URL }} ${{ vars.PRODUCTION_API_URL }} ${{ vars.PRODUCTION_SUPABASE_URL }}
+        ${{ vars.PRODUCTION_DB_HOST }}
+      PRODUCTION_SANITY_DATASET: ${{ vars.PRODUCTION_SANITY_DATASET || 'production' }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_TEAM_ID }}
+      VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Every setting staging needs is there, and none of it is production's (docs/environments.md).
+      - name: Preflight (configured, and isolated from production)
+        run: |
+          missing=()
+          for name in WEB_URL API_URL DB_HOST SUPABASE_URL DATABASE_URL; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ "$DEPLOYER" = github-actions ]; then
+            for name in VERCEL_TOKEN VERCEL_PROJECT_ID RAILWAY_TOKEN RAILWAY_SERVICE_ID; do
+              [ -n "${!name}" ] || missing+=("$name")
+            done
+          elif [ "$DEPLOYER" != platform-git ]; then
+            echo "::error::STAGING_DEPLOYER is '$DEPLOYER': it must be platform-git or github-actions."
+            exit 1
+          fi
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Staging isn't set up: ${missing[*]} missing (repository variables STAGING_*, or the staging environment's secrets). See docs/environments.md, Setting up staging."
+            echo "Staging isn't set up: missing ${missing[*]}." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          host() { python3 -c 'import sys, urllib.parse; u = sys.argv[1]; print((urllib.parse.urlsplit(u if "://" in u else "x://" + u).hostname or "").lower())' "$1"; }
+          db_host=$(host "$DATABASE_URL")
+          [ "$db_host" = "$(echo "$DB_HOST" | tr '[:upper:]' '[:lower:]')" ] || {
+            echo "::error::The staging DATABASE_URL secret doesn't point at STAGING_DB_HOST."
+            exit 1
+          }
+          for value in $PRODUCTION_HOSTS; do
+            production=$(host "$value")
+            [ -n "$production" ] || continue
+            for name in WEB_URL API_URL SUPABASE_URL DATABASE_URL; do
+              if [ "$(host "${!name}")" = "$production" ]; then
+                echo "::error::Staging's $name is a production host ($production). Staging must never use production's services or data."
+                exit 1
+              fi
+            done
+          done
+          if [ -n "$SANITY_DATASET" ] && [ "$SANITY_DATASET" = "$PRODUCTION_SANITY_DATASET" ]; then
+            echo "::warning::Staging reads the Sanity dataset '$SANITY_DATASET', production's: published marketing content is shared (read-only from staging)."
+          fi
+          echo "Staging is configured and separate from production (deployer: $DEPLOYER)." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: ./.github/actions/setup
+        with:
+          python: "true"
+
+      # The ledger (supabase_migrations.schema_migrations) says what has run; --expect-host refuses any other database.
+      - name: Apply migrations
+        run: |
+          python3 scripts/db/migrate.py apply --expect-host "$DB_HOST"
+          python3 scripts/db/migrate.py status --fail-on-pending
+          python3 scripts/db/migrate.py integrity
+
+      - name: Deploy the API (Railway)
+        if: ${{ env.DEPLOYER == 'github-actions' }}
+        run: |
+          echo "$GITHUB_SHA" > backend/app/BUILD_COMMIT
+          # A fresh checkout: the only ignored file is BUILD_COMMIT, which the upload must include.
+          git status --porcelain --ignored backend | grep -v 'backend/app/BUILD_COMMIT' | grep '^!!' && exit 1
+          npx --yes "$RAILWAY_CLI" up backend --path-as-root --no-gitignore --ci --service "$RAILWAY_SERVICE_ID" \
+            --message "staging $GITHUB_SHA"
+
+      - name: The API runs this commit
+        run: |
+          python3 scripts/ci/deploy_check.py backend "$API_URL" --sha "$GITHUB_SHA" --expect-database postgresql \
+            --timeout 900
+
+      - name: Deploy the website (Vercel)
+        if: ${{ env.DEPLOYER == 'github-actions' }}
+        env:
+          NEXT_PUBLIC_COMMIT_SHA: ${{ github.sha }}
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npx --yes "$VERCEL_CLI" pull --yes --environment=preview --git-branch=staging --token "$VERCEL_TOKEN"
+          npx --yes "$VERCEL_CLI" build --token "$VERCEL_TOKEN"
+          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --token "$VERCEL_TOKEN")
+          npx --yes "$VERCEL_CLI" alias set "$url" "${WEB_URL#*://}" --token "$VERCEL_TOKEN"
+
+      - name: The website runs this commit
+        run: python3 scripts/ci/deploy_check.py frontend "$WEB_URL" --sha "$GITHUB_SHA" --timeout 900
+
+      - name: Record the verified deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for part in frontend backend; do
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context="deploy/staging/$part" \
+              -f description="Deployed to staging and verified" \
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+          done
+
+  live:
+    name: Live Staging Checks
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_WEB_URL }}
+    env:
+      SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+      SANITY_PROJECT_ID: ${{ vars.STAGING_SANITY_PROJECT_ID }}
+      SANITY_DATASET: ${{ vars.STAGING_SANITY_DATASET }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      # Dedicated staging test accounts (docs/testing.md, Test accounts): never real people.
+      LIVE_TEST_PASSWORD: ${{ secrets.LIVE_TEST_PASSWORD }}
+      LIVE_CANDIDATE_EMAIL: ${{ vars.LIVE_CANDIDATE_EMAIL }}
+      LIVE_BUSINESS_EMAIL: ${{ vars.LIVE_BUSINESS_EMAIL }}
+      LIVE_RECRUITER_EMAIL: ${{ vars.LIVE_RECRUITER_EMAIL }}
+      LIVE_UNLINKED_EMAIL: ${{ vars.LIVE_UNLINKED_EMAIL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Pages, headers, robots, sign-in and roles, the API's refusals, row-level security through Supabase's public
+      # API, Sanity drafts, and that nothing on staging points at a production host.
+      - name: Live checks
+        env:
+          WEB_URL: ${{ vars.STAGING_WEB_URL }}
+          API_URL: ${{ vars.STAGING_API_URL }}
+          FORBID: >-
+            ${{ vars.PRODUCTION_WEB_URL }} ${{ vars.PRODUCTION_API_URL }} ${{ vars.PRODUCTION_SUPABASE_URL }}
+        run: |
+          forbid=()
+          for value in $FORBID; do forbid+=(--forbid "$value"); done
+          python3 scripts/ci/live_checks.py --tier staging --web "$WEB_URL" --api "$API_URL" --sha "$GITHUB_SHA" "${forbid[@]}"
+
+  report:
+    name: Staging Release Report
+    if: ${{ always() }}
+    needs: [ci, regression, deploy, live]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write # release/staging-validated, which a release into main requires
+    steps:
+      - name: Validate (or not) this commit for release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "### Staging: $GITHUB_SHA"
+            echo
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "$RESULTS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null; then
+            state=success description="Passed CI, the full regression, the staging deploy and the live checks"
+          else
+            state=failure description="Not validated: $(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result != "success") | "\(.key) \(.value.result)"] | join(", ")')"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$state" -f context=release/staging-validated \
+            -f description="${description:0:140}" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+          echo "release/staging-validated: $state ($description)" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$state" = success ]

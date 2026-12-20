@@ -1,0 +1,55 @@
+# The toolchain a job needs, with dependency caches keyed on the lockfiles: Node (npm ci in each listed project) and
+# Python 3.12 with the backend's pinned requirements. Installs exactly what the lockfiles say (npm ci, pinned pip),
+# so a lockfile that doesn't match package.json fails here.
+name: Set up the toolchain
+description: Node with npm ci per project, and/or Python with backend/requirements.txt, cached.
+inputs:
+  node-projects:
+    description: Space-separated folders to run `npm ci` in (empty for no Node)
+    default: ""
+  python:
+    description: Install Python and backend/requirements.txt ("true" or "false")
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Cache keys for the Node projects
+      id: lockfiles
+      if: ${{ inputs.node-projects != '' }}
+      shell: bash
+      env:
+        PROJECTS: ${{ inputs.node-projects }}
+      run: |
+        {
+          echo "paths<<EOF"
+          for project in $PROJECTS; do echo "$project/package-lock.json"; done
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      if: ${{ inputs.node-projects != '' }}
+      with:
+        node-version: "24"
+        cache: npm
+        cache-dependency-path: ${{ steps.lockfiles.outputs.paths }}
+    - name: npm ci
+      if: ${{ inputs.node-projects != '' }}
+      shell: bash
+      env:
+        PROJECTS: ${{ inputs.node-projects }}
+        NEXT_TELEMETRY_DISABLED: "1"
+      run: |
+        for project in $PROJECTS; do
+          echo "::group::npm ci ($project)"
+          (cd "$project" && npm ci --no-audit --no-fund)
+          echo "::endgroup::"
+        done
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      if: ${{ inputs.python == 'true' }}
+      with:
+        python-version: "3.12"
+        cache: pip
+        cache-dependency-path: backend/requirements.txt
+    - name: pip install -r backend/requirements.txt
+      if: ${{ inputs.python == 'true' }}
+      shell: bash
+      run: python -m pip install --disable-pip-version-check -r backend/requirements.txt

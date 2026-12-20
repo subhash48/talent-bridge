@@ -1,0 +1,284 @@
+# Rollback: put an earlier, verified version of Hirvello back live, by hand (Actions > Rollback > Run workflow).
+#
+#   1. Plan (no secrets): checks the target is a commit on the environment's branch whose frontend and backend
+#      deployments passed deploy verification there, and lists the database migrations added since. Supabase
+#      migrations are never reversed: they stay applied, which is safe because every migration only adds (README,
+#      Supabase), and the plan refuses a target whose migration files were later changed or removed. With newer
+#      migrations it stops unless acknowledge_newer_migrations is ticked. Leave target empty to list the verified
+#      deployments you can choose from, and change nothing.
+#   2. Roll back (the GitHub environment's approval, then its secrets): Vercel is pointed back at that commit's
+#      deployment and Railway rolls the API back to that commit's image. Nothing is rebuilt.
+#   3. Health: both are checked until they run the target commit, and the result is logged in the run's summary
+#      and kept as the rollback-log artifact for 90 days.
+#
+# Production stays off until the repository variable ROLLBACK_PRODUCTION_ENABLED is "true", which is set after a
+# rollback drill on staging has worked (docs/CI-CD.md, Rollback). It's separate from CI: nothing here runs on a push.
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to roll back
+        type: choice
+        options: [staging, production]
+        default: staging
+      target:
+        description: The verified commit to restore (empty lists the verified deployments and changes nothing)
+        type: string
+        required: false
+      part:
+        description: What to roll back
+        type: choice
+        options: [both, frontend, backend]
+        default: both
+      acknowledge_newer_migrations:
+        description: Roll back past newer database migrations (they stay applied; the plan lists them)
+        type: boolean
+        default: false
+      reason:
+        description: Why (kept in the log)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: rollback-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      statuses: read
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      sha: ${{ steps.plan.outputs.sha }}
+      tier: ${{ steps.plan.outputs.tier }}
+      branch: ${{ steps.plan.outputs.branch }}
+      newer_migrations: ${{ steps.plan.outputs.newer_migrations }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TIER: ${{ inputs.environment }}
+          TARGET: ${{ inputs.target }}
+          PART: ${{ inputs.part }}
+          ACKNOWLEDGED: ${{ inputs.acknowledge_newer_migrations }}
+          PRODUCTION_ENABLED: ${{ vars.ROLLBACK_PRODUCTION_ENABLED }}
+        run: |
+          branch=$([ "$TIER" = production ] && echo main || echo staging)
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "tier=$TIER" >> "$GITHUB_OUTPUT"
+          if [ "$TIER" = production ] && [ "$PRODUCTION_ENABLED" != true ]; then
+            echo "::error::Production rollback is off. Run a rollback drill on staging first, then set the repository variable ROLLBACK_PRODUCTION_ENABLED to true (docs/CI-CD.md, Rollback)."
+            exit 1
+          fi
+          git fetch --quiet origin "$branch"
+          parts=(frontend backend)
+          if [ "$PART" != both ]; then parts=("$PART"); fi
+
+          verified() { # verified <sha>: every part has a passing deploy/<tier>/<part> status from Actions
+            local statuses
+            statuses=$(gh api "repos/$REPO/commits/$1/status" --jq '.statuses[] | select(.creator.login == "github-actions[bot]") | "\(.context)=\(.state)"')
+            for part in "${parts[@]}"; do
+              grep -qx "deploy/$TIER/$part=success" <<< "$statuses" || return 1
+            done
+          }
+
+          if [ -z "$TARGET" ]; then
+            echo "mode=list" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Verified $TIER deployments on $branch (newest first)"
+              echo
+              echo "| Commit | Date | Change |"
+              echo "| --- | --- | --- |"
+            } >> "$GITHUB_STEP_SUMMARY"
+            found=0
+            while read -r sha date subject; do
+              if verified "$sha"; then
+                echo "| \`$sha\` | $date | ${subject//|/\\|} |" >> "$GITHUB_STEP_SUMMARY"
+                found=$((found + 1))
+              fi
+            done < <(git log -n 60 --format='%H %as %s' "origin/$branch")
+            echo "$found verified deployments listed in the summary. Run again with one as the target."
+            exit 0
+          fi
+
+          sha=$(git rev-parse --verify --quiet "$TARGET^{commit}") || { echo "::error::$TARGET isn't a commit here."; exit 1; }
+          git merge-base --is-ancestor "$sha" "origin/$branch" || { echo "::error::$sha isn't on $branch."; exit 1; }
+          if [ "$sha" = "$(git rev-parse "origin/$branch")" ]; then
+            echo "::error::$sha is $branch's latest commit: there's nothing newer to roll back from."
+            exit 1
+          fi
+          verified "$sha" || { echo "::error::$sha has no passing deploy/$TIER/{${parts[*]}} verification, so it was never confirmed healthy there."; exit 1; }
+
+          changed=$(git diff --name-status "$sha" "origin/$branch" -- supabase/migrations)
+          if [ -n "$changed" ] && grep -qv '^A' <<< "$changed"; then
+            echo "::error::Migration files the target has were changed or removed since: it doesn't match the database. $changed"
+            exit 1
+          fi
+          newer=$(grep '^A' <<< "$changed" | cut -f2 | xargs -r -n1 basename | paste -sd, -)
+          echo "newer_migrations=$newer" >> "$GITHUB_OUTPUT"
+          if [ -n "$newer" ]; then echo "Migrations applied after $sha (they stay applied): $newer"; fi
+          # Only the API reads the database: a frontend-only rollback leaves the current API in front of it.
+          if [ -n "$newer" ] && [ "$PART" != frontend ]; then
+            if [ "$ACKNOWLEDGED" != true ]; then
+              echo "::error::The database has migrations newer than $sha: $newer. They are not reversed. Every migration only adds tables and nullable or defaulted columns, so the older code keeps working; check each one, then run again with acknowledge_newer_migrations ticked."
+              exit 1
+            fi
+          fi
+          echo "mode=rollback" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Rollback plan"
+            echo
+            echo "- Environment: **$TIER** ($branch)"
+            echo "- Target: \`$sha\` ($(git log -1 --format='%as %s' "$sha"))"
+            echo "- Part: $PART"
+            echo "- Commits being rolled back: $(git rev-list --count "$sha..origin/$branch")"
+            echo "- Newer migrations (stay applied): ${newer:-none}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  rollback:
+    name: Roll back ${{ inputs.environment }}
+    needs: plan
+    if: ${{ needs.plan.outputs.mode == 'rollback' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Production's environment requires a reviewer's approval before this job starts and before its secrets exist.
+    environment: ${{ inputs.environment }}
+    env:
+      SHA: ${{ needs.plan.outputs.sha }}
+      TIER: ${{ needs.plan.outputs.tier }}
+      BRANCH: ${{ needs.plan.outputs.branch }}
+      PART: ${{ inputs.part }}
+      WEB_URL: ${{ inputs.environment == 'production' && vars.PRODUCTION_WEB_URL || vars.STAGING_WEB_URL }}
+      API_URL: ${{ inputs.environment == 'production' && vars.PRODUCTION_API_URL || vars.STAGING_API_URL }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_TEAM_ID }}
+      VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: What is live now
+        id: before
+        run: |
+          frontend=$( [ "$PART" = backend ] || python3 scripts/ci/platforms.py vercel-live --host "$WEB_URL" )
+          backend=$( [ "$PART" = frontend ] || python3 scripts/ci/platforms.py railway-live )
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "Frontend before: ${frontend:-not touched}"
+          echo "Backend before: ${backend:-not touched}"
+
+      - name: Roll the frontend back (Vercel)
+        id: vercel
+        if: ${{ inputs.part != 'backend' }}
+        run: |
+          target=$(python3 scripts/ci/platforms.py vercel-find --sha "$SHA" --branch "$BRANCH")
+          url=$(jq -r .url <<< "$target")
+          echo "deployment=$url" >> "$GITHUB_OUTPUT"
+          if [ "$TIER" = production ]; then
+            # Points the production domains back at that deployment; nothing is rebuilt.
+            npx --yes vercel@69.6.0 promote "$url" --yes --timeout 5m --token "$VERCEL_TOKEN"
+          else
+            npx --yes vercel@69.6.0 alias set "$url" "${WEB_URL#*://}" --token "$VERCEL_TOKEN"
+          fi
+
+      - name: Roll the API back (Railway)
+        id: railway
+        if: ${{ inputs.part != 'frontend' }}
+        run: |
+          python3 scripts/ci/platforms.py railway-rollback --sha "$SHA" --timeout 900 | tee railway.out
+          result=$(tail -1 railway.out)
+          echo "deployment=$(jq -r '.id // empty' <<< "$result" 2>/dev/null)" >> "$GITHUB_OUTPUT"
+
+      # Versions from before /health and /healthz named their commit can't say it, so for those the platforms'
+      # own records confirm it instead (the last step).
+      - name: Health checks
+        id: health
+        run: |
+          status=0
+          if [ "$PART" != frontend ]; then
+            python3 scripts/ci/deploy_check.py backend "$API_URL" --sha "$SHA" --allow-unknown-commit \
+              --expect-database postgresql --timeout 600 || status=1
+          fi
+          if [ "$PART" != backend ]; then
+            python3 scripts/ci/deploy_check.py frontend "$WEB_URL" --sha "$SHA" --allow-unknown-commit --timeout 600 || status=1
+          fi
+          exit "$status"
+
+      - name: Confirm the live versions
+        id: after
+        if: ${{ always() }}
+        run: |
+          status=0
+          if [ "$PART" != backend ]; then
+            frontend=$(python3 scripts/ci/platforms.py vercel-live --host "$WEB_URL")
+            echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+            [ "$(jq -r .commit <<< "$frontend")" = "$SHA" ] || { echo "::error::Vercel serves $frontend, not $SHA."; status=1; }
+          fi
+          if [ "$PART" != frontend ]; then
+            backend=$(python3 scripts/ci/platforms.py railway-live)
+            echo "backend=$backend" >> "$GITHUB_OUTPUT"
+            [ "$(jq -r .commit <<< "$backend")" = "$SHA" ] || { echo "::error::Railway runs $backend, not $SHA."; status=1; }
+          fi
+          exit "$status"
+
+      - name: Log the result
+        if: ${{ always() }}
+        env:
+          RESULT: ${{ job.status }}
+          ACTOR: ${{ github.actor }}
+          REASON: ${{ inputs.reason }}
+          NEWER: ${{ needs.plan.outputs.newer_migrations }}
+          BEFORE_FRONTEND: ${{ steps.before.outputs.frontend }}
+          BEFORE_BACKEND: ${{ steps.before.outputs.backend }}
+          AFTER_FRONTEND: ${{ steps.after.outputs.frontend }}
+          AFTER_BACKEND: ${{ steps.after.outputs.backend }}
+          VERCEL_DEPLOYMENT: ${{ steps.vercel.outputs.deployment }}
+          RAILWAY_DEPLOYMENT: ${{ steps.railway.outputs.deployment }}
+        run: |
+          jq -n --arg result "$RESULT" --arg environment "$TIER" --arg target "$SHA" --arg part "$PART" \
+            --arg actor "$ACTOR" --arg reason "$REASON" --arg newer_migrations "$NEWER" \
+            --arg before_frontend "$BEFORE_FRONTEND" --arg before_backend "$BEFORE_BACKEND" \
+            --arg after_frontend "$AFTER_FRONTEND" --arg after_backend "$AFTER_BACKEND" \
+            --arg vercel_deployment "$VERCEL_DEPLOYMENT" --arg railway_deployment "$RAILWAY_DEPLOYMENT" \
+            --arg at "$(date -u +%FT%TZ)" '$ARGS.named' > rollback-log.json
+          {
+            echo "### Rollback ${RESULT}"
+            echo
+            echo '```json'
+            cat rollback-log.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat rollback-log.json
+
+      - name: Keep the log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rollback-log-${{ inputs.environment }}-${{ github.run_id }}
+          path: rollback-log.json
+          retention-days: 90

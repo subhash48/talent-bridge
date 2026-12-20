@@ -8,6 +8,7 @@ to the frontend.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator
@@ -18,6 +19,16 @@ from app.core.enums import ApplicationStage
 
 API_PREFIX = "/api/v1"
 SQLITE_DEV_URL = "sqlite+aiosqlite:///./talent_bridge.db"
+# A deploy from GitHub Actions writes the commit it built into the image here (docs/CI-CD.md); it's never in git.
+BUILD_COMMIT_FILE = Path(__file__).resolve().parents[1] / "BUILD_COMMIT"
+
+
+def build_commit() -> str | None:
+    """The commit written into the image at deploy time, or None (local runs, and platform-built deploys)."""
+    try:
+        return BUILD_COMMIT_FILE.read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
 
 
 def normalize_database_url(raw: str) -> str:
@@ -42,9 +53,11 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     organization_name: str = "Encord"
     # The commit this process runs, shown on /health so a deploy check can tell which version is live
-    # (docs/CI-CD.md). Railway sets RAILWAY_GIT_COMMIT_SHA on every deploy; anywhere else it's unset.
+    # (docs/CI-CD.md). Railway sets RAILWAY_GIT_COMMIT_SHA when it builds from git; a GitHub Actions deploy
+    # writes app/BUILD_COMMIT instead. Locally it's unset.
     git_commit_sha: str | None = Field(
-        default=None, validation_alias=AliasChoices("RAILWAY_GIT_COMMIT_SHA", "GIT_COMMIT_SHA")
+        default_factory=lambda: build_commit(),
+        validation_alias=AliasChoices("RAILWAY_GIT_COMMIT_SHA", "GIT_COMMIT_SHA"),
     )
 
     # Supabase Postgres connection string (Project Settings > Database). Empty: local SQLite.

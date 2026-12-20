@@ -13,6 +13,8 @@ __pycache__/
 .venv/
 venv/
 backend/*.db
+# Written into the image by a GitHub Actions deploy (docs/CI-CD.md), never committed.
+backend/app/BUILD_COMMIT
 
 # Environment files (placeholders live locally; never commit secrets)
 .env

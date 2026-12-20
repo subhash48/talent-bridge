@@ -11,6 +11,7 @@ import { loginPath } from "@/lib/auth";
 import {
   CATALOG,
   CATEGORIES,
+  CATEGORY_SLUGS,
   addedFeatures,
   annualSaving,
   annualSavingPercent,
@@ -32,17 +33,6 @@ import { cn } from "@/lib/utils";
 export type CategoryCopy = { intro?: string; basic?: string; plus?: string; pro?: string; note?: string };
 
 /** /pricing?for=candidates: the address names the category, so a link can open on it. */
-export const CATEGORY_SLUGS: Record<Category, string> = {
-  candidate: "candidates",
-  small_business: "small-businesses",
-  recruiter: "recruiters",
-};
-
-export function categoryFromSlug(slug: string | undefined): Category {
-  const found = (Object.entries(CATEGORY_SLUGS) as [Category, string][]).find(([, value]) => value === slug);
-  return found ? found[0] : "candidate";
-}
-
 const BUILT_IN: Record<Category, Required<CategoryCopy>> = {
   candidate: {
     intro: "Finding and applying for jobs is free, always. Plans add AI help for your applications and interviews.",

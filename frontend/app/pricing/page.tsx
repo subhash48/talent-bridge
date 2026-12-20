@@ -3,9 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { FaqSection } from "@/components/site/FaqSection";
-import { PricingPlans, categoryFromSlug } from "@/components/site/pricing/PricingPlans";
+import { PricingPlans } from "@/components/site/pricing/PricingPlans";
 import { Section } from "@/components/site/Section";
 import { SitePage } from "@/components/site/SitePage";
+import { categoryFromSlug } from "@/lib/billing/catalog";
 import { getPricingPage, getRouteSeo, getSiteSettings } from "@/lib/cms/content";
 import { buildMetadata } from "@/lib/cms/metadata";
 

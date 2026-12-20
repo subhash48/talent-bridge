@@ -6,7 +6,9 @@ import { afterEach, test } from "node:test";
 
 import {
   CATALOG,
+  CATEGORY_SLUGS,
   addedFeatures,
+  categoryFromSlug,
   annualSaving,
   annualSavingPercent,
   feature,
@@ -82,6 +84,13 @@ test("no feature promises a ranking or a hiring advantage for paying", () => {
   for (const [key, value] of Object.entries(CATALOG.features)) {
     if (key.startsWith("candidate.")) assert.doesNotMatch(`${value.label} ${value.detail}`, advantage, key);
   }
+});
+
+test("the pricing page's address names a category, and anything else is candidates", () => {
+  for (const [category, slug] of Object.entries(CATEGORY_SLUGS)) assert.equal(categoryFromSlug(slug), category);
+  assert.equal(categoryFromSlug(undefined), "candidate");
+  assert.equal(categoryFromSlug("recruiter"), "candidate");
+  assert.equal(categoryFromSlug("__proto__"), "candidate");
 });
 
 test("an unknown feature counts as planned, never as available", () => {

@@ -43,6 +43,18 @@ export function isCategory(value: unknown): value is Category {
   return value === "candidate" || value === "small_business" || value === "recruiter";
 }
 
+/** The category's name in an address (/pricing?for=small-businesses). Shared by server pages and client components. */
+export const CATEGORY_SLUGS: Record<Category, string> = {
+  candidate: "candidates",
+  small_business: "small-businesses",
+  recruiter: "recruiters",
+};
+
+export function categoryFromSlug(slug: string | undefined): Category {
+  const found = (Object.entries(CATEGORY_SLUGS) as [Category, string][]).find(([, value]) => value === slug);
+  return found ? found[0] : "candidate";
+}
+
 export function plansFor(category: Category): CatalogPlan[] {
   return CATALOG.plans.filter((plan) => plan.category === category);
 }

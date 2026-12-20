@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toaster";
-import { formatNumber, formatPrice, type Interval } from "@/lib/billing/catalog";
+import { CATEGORY_SLUGS, formatNumber, formatPrice, type Interval } from "@/lib/billing/catalog";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/services/api";
 import {
@@ -23,7 +23,6 @@ import {
 import type { BillingScope, BillingSummary, CreditTransaction, Invoice, PlanOption, PortalFlow } from "@/types/billing";
 
 const LIVE = new Set(["trialing", "active", "past_due", "unpaid", "incomplete", "paused"]);
-const PRICING_FOR = { candidate: "candidates", small_business: "small-businesses", recruiter: "recruiters" } as const;
 
 function longDate(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -302,7 +301,7 @@ export function BillingDashboard({ scope, initial, initialError }: Props) {
             <h2 id="plans-title" className="text-[1.125rem] font-semibold tracking-tight text-ink">
               Plans
             </h2>
-            <Link href={`/pricing?for=${PRICING_FOR[summary.category]}`} className="text-[0.875rem] text-brand-ink underline-offset-4 hover:underline">
+            <Link href={`/pricing?for=${CATEGORY_SLUGS[summary.category]}`} className="text-[0.875rem] text-brand-ink underline-offset-4 hover:underline">
               Compare everything each plan includes
             </Link>
           </div>

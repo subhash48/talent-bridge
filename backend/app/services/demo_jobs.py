@@ -17,6 +17,7 @@ from collections.abc import Sequence
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing import limits, metering
 from app.core.config import settings
 from app.core.enums import DemoApplicationStatus, DemoPostingStatus, JobStatus
 from app.core.errors import AppError, BadRequestError, ConflictError, NotFoundError
@@ -26,7 +27,6 @@ from app.models.base import utcnow
 from app.schemas.demo import DemoJobCreate, DemoJobRead, DemoJobUpdate, GeneratedJobPosting, JobPostingBrief
 from app.services.ai.client import AIProvider
 from app.services.ai.job_posting_policy import apply_policy
-from app.services.ai_service import with_fallback
 from app.services.company_profile import job_source, workspace_company_id
 from app.services.demo_careers import PENDING_TTL
 
@@ -110,6 +110,8 @@ async def publish(session: AsyncSession, job_id: uuid.UUID) -> DemoJobRead:
         posting.published_at = now
         posting.closed_at = None
         posting.updated_at = now
+    if posting.job.status != JobStatus.OPEN:
+        await limits.check_can_open_job(session, posting.job.company_id, job_id=posting.job.id)
     posting.job.status = JobStatus.OPEN
     await session.commit()
     return await _read(session, posting)
@@ -143,14 +145,25 @@ async def close(session: AsyncSession, job_id: uuid.UUID) -> DemoJobRead:
 
 
 async def write_posting(
-    brief: JobPostingBrief, provider: AIProvider, company: Company | None = None
+    brief: JobPostingBrief,
+    provider: AIProvider,
+    company: Company | None = None,
+    *,
+    session: AsyncSession | None = None,
+    user: User | None = None,
 ) -> GeneratedJobPosting:
     """A draft from the AI job writer for the recruiter to review and edit, for their own company (its name
     and overview). Nothing is saved or published, and the posting policy leaves out anything that refers to
     a personal characteristic."""
     name = company.name if company else settings.organization_name
     overview = company.overview if company else settings.organization_overview
-    content, model_name = await with_fallback(provider, lambda p: p.write_job_posting(brief, name, overview))
+    content, model_name = await metering.run(
+        session,
+        user=user,
+        action="jobs.posting_draft",
+        provider=provider,
+        call=lambda p: p.write_job_posting(brief, name, overview),
+    )
     content, removed = apply_policy(content)
     return GeneratedJobPosting(draft=content, model_name=model_name, removed=removed)
 

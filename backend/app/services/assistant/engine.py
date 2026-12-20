@@ -199,6 +199,8 @@ async def handle(
             provider,
             proposal_kind=context.proposal_kind if context.proposal is not None else None,  # type: ignore[arg-type]
             has_selection=bool(context.selected),
+            session=session,
+            user=recruiter,
         )
         # Plain words (a job described, an availability filter, "their phone numbers", "ask them if they can
         # come Tuesday") read the same way whichever reader came first.
@@ -295,7 +297,9 @@ async def _plan(
         return await _cancel_in_context(session, recruiter, context, keep)
     if action == "create_job":
         company = await session.get(Company, recruiter.company_id) if recruiter.company_id else None
-        return await _create_job(row_id, intent.job or JobChanges(), keep, provider, company, request.text)
+        return await _create_job(
+            row_id, intent.job or JobChanges(), keep, provider, company, request.text, session=session, user=recruiter
+        )
     if action == "show_contacts":
         return await _show_contacts(session, recruiter, intent, context, keep)
     if action == "update_job":
@@ -597,6 +601,9 @@ async def _create_job(
     provider: AIProvider,
     company: Company | None,
     text: str = "",
+    *,
+    session: AsyncSession | None = None,
+    user: User | None = None,
 ) -> Outcome:
     if company is not None and company.workspace_mode == WorkspaceMode.SIMPLE:
         return _create_simple_job(row_id, changes, keep, company, text)
@@ -605,7 +612,7 @@ async def _create_job(
             reply='What\'s the job called? For example: "Create a Senior Product Designer role in New York, hybrid."',
             context=keep,
         )
-    draft, checks, model_name = await jobs.draft(changes, provider, company)
+    draft, checks, model_name = await jobs.draft(changes, provider, company, session=session, user=user)
     card = JobDraftCard(action_id=row_id, status=S.PROPOSED, draft=draft, missing=checks, model_name=model_name)
     return Outcome(
         reply=f"I drafted the **{draft.title}** role. Review it before creating: no job exists until you approve it.",

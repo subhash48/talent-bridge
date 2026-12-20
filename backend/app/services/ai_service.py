@@ -10,6 +10,7 @@ from dataclasses import replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing import metering
 from app.models import User
 from app.models.base import utcnow
 from app.schemas.ai import (
@@ -28,7 +29,13 @@ async def ask_candidate(
     session: AsyncSession, application_id: uuid.UUID, question: str, provider: AIProvider, actor: User | None
 ) -> AskCandidateResponse:
     context = await _context(session, application_id, actor)
-    content, model_name = await with_fallback(provider, lambda p: p.ask_candidate(context, question))
+    content, model_name = await metering.run(
+        session,
+        user=actor,
+        action="recruiter.ask",
+        provider=provider,
+        call=lambda p: p.ask_candidate(context, question),
+    )
     return AskCandidateResponse(answer=content.answer, sources=content.sources, model_name=model_name)
 
 
@@ -44,7 +51,13 @@ async def draft_message(
 ) -> DraftMessageResponse:
     """can_reply: whether they'll be able to reply when it's sent; by default, whether their messaging is on."""
     context = await candidate_context(session, application_id, actor, can_reply=can_reply)
-    content, model_name = await with_fallback(provider, lambda p: p.draft_message(context, purpose, instructions))
+    content, model_name = await metering.run(
+        session,
+        user=actor,
+        action="recruiter.draft",
+        provider=provider,
+        call=lambda p: p.draft_message(context, purpose, instructions),
+    )
     return DraftMessageResponse(subject=content.subject, body=content.body, purpose=purpose, model_name=model_name)
 
 
@@ -68,7 +81,8 @@ async def _context(session: AsyncSession, application_id: uuid.UUID, actor: User
 async def with_fallback[Result](
     provider: AIProvider, call: Callable[[AIProvider], Awaitable[Result]]
 ) -> tuple[Result, str]:
-    """Call the provider; if a hosted model fails, answer with the mock provider instead."""
+    """Call the provider; if a hosted model fails, answer with the mock provider instead. Unmetered: a request
+    someone makes goes through app/billing/metering.py instead, which spends their credits."""
     try:
         return await call(provider), provider.model
     except AIProviderError as exc:

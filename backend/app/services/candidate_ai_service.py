@@ -15,6 +15,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing import metering
 from app.core.enums import SenderType
 from app.models import Candidate
 from app.schemas.portal import CandidateAskResponse, CandidatePrep, MockFeedback
@@ -22,7 +23,6 @@ from app.services import resumes
 from app.services.ai.client import AIProvider
 from app.services.ai.context import parse_requirements
 from app.services.ai.portal_context import PortalContext, PortalInterviewFact
-from app.services.ai_service import with_fallback
 from app.services.candidate_portal_service import PortalRecord, require_record
 
 
@@ -92,7 +92,13 @@ async def ask(
     context = build_portal_context(
         record, utc_offset_minutes=utc_offset_minutes, resume=await resumes.latest_text(session, candidate.id)
     )
-    content, model_name = await with_fallback(provider, lambda p: p.assist_candidate(context, question))
+    content, model_name = await metering.run(
+        session,
+        user=candidate.user_id,
+        action="candidate.assistant",
+        provider=provider,
+        call=lambda p: p.assist_candidate(context, question),
+    )
     return CandidateAskResponse(answer=content.answer, model_name=model_name)
 
 
@@ -114,7 +120,13 @@ async def prepare(
         resume=await resumes.latest_text(session, candidate.id),
         interview_id=interview_id,
     )
-    content, model_name = await with_fallback(provider, lambda p: p.prepare_candidate(context))
+    content, model_name = await metering.run(
+        session,
+        user=candidate.user_id,
+        action="candidate.prep",
+        provider=provider,
+        call=lambda p: p.prepare_candidate(context),
+    )
     return CandidatePrep(
         # Company information is always the approved facts, whatever a model wrote.
         **content.model_dump(exclude={"company_info"}),
@@ -142,5 +154,11 @@ async def mock_feedback(
     context = build_portal_context(
         record, resume=await resumes.latest_text(session, candidate.id), interview_id=interview_id
     )
-    content, model_name = await with_fallback(provider, lambda p: p.mock_interview_feedback(context, question, answer))
+    content, model_name = await metering.run(
+        session,
+        user=candidate.user_id,
+        action="candidate.mock_feedback",
+        provider=provider,
+        call=lambda p: p.mock_interview_feedback(context, question, answer),
+    )
     return MockFeedback(feedback=content.answer, model_name=model_name)

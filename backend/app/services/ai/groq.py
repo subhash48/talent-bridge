@@ -4,6 +4,7 @@ for the recruiter assistant's voice input."""
 import httpx
 
 from app.core.config import settings
+from app.services.ai import usage
 from app.services.ai.client import AIProviderError
 from app.services.ai.llm import TRANSCRIPTION_PROMPT, LLMProvider
 
@@ -73,4 +74,5 @@ class GroqProvider(LLMProvider):
             text = response.json()["text"]
         except (ValueError, KeyError, TypeError) as exc:
             raise AIProviderError("groq returned no transcript") from exc
+        usage.record_transcription()
         return " ".join(str(text).split())

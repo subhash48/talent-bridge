@@ -27,6 +27,7 @@ from datetime import timedelta
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing import limits
 from app.core.config import settings
 from app.core.enums import CompanyStatus, UserRole
 from app.core.errors import ConflictError, ForbiddenError, GoneError, NotFoundError
@@ -117,6 +118,10 @@ async def create(
         raise ConflictError(OTHER_WORKSPACE, code="account_conflict")
     if user is not None and user.company_id == company.id and user.auth_user_id is not None:
         raise ConflictError(ALREADY_MEMBER, code="already_member")
+    # A seat for them, unless they already hold one (added before they had a sign-in). Counted with the open
+    # invitations, under a lock, so inviting can't overshoot the plan.
+    if user is None or user.company_id != company.id:
+        await limits.check_can_add_seat(session, company)
 
     now = utcnow()
     # One open invitation per address and workspace: a new one replaces the last, whose link stops working.
@@ -272,6 +277,10 @@ async def accept(session: AsyncSession, claims: TokenClaims, token: str, full_na
         raise ConflictError(OTHER_WORKSPACE, code="account_conflict")
     if holder is not None and holder.auth_user_id not in (None, account.id):
         raise ConflictError(LINKED_ELSEWHERE, code="account_conflict")
+    # Joining takes a seat: an invitation made while there was room can't take the workspace past its plan if
+    # others joined first. Someone already counted as a member keeps theirs.
+    if holder is None or holder.company_id != company.id:
+        await limits.check_can_add_seat(session, company, joining=True)
 
     # Claim it: only one request can, however many arrive at once.
     now = utcnow()

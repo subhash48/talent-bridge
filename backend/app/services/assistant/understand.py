@@ -8,8 +8,13 @@ of AssistantIntent, so typed and spoken requests, with or without a model, take 
 import logging
 import re
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.billing import metering
+from app.models import User
 from app.schemas.assistant import AssistantIntent
 from app.services import personal_characteristics
+from app.services.ai import usage as ai_usage
 from app.services.ai.client import AIProvider, AIProviderError
 from app.services.assistant import rules
 
@@ -44,14 +49,29 @@ async def understand(
     *,
     proposal_kind: rules.ProposalKind = None,
     has_selection: bool = False,
+    session: AsyncSession | None = None,
+    user: User | None = None,
 ) -> tuple[AssistantIntent, str]:
-    """The request as one structured action, and what read it (the model, or "rules")."""
+    """The request as one structured action, and what read it (the model, or "rules"). With a session and the
+    person asking, it spends their workspace's AI credits; without the AI (no credits, or a failure) the rules
+    read it."""
+    meter = await metering.start(session, user=user, action="assistant.understand", provider=provider)
     try:
-        intent, read_by = await provider.understand_request(text, context), provider.model
-    except AIProviderError as exc:
-        if provider.name != "mock":
-            logger.warning("assistant.understand_failed provider=%s error=%s", provider.name, exc)
-        return rules.parse(text, proposal_kind=proposal_kind, has_selection=has_selection), RULES
+        if meter.denied is not None:
+            meter.outcome = "fallback"
+            return rules.parse(text, proposal_kind=proposal_kind, has_selection=has_selection), RULES
+        meter.usage = ai_usage.start()
+        meter.attempts = 1
+        try:
+            intent, read_by = await provider.understand_request(text, context), provider.model
+        except AIProviderError as exc:
+            meter.outcome = "error"
+            if provider.name != "mock":
+                logger.warning("assistant.understand_failed provider=%s error=%s", provider.name, exc)
+            return rules.parse(text, proposal_kind=proposal_kind, has_selection=has_selection), RULES
+        meter.outcome = "ok"
+    finally:
+        await metering.finish(session, meter)
     if intent.action == "confirm" and not rules.is_approval(text):
         # Only a plain approval approves: "Okay, add Kubernetes too" is the change it asks for, read again.
         return rules.parse(text, proposal_kind=proposal_kind, has_selection=has_selection), RULES

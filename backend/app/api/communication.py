@@ -6,8 +6,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 
-from app.core.dependencies import AIProviderDep, EmailProviderDep, RecruiterDep, SessionDep
-from app.core.enums import CommunicationRuleKey
+from app.billing import limits
+from app.core.dependencies import AIProviderDep, EmailProviderDep, RecruiterDep, SessionDep, WorkspaceDep
+from app.core.enums import CommunicationRuleKey, WorkspaceMode
 from app.schemas.communication import (
     AttentionList,
     CommunicationAnalytics,
@@ -43,10 +44,13 @@ async def application_communication(application_id: UUID, session: SessionDep) -
 
 @router.get("/communication/analytics", response_model=CommunicationAnalytics, summary="Communication analytics")
 async def communication_analytics(
-    session: SessionDep, days: Annotated[int, Query(ge=1, le=365)] = 30
+    session: SessionDep, workspace: WorkspaceDep, days: Annotated[int, Query(ge=1, le=365)] = 30
 ) -> CommunicationAnalytics:
     """Overdue updates, time between updates, unanswered messages, SLA compliance, interview
-    confirmations, AI drafts and the recruiter time they saved (an estimate)."""
+    confirmations, AI drafts and the recruiter time they saved (an estimate). A recruiting team's Recruitment
+    analytics, from the Plus plan up (403 plan_upgrade_required below it)."""
+    if workspace.mode == WorkspaceMode.FULL:
+        await limits.require_feature(session, workspace.company, "recruiter.analytics", "Recruitment analytics")
     return await analytics.communication_analytics(session, days)
 
 

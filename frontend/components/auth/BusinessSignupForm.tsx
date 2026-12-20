@@ -12,23 +12,21 @@ import { Input } from "@/components/ui/Input";
 import { authErrorMessage, authRedirectUrl } from "@/lib/auth";
 import { MIN_PASSWORD, passwordProblem } from "@/lib/password";
 import { SUPABASE_CONFIGURED, createClient } from "@/lib/supabase";
-import type { WorkspaceMode } from "@/types/workspace";
 
 type Form = { fullName: string; email: string; password: string; confirm: string };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function onboardingPath(mode: WorkspaceMode | null): string {
-  return mode ? `/onboarding/workspace?mode=${mode}` : "/onboarding/workspace";
-}
+/** Where a new small business account goes once its email is verified: the business's details. */
+export const BUSINESS_ONBOARDING_PATH = "/onboarding/workspace";
 
 /**
- * An employer's own sign-in, for setting up their company's workspace. Supabase Auth keeps the password and
- * sends the verification email; its link opens the workspace set-up, where they say how they hire. Nothing
- * exists in Hirvello until then, and the email must be verified first. Google does the same in one step: its
- * address is already verified, so /auth/continue goes straight to the workspace set-up.
+ * A small business owner's own sign-in, for setting up Simple Hire. Supabase Auth keeps the password and sends the
+ * verification email; its link opens the business's details, then Simple Hire. Nothing exists in Hirvello until
+ * then, and the email must be verified first. Google does the same in one step: its address is already verified, so
+ * /auth/continue goes straight to the business's details. Recruiting teams don't sign up here: Hirvello invites them.
  */
-export function EmployerSignupForm({ mode }: { mode: WorkspaceMode | null }) {
+export function BusinessSignupForm() {
   const [form, setForm] = useState<Form>({ fullName: "", email: "", password: "", confirm: "" });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +37,7 @@ export function EmployerSignupForm({ mode }: { mode: WorkspaceMode | null }) {
   const email = form.email.trim();
   const problems = {
     fullName: form.fullName.trim() ? undefined : "Enter your name.",
-    email: EMAIL.test(email) ? undefined : "Enter your work email address.",
+    email: EMAIL.test(email) ? undefined : "Enter your email address.",
     password: passwordProblem(form.password, email) ?? undefined,
     confirm: form.confirm === form.password ? undefined : "The passwords don't match.",
   };
@@ -57,14 +55,14 @@ export function EmployerSignupForm({ mode }: { mode: WorkspaceMode | null }) {
     setPending(true);
     setError(null);
     setTaken(false);
-    const next = onboardingPath(mode);
+    const next = BUSINESS_ONBOARDING_PATH;
     const { data, error: signUpError } = await createClient().auth.signUp({
       email,
       password: form.password,
       options: {
         emailRedirectTo: authRedirectUrl(next),
         // Shown back on the set-up page; it grants nothing. The API makes the workspace once it's asked to.
-        data: { full_name: form.fullName.trim(), account_type: "employer", hire_mode: mode },
+        data: { full_name: form.fullName.trim(), account_type: "business" },
       },
     });
     if (signUpError) {
@@ -82,7 +80,7 @@ export function EmployerSignupForm({ mode }: { mode: WorkspaceMode | null }) {
       setSentTo(email);
       return;
     }
-    window.location.assign(next);
+    window.location.replace(next); // only when the project skips email verification
   }
 
   if (!SUPABASE_CONFIGURED) return <AuthAlert>Creating an account isn&apos;t available right now.</AuthAlert>;
@@ -91,25 +89,25 @@ export function EmployerSignupForm({ mode }: { mode: WorkspaceMode | null }) {
     return (
       <AuthAlert tone="success">
         Check your email to verify it. We sent a link to <strong className="font-medium">{sentTo}</strong>. Open it on
-        this device to set up your workspace.
+        this device to set up your business.
       </AuthAlert>
     );
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <GoogleButton audience="employer" intent="signup" mode={mode} disabled={pending} />
+      <GoogleButton audience="business" intent="signup" disabled={pending} />
       <AuthDivider>or sign up with email</AuthDivider>
       <form onSubmit={signUp} noValidate className="flex flex-col gap-4">
         {error && <AuthAlert>{error}</AuthAlert>}
         {taken && (
           <AuthAlert tone="info">
             An account with this email already exists.{" "}
-            <Link href="/login?as=employer" className="font-medium underline underline-offset-4">
+            <Link href="/login?as=business" className="font-medium underline underline-offset-4">
               Sign in instead
             </Link>
             , or{" "}
-            <Link href="/forgot-password?as=employer" className="font-medium underline underline-offset-4">
+            <Link href="/forgot-password?as=business" className="font-medium underline underline-offset-4">
               reset your password
             </Link>
             .
@@ -128,7 +126,7 @@ export function EmployerSignupForm({ mode }: { mode: WorkspaceMode | null }) {
             aria-describedby={shown.fullName ? fieldErrorId("full-name") : undefined}
           />
         </Field>
-        <Field label="Work email" htmlFor="email" error={shown.email}>
+        <Field label="Email" htmlFor="email" error={shown.email}>
           <Input
             id="email"
             type="email"

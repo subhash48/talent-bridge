@@ -3,29 +3,33 @@
 import { Building2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
-import { MODES } from "@/components/auth/WorkspaceSetupForm";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
-import { cn } from "@/lib/utils";
+import { SUPPORT_EMAIL } from "@/components/site/contact";
 import { errorMessage } from "@/services/api";
 import { updateWorkspace } from "@/services/workspace";
-import type { Workspace, WorkspaceMode } from "@/types/workspace";
+import type { Workspace } from "@/types/workspace";
+
+const HOW_IT_HIRES = {
+  full: { title: "Full Recruiting Workspace", text: "Pipelines, interviews, scorecards and your recruiting team." },
+  simple: { title: "Simple Hire", text: "Post a job, review applicants and hire, with Bobby's help." },
+} as const;
 
 /**
- * The company's workspace: its name, where it is, and how it hires: the Full Recruiting Workspace or Simple
- * Hire. Admins change them; everyone else sees them. Switching changes only what the team sees: every job,
- * applicant and message stays as it is. The page opens again in the new one.
+ * The company's workspace: its name and where it is, which its admins change, and how it hires, which only
+ * Hirvello changes (a small business doesn't turn itself into a recruiting team). A small business Hirvello hasn't
+ * verified yet is told about its limit on open jobs.
  */
 export function WorkspaceSettingsCard({ workspace }: { workspace: Workspace }) {
   const [name, setName] = useState(workspace.name);
   const [location, setLocation] = useState(workspace.location ?? "");
-  const [mode, setMode] = useState<WorkspaceMode>(workspace.mode);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const can = workspace.canManage;
+  const hires = HOW_IT_HIRES[workspace.mode];
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,11 +38,7 @@ export function WorkspaceSettingsCard({ workspace }: { workspace: Workspace }) {
     setError(null);
     setSaved(false);
     try {
-      const updated = await updateWorkspace({ name: name.trim(), location: location.trim() || null, mode });
-      if (updated.mode !== workspace.mode) {
-        window.location.assign(updated.mode === "simple" ? "/hire" : "/recruiter");
-        return;
-      }
+      await updateWorkspace({ name: name.trim(), location: location.trim() || null });
       setSaved(true);
     } catch (cause) {
       setError(errorMessage(cause));
@@ -67,34 +67,24 @@ export function WorkspaceSettingsCard({ workspace }: { workspace: Workspace }) {
             />
           </Field>
         </div>
-        <fieldset disabled={!can}>
-          <legend className="text-xs font-medium text-charcoal">How your company hires</legend>
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {MODES.map(({ value, title, text }) => (
-              <label
-                key={value}
-                className={cn(
-                  "flex cursor-pointer flex-col gap-1 rounded-[12px] border p-3.5 has-[:disabled]:cursor-default has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-brand/55",
-                  mode === value ? "border-brand-ink bg-brand-soft/60" : "border-border",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="workspace-mode"
-                  value={value}
-                  checked={mode === value}
-                  onChange={() => setMode(value)}
-                  className="sr-only"
-                />
-                <span className="text-sm font-semibold text-ink">{title}</span>
-                <span className="text-xs leading-snug text-stone">{text}</span>
-              </label>
-            ))}
-          </div>
+        <div className="rounded-[12px] border border-border p-3.5" data-testid="workspace-mode">
+          <p className="text-xs font-medium text-charcoal">How your company hires</p>
+          <p className="mt-1 text-sm font-semibold text-ink">{hires.title}</p>
+          <p className="text-xs leading-snug text-stone">{hires.text}</p>
           <p className="mt-2 text-xs text-faint">
-            Switching changes only what your team sees. Jobs, applicants and messages stay as they are.
+            To change how your company hires, contact{" "}
+            <a className="font-medium text-brand-ink underline-offset-2 hover:underline" href={`mailto:${SUPPORT_EMAIL}`}>
+              {SUPPORT_EMAIL}
+            </a>
+            .
           </p>
-        </fieldset>
+        </div>
+        {workspace.mode === "simple" && !workspace.verified && (
+          <p className="rounded-[12px] bg-brand-soft/60 p-3.5 text-xs leading-relaxed text-charcoal" data-testid="unverified-note">
+            Your business is new to Hirvello, so up to three jobs can be open on the job board at a time. Hirvello
+            lifts the limit once we&apos;ve verified your business.
+          </p>
+        )}
         {error && <p className="text-sm text-danger">{error}</p>}
         {saved && !error && <p className="text-sm text-success">Saved.</p>}
         {can ? (

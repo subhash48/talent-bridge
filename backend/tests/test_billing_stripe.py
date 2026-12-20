@@ -320,6 +320,20 @@ async def test_a_redelivered_event_changes_nothing_twice(
         assert row is not None and (row.status, row.attempts) == ("processed", 1)
 
 
+async def test_an_event_cant_hand_an_account_another_customers_subscription(
+    client: AsyncClient, anonymous: AsyncClient, stripe: FakeStripe, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    session = await checkout(client, stripe, "candidate_plus")
+    theirs = stripe.subscribe("cus_test_someone_else", "candidate_pro")
+    # An event for this account's customer that names a subscription of someone else's: Hirvello reads only the
+    # account's own customer's subscriptions, finds no such one, and changes nothing.
+    response = await deliver(anonymous, "customer.subscription.updated", {**theirs, "customer": session["customer"]})
+    assert response.status_code == 200
+    assert (await client.get(CANDIDATE)).json()["plan"] == "candidate_basic"
+    assert await history(sessions) == []
+    assert not any(theirs["id"] in request["path"] for request in stripe.requests)  # never asked for by id
+
+
 async def test_events_arriving_out_of_order_still_leave_stripes_current_state(
     client: AsyncClient, anonymous: AsyncClient, stripe: FakeStripe, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
@@ -563,7 +577,10 @@ async def test_invoices_are_the_customers_own_and_only_stripes_https_links(
     ]  # fmt: skip
     items = (await client.get(f"{CANDIDATE}/invoices")).json()
     assert [i["number"] for i in items] == ["HIR-0001", "HIR-0002"]  # drafts aren't invoices yet
-    assert (items[0]["amount_paid_cents"], items[0]["hosted_invoice_url"]) == (999, "https://invoice.stripe.com/i/in_paid")
+    assert (items[0]["amount_paid_cents"], items[0]["hosted_invoice_url"]) == (
+        999,
+        "https://invoice.stripe.com/i/in_paid",
+    )
     assert (items[1]["hosted_invoice_url"], items[1]["invoice_pdf"]) == (None, None)  # only Stripe's https links
     # Another workspace never sees them, nor this candidate's account at all.
     assert (await client.get(f"{WORKSPACE}/invoices", headers=sam)).json() == []

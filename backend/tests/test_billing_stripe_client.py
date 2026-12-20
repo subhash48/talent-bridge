@@ -87,6 +87,24 @@ async def test_requests_carry_the_key_version_and_idempotency_key() -> None:
     assert sent["params"]["metadata"] == {"billing_account_id": "x"}
 
 
+@pytest.mark.parametrize(
+    "bad",
+    ["", "../customers", "sub_1/../../customers", "sub_1?expand[]=customer", "sub 1", "sub_1#x", "%2e%2e", "x" * 256],
+)
+async def test_only_plain_stripe_ids_become_part_of_a_path(bad: str) -> None:
+    fake = FakeStripe()
+    for call in (
+        fake.client.retrieve_subscription,
+        fake.client.retrieve_subscription_schedule,
+        fake.client.retrieve_product,
+        fake.client.expire_checkout_session,
+    ):
+        with pytest.raises(StripeError) as refused:
+            await call(bad)
+        assert refused.value.code == "invalid_id"
+    assert fake.requests == []  # refused before anything was sent
+
+
 async def test_stripe_errors_and_outages_become_stripe_errors() -> None:
     fake = FakeStripe()
     fake.fail = lambda method, path: 402

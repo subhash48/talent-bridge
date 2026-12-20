@@ -459,7 +459,13 @@ async def _process(
         subscription_id = invoice_subscription_id(obj)
     if not subscription_id:
         return account.id
-    data = await stripe.retrieve_subscription(subscription_id)
+    # Read it from the subscriptions of the customer Hirvello already has on record for this account. The event only
+    # says which one: nothing from it goes into a request to Stripe, and it can't point at another customer's.
+    owned = await stripe.list_subscriptions(account.stripe_customer_id or "")
+    data = next((item for item in owned if item.get("id") == subscription_id), None)
+    if data is None:
+        logger.warning("billing.subscription_not_owned event=%s type=%s account=%s", event_id, kind, account.id)
+        return account.id
     applied = await apply_subscription(session, stripe, account, data, event_id=event_id)
     if kind == "customer.subscription.trial_will_end":
         await history(

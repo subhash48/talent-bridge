@@ -14,6 +14,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 import time
 from functools import cache
 from typing import Any
@@ -35,6 +36,18 @@ class StripeError(Exception):
         super().__init__(message)
         self.status = status
         self.code = code
+
+
+# A Stripe object id (cus_..., sub_..., cs_test_..., hirvello_candidate_plus): the only thing ever put into a request's
+# path, so no value can change which endpoint a request reaches.
+STRIPE_ID = re.compile(r"[A-Za-z0-9_]{3,255}")
+
+
+def path_id(value: str) -> str:
+    """The id, checked to be a plain Stripe id before it becomes part of a URL."""
+    if not isinstance(value, str) or not STRIPE_ID.fullmatch(value):
+        raise StripeError("That isn't a Stripe id.", code="invalid_id")
+    return value
 
 
 class InvalidSignature(Exception):
@@ -196,7 +209,7 @@ class StripeClient:
 
     async def expire_checkout_session(self, session_id: str) -> None:
         try:
-            await self._request("POST", f"/v1/checkout/sessions/{session_id}/expire")
+            await self._request("POST", f"/v1/checkout/sessions/{path_id(session_id)}/expire")
         except StripeError as exc:
             # Only an open session can be expired; a completed or already expired one is fine to leave.
             if exc.status not in (400, 404):
@@ -208,16 +221,18 @@ class StripeClient:
     # Subscriptions and invoices
 
     async def retrieve_subscription(self, subscription_id: str) -> dict[str, Any]:
-        return await self._request("GET", f"/v1/subscriptions/{subscription_id}")
+        return await self._request("GET", f"/v1/subscriptions/{path_id(subscription_id)}")
 
     async def list_subscriptions(self, customer_id: str) -> list[dict[str, Any]]:
-        page = await self._request("GET", "/v1/subscriptions", {"customer": customer_id, "status": "all", "limit": 20})
+        """The customer's subscriptions in every status, newest first (Stripe's maximum page: one customer is one
+        Hirvello account, which has one subscription at a time)."""
+        page = await self._request("GET", "/v1/subscriptions", {"customer": customer_id, "status": "all", "limit": 100})
         return list(page.get("data", []))
 
     async def retrieve_subscription_schedule(self, schedule_id: str) -> dict[str, Any]:
         """With each phase's price expanded: its lookup_key says which plan a future phase is."""
         return await self._request(
-            "GET", f"/v1/subscription_schedules/{schedule_id}", {"expand": ["phases.items.price"]}
+            "GET", f"/v1/subscription_schedules/{path_id(schedule_id)}", {"expand": ["phases.items.price"]}
         )
 
     async def list_invoices(self, customer_id: str, limit: int = 24) -> list[dict[str, Any]]:
@@ -234,7 +249,7 @@ class StripeClient:
 
     async def retrieve_product(self, product_id: str) -> dict[str, Any] | None:
         try:
-            return await self._request("GET", f"/v1/products/{product_id}")
+            return await self._request("GET", f"/v1/products/{path_id(product_id)}")
         except StripeError as exc:
             if exc.status == 404:
                 return None

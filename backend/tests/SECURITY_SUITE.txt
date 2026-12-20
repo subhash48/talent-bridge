@@ -1,0 +1,22 @@
+# The security suite (docs/CI-CD.md, Security Validation): sign-in, authorization and escalation, tenant isolation,
+# row-level security, uploads, rate limits and what the API exposes. CI runs these files on Postgres in the
+# "Authorization Tests" job and leaves them out of "Backend CI", so each test runs once per pipeline.
+# One file per line; a file named here must exist (CI checks).
+tests/test_auth.py
+tests/test_signup.py
+tests/test_google_identity.py
+tests/test_supabase_admin.py
+tests/test_portal_accounts.py
+tests/test_onboarding_access.py
+tests/test_workspaces.py
+tests/test_candidate_applications.py
+tests/test_candidate_messaging.py
+tests/test_candidate_context.py
+tests/test_audit.py
+tests/test_screening.py
+tests/test_demographics.py
+tests/test_rls.py
+tests/test_demo_careers.py
+tests/test_careers.py
+tests/test_contact.py
+tests/test_health.py

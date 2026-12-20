@@ -1097,7 +1097,8 @@ alter publication supabase_realtime add table change_feed;
 | POST | `/v1/ai/missing-info` | staff | Gaps in profile or process |
 | POST | `/v1/demo/reset` | demo users | Reseed the demo org (exists only when `DEMO_MODE`) |
 | POST | `/v1/internal/sweep` | cron | Time-based rules (shared-secret header) |
-| GET | `/healthz` | public | Liveness, plus a DB check |
+| GET | `/health` | public | Liveness, the database kind and the deployed commit |
+| GET | `/health/ready` | public | Readiness: the database answers (503 if not) |
 
 ### 8.5 Key response shapes
 
@@ -1697,7 +1698,7 @@ Sourcing, calendar sync and scheduling UI, email delivery, file uploads, offer w
 - Private Storage buckets; signed URLs (≤5 min) issued after authorization; production adds malware scanning on upload.
 - Bearer tokens (not cookies) to the API, so CSRF doesn't apply there. Next.js server actions keep their built-in origin checks.
 - AI output is rendered as sanitized Markdown (no raw HTML) to prevent XSS via model output.
-- CORS restricted to the web origin. Security headers (CSP, HSTS, frame-ancestors) on Vercel.
+- CORS restricted to the web origin. Security headers on every website response (`frontend/lib/security-headers.ts`): HSTS, `nosniff`, a referrer policy, a permissions policy, and a CSP limited to `frame-ancestors` (the site itself and the Marketing Studio); previews add `noindex`.
 - The cron endpoint is protected by a shared secret and is idempotent.
 - Demo mode: separate project, demo accounts only, switcher and reset refuse to run outside `DEMO_MODE`, no real personal data.
 

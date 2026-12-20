@@ -44,14 +44,16 @@ output, and may be committed or moved by its owner.
 
 | Branch | Role | What a push does |
 | --- | --- | --- |
-| `main` | Production | Vercel deploys the website to production; Railway redeploys the backend |
-| `staging` | Integration: changes meet here and are tested together before production | A Vercel preview build only |
-| `feature/<name>` | One piece of work, branched from `staging` | A Vercel preview build only |
+| `main` | Production | `production.yml`: release validation, CI, deploy, smoke tests |
+| `staging` | Integration and QA | `staging.yml`: CI, full regression, staging deploy and live checks |
+| `feat/<name>`, `fix/<name>` | One change, branched from `staging` | nothing until its pull request (CI) |
+| `hotfix/<name>` | An urgent production fix, branched from `main` | nothing until its pull request into `main` |
 
-Work moves one way: a feature branch opens a pull request into `staging`; once `staging` has been checked, `staging`
-opens a pull request into `main`. Nobody pushes to `main` directly, and nothing is force-pushed to `main` or `staging`.
-Vercel previews still use the production environment values until staging services exist, so a preview talks to the
-live Supabase project and API: test on a preview as carefully as on the live site.
+Work moves one way: a feature branch opens a pull request into `staging`; a release is a pull request from `staging`
+into `main`, which needs staging's validation. Nobody pushes to `main` or `staging` directly, and nothing is
+force-pushed to them. [CI-CD.md](CI-CD.md) has the whole pipeline. Until staging has its own services
+([environments.md](environments.md#setting-up-staging)), Vercel previews use the production environment values, so a
+preview talks to the live Supabase project and API: test on a preview as carefully as on the live site.
 
 ## Branches to merge carefully
 
@@ -64,9 +66,5 @@ At the time of the audit, these branches were ahead of `main` and touch files th
   address from `lib/cms/config.ts`.
 - **`feat/three-sign-ins`**: touches `pricing/page.tsx`, `RecruitersSection`, `SmallBusinessSection` and
   `e2e/journeys.mjs`.
-- **`feature/ci-cd`** (not pushed): adds `.github/workflows/` and `scripts/ci/check_env_exposure.py`, and changes
-  `frontend/package.json`. When it lands, add `SANITY_API_READ_TOKEN` and `SANITY_REVALIDATE_SECRET` to the script's
-  `SERVER_SECRETS` (so CI's canary build proves they never reach the browser), and add Studio jobs (`npm ci`,
-  `npm run typecheck`, `npm run validate`, `npm test`, `npm run build` in `studio/`).
-
-`main` has no GitHub Actions workflows; Vercel and Railway deploy from their own Git integrations.
+- **`feature/ci-cd`** (not pushed): an earlier CI branch. `feat/ci-cd-pipeline` replaces it (the Sanity secrets are in
+  `SERVER_SECRETS`, and the Studio has its own CI job); it can be deleted once that merges.

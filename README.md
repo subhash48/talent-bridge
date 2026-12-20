@@ -17,8 +17,10 @@ Each employer is its own workspace, and none sees another's applicants. Every me
 - `backend/` — FastAPI service under `/api/v1`: accounts and workspaces, jobs, candidates, applications, interviews, messages, communication (SLA rules, drafts, delivery, analytics), the assistants, the careers site, the website's contact form and an optional Ashby integration.
 - `supabase/` — Postgres migrations (`001`–`029`) and the demo seed (`seed.sql`, generated from `backend/app/db/seed_data.py`).
 - `studio/` — the Marketing Studio (Sanity), where the marketing team edits the website and the blog and publishes without a deploy ([docs/marketing-studio.md](docs/marketing-studio.md)).
-- `e2e/` — the three journeys end to end in a real browser ([e2e/README.md](e2e/README.md)).
-- `docs/` — the architecture, the Marketing Studio, and the repository layout with what is kept out of Git ([docs/repository.md](docs/repository.md)).
+- `e2e/` — the journeys end to end in a real browser ([e2e/README.md](e2e/README.md)).
+- `scripts/` — the checks (`scripts/check.sh`, `npm run …` at the root), CI helpers (`scripts/ci/`) and the migration runner (`scripts/db/migrate.py`); `loadtest/` — the k6 load test.
+- `.github/` — the CI/CD workflows ([docs/CI-CD.md](docs/CI-CD.md)).
+- `docs/` — the architecture, the Marketing Studio, the repository layout ([docs/repository.md](docs/repository.md)), CI/CD ([docs/CI-CD.md](docs/CI-CD.md)), environments and every variable ([docs/environments.md](docs/environments.md)), testing and the QA checklist ([docs/testing.md](docs/testing.md)) and the runbook ([docs/runbook.md](docs/runbook.md)). [CLAUDE.md](CLAUDE.md) has the standing rules for changing the repository.
 
 ## Quickstart
 
@@ -396,7 +398,16 @@ none of them can be done from the code:
 
 Never commit real secrets.
 
-**Checks.** Backend: `python -m pytest` (in-memory SQLite; set `TALENT_BRIDGE_TEST_POSTGRES_URL` to a throwaway Postgres to run them there too, including the migration tests) and `ruff check app tests`. Frontend: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`. Marketing Studio (in `studio/`): `npm run typecheck`, `npm run validate`, `npm test`, `npm run build`. End to end: `bash e2e/run.sh` ([e2e/README.md](e2e/README.md)).
+**Checks.** From the root: `npm run lint`, `npm run typecheck`, `npm run test:unit`, and with a local Postgres
+`npm run test:integration`, `npm run test:db` and `npm run test:e2e` ([docs/testing.md](docs/testing.md) lists every
+level). Backend alone: `python -m pytest` in `backend/` (in-memory SQLite; `TALENT_BRIDGE_TEST_POSTGRES_URL` runs it on
+a throwaway Postgres) and `ruff check app tests`. Website: `npm test`, `npm run lint`, `npm run typecheck`,
+`npm run build` in `frontend/`. Studio: `npm run typecheck`, `npm run validate`, `npm test`, `npm run build` in
+`studio/`. End to end: `bash e2e/run.sh` ([e2e/README.md](e2e/README.md)).
+
+**Branches and releases.** Work on `feat/*` or `fix/*` from `staging` and open pull requests into `staging`; a release
+is a pull request from `staging` into `main`. CI must pass (*Required Quality Gate*), and production deploys only from
+`main` ([docs/CI-CD.md](docs/CI-CD.md)).
 
 ## Architecture
 

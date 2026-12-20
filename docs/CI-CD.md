@@ -54,6 +54,9 @@ k6).
   token and no secrets. Nothing in `ci.yml`, `security.yml` or `e2e.yml` reads a secret.
 - Deploy credentials live in the `staging` and `production` GitHub environments only, so only jobs that declare the
   environment (and, for production, are approved) receive them.
+- No input is compared with `false`. On a push or pull request every input is null, and GitHub's expressions compare
+  null and `false` as equal, so `inputs.e2e != false` would skip the journeys on every pull request (and the gate
+  would accept it). Write `toJSON(inputs.e2e) != 'false'`.
 
 ## Quality gates
 

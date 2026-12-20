@@ -7,6 +7,8 @@
 - No workflow runs on pull_request_target or workflow_run: both run with secrets on code a pull request controls.
 - Every workflow sets top-level `permissions:` (the token gets nothing it wasn't given).
 - Every job has `timeout-minutes` (a job that calls a reusable workflow inherits that workflow's).
+- No input is compared with `false`: GitHub's expressions coerce null (any input on a push or pull request) and
+  false to 0, so `inputs.x != false` is false when nothing was passed. Use `toJSON(inputs.x) != 'false'`.
 
 Standard library only: it reads the YAML as text, which is enough for these rules.
 """
@@ -18,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 USES = re.compile(r"^\s*(?:-\s+)?uses:\s*([^\s#]+)\s*(#.*)?$")
 PINNED = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+INPUT_VS_FALSE = re.compile(r"\binputs\.[\w-]+\s*[!=]=\s*false\b")
 
 
 def jobs(text: str) -> dict[str, str]:
@@ -46,6 +49,8 @@ def main() -> int:
         name = path.relative_to(ROOT).as_posix()
         text = path.read_text(encoding="utf-8")
         for number, line in enumerate(text.splitlines(), 1):
+            if INPUT_VS_FALSE.search(line):
+                problems.append(f"{name}:{number}: null and false compare equal; use toJSON(inputs.x) != 'false'")
             match = USES.match(line)
             if not match or match.group(1).startswith("./"):
                 continue

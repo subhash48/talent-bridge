@@ -263,7 +263,8 @@ jobs:
 
   e2e:
     name: Sanity and E2E
-    if: ${{ inputs.e2e != false }}
+    # On a pull request `inputs` is empty, and GitHub compares null and false as equal: toJSON tells them apart.
+    if: ${{ toJSON(inputs.e2e) != 'false' }}
     uses: ./.github/workflows/e2e.yml
     with:
       suite: critical
@@ -310,7 +311,7 @@ jobs:
       - name: Every mandatory check passed
         env:
           RESULTS: ${{ toJSON(needs) }}
-          E2E_WANTED: ${{ inputs.e2e != false }}
+          E2E_WANTED: ${{ toJSON(inputs.e2e) != 'false' }}
         run: |
           {
             echo "| Check | Result |"

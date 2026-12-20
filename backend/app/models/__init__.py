@@ -6,6 +6,15 @@ from app.models.application import Application, CandidateStageHistory
 from app.models.assistant import AssistantAction
 from app.models.audit import AIGeneration, AuditEvent
 from app.models.base import Base
+from app.models.billing import (
+    AICreditPeriod,
+    AICreditTransaction,
+    BillingAccount,
+    BillingEvent,
+    BillingGrant,
+    BillingHistory,
+    BillingSubscription,
+)
 from app.models.candidate import Candidate
 from app.models.career import CareerProject, CopilotDocument, JobAlert, JobView, SavedJob, TrackedApplication
 from app.models.communication import CommunicationDraft, CommunicationRule, MessageDelivery
@@ -33,6 +42,8 @@ from app.models.user import User
 
 __all__ = [
     "AIAnalysis",
+    "AICreditPeriod",
+    "AICreditTransaction",
     "AIGeneration",
     "Application",
     "AshbySyncState",
@@ -40,6 +51,11 @@ __all__ = [
     "AssistantAction",
     "AuditEvent",
     "Base",
+    "BillingAccount",
+    "BillingEvent",
+    "BillingGrant",
+    "BillingHistory",
+    "BillingSubscription",
     "Candidate",
     "CandidateActivity",
     "CandidateDemographics",

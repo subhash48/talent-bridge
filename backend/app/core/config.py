@@ -139,6 +139,36 @@ class Settings(BaseSettings):
     # unless this is true, and always when ENVIRONMENT=production.
     enable_ashby_demo: bool = False
 
+    # Billing (docs/billing.md). BILLING_ENFORCED off (the default) computes and shows every plan, limit and credit
+    # balance and records AI usage, but blocks nothing: every account keeps the access it has. Turning it on is the
+    # owner's decision, after the production activation checklist.
+    billing_enforced: bool = False
+    # Stripe Billing. A test key (sk_test_ or rk_test_) unless STRIPE_ALLOW_LIVE is true: a live key is otherwise
+    # refused, so nobody is charged by accident. Without a key and a webhook secret, billing pages show the plans and
+    # say payments aren't switched on.
+    stripe_secret_key: SecretStr | None = None
+    stripe_webhook_secret: SecretStr | None = None
+    stripe_allow_live: bool = False
+    stripe_api_url: str = "https://api.stripe.com"
+    # Every request pins this version, and the webhook endpoint must be created with the same one
+    # (python -m app.db.billing stripe-setup does), so the payloads always have the shape the code reads.
+    stripe_api_version: str = "2025-03-31.basil"
+    stripe_timeout_seconds: float = 20.0
+    # The customer portal configuration for each category, as JSON ({"candidate": "bpc_...", ...}). Each lets its
+    # customers switch only between their own category's prices (stripe-setup creates them).
+    stripe_portal_configurations: dict[str, str] = {}
+    # Stripe Tax on checkout. Off until the owner approves tax collection and registers where it's due.
+    stripe_automatic_tax: bool = False
+    # Promotion codes (founding-customer offers) on the checkout page.
+    billing_allow_promotion_codes: bool = True
+    # How long a subscription whose payment failed keeps its plan while Stripe retries the card.
+    billing_grace_days: int = Field(default=7, ge=0, le=30)
+    # A no-card trial a candidate or small business may start once, from its billing page. 0 (the default): only
+    # Hirvello's administrators give trials.
+    billing_trial_days: int = Field(default=0, ge=0, le=90)
+    # Overrides app/services/ai/usage.MODEL_PRICES, as JSON: {"model": [input_usd_per_million, output_usd_per_million]}.
+    ai_model_prices: dict[str, tuple[float, float]] = {}
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
@@ -197,6 +227,26 @@ class Settings(BaseSettings):
     def ashby_demo_enabled(self) -> bool:
         """Demo jobs and the demo careers site are on: ENABLE_ASHBY_DEMO=true, outside production."""
         return self.enable_ashby_demo and self.environment != "production"
+
+    @property
+    def stripe_mode(self) -> Literal["test", "live"] | None:
+        """Which Stripe the key reaches: test mode, live mode, or None without a key."""
+        if self.stripe_secret_key is None:
+            return None
+        key = self.stripe_secret_key.get_secret_value()
+        if key.startswith(("sk_test_", "rk_test_")):
+            return "test"
+        if key.startswith(("sk_live_", "rk_live_")):
+            return "live"
+        return None
+
+    @property
+    def stripe_enabled(self) -> bool:
+        """Payments are switched on: a Stripe key Hirvello may use (test, or live with STRIPE_ALLOW_LIVE) and the
+        webhook secret that makes Stripe's events trustworthy."""
+        mode = self.stripe_mode
+        allowed = mode == "test" or (mode == "live" and self.stripe_allow_live)
+        return allowed and self.stripe_webhook_secret is not None
 
     @property
     def allowed_origins(self) -> list[str]:

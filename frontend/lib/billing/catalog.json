@@ -1,0 +1,495 @@
+{
+  "version": "2026-12-20",
+  "currency": "usd",
+  "annual_months": 10,
+  "categories": [
+    "candidate",
+    "small_business",
+    "recruiter"
+  ],
+  "features": {
+    "candidate.profile": {
+      "label": "Candidate profile",
+      "availability": "available",
+      "detail": ""
+    },
+    "candidate.job_discovery": {
+      "label": "Job discovery",
+      "availability": "available",
+      "detail": "The job board and job alerts."
+    },
+    "candidate.applications": {
+      "label": "Job applications",
+      "availability": "available",
+      "detail": "Apply to any job, on any plan."
+    },
+    "candidate.tracking": {
+      "label": "Application tracking",
+      "availability": "available",
+      "detail": "Every application, its stage and its messages in one place."
+    },
+    "candidate.interview_notifications": {
+      "label": "Interview notifications",
+      "availability": "available",
+      "detail": "Interview invitations and changes in your portal."
+    },
+    "candidate.copilot_basic": {
+      "label": "Basic Career Copilot",
+      "availability": "available",
+      "detail": "What your résumé shows for a job, who to contact, and answers about your applications."
+    },
+    "candidate.resume_analysis": {
+      "label": "AI résumé analysis",
+      "availability": "available",
+      "detail": "The requirements your résumé doesn't show yet, with resources."
+    },
+    "candidate.resume_tailoring": {
+      "label": "Résumé tailoring",
+      "availability": "planned",
+      "detail": ""
+    },
+    "candidate.match_insights": {
+      "label": "Job match insights",
+      "availability": "planned",
+      "detail": ""
+    },
+    "candidate.interview_prep": {
+      "label": "AI interview preparation",
+      "availability": "available",
+      "detail": "Preparation for each interview, from the job and your résumé."
+    },
+    "candidate.application_assistance": {
+      "label": "Personalized application assistance",
+      "availability": "available",
+      "detail": "Cover letters, outreach notes and follow-ups drafted from your résumé and the job."
+    },
+    "candidate.copilot_advanced": {
+      "label": "Advanced Career Copilot",
+      "availability": "planned",
+      "detail": ""
+    },
+    "candidate.mock_interviews": {
+      "label": "AI mock interviews",
+      "availability": "available",
+      "detail": "Practice questions with coaching on every answer."
+    },
+    "candidate.career_guidance": {
+      "label": "Personalized career guidance",
+      "availability": "available",
+      "detail": "Portfolio project plans aimed at the jobs you want."
+    },
+    "candidate.resume_analysis_advanced": {
+      "label": "Advanced résumé analysis",
+      "availability": "planned",
+      "detail": ""
+    },
+    "candidate.interview_feedback_advanced": {
+      "label": "Advanced interview feedback",
+      "availability": "planned",
+      "detail": ""
+    },
+    "business.applicants": {
+      "label": "Applicant management",
+      "availability": "available",
+      "detail": ""
+    },
+    "business.messaging": {
+      "label": "Candidate messaging",
+      "availability": "available",
+      "detail": ""
+    },
+    "business.bobby_basic": {
+      "label": "Basic Bobby AI assistant",
+      "availability": "available",
+      "detail": "Post jobs and follow up with applicants by asking Bobby."
+    },
+    "business.bobby_advanced": {
+      "label": "Advanced Bobby functionality",
+      "availability": "planned",
+      "detail": ""
+    },
+    "business.applicant_summaries": {
+      "label": "AI applicant summaries",
+      "availability": "planned",
+      "detail": ""
+    },
+    "business.interview_scheduling": {
+      "label": "Interview scheduling",
+      "availability": "available",
+      "detail": "Invite applicants to interviews and track who confirmed."
+    },
+    "business.locations": {
+      "label": "Multiple business locations",
+      "availability": "planned",
+      "detail": ""
+    },
+    "business.analytics_advanced": {
+      "label": "Advanced hiring analytics",
+      "availability": "planned",
+      "detail": ""
+    },
+    "business.workflows_advanced": {
+      "label": "Advanced hiring workflows",
+      "availability": "planned",
+      "detail": ""
+    },
+    "recruiter.dashboard": {
+      "label": "Recruitment dashboard",
+      "availability": "available",
+      "detail": ""
+    },
+    "recruiter.candidates": {
+      "label": "Candidate management",
+      "availability": "available",
+      "detail": ""
+    },
+    "recruiter.pipelines": {
+      "label": "Recruitment pipelines",
+      "availability": "available",
+      "detail": ""
+    },
+    "recruiter.interviews": {
+      "label": "Interview management",
+      "availability": "available",
+      "detail": ""
+    },
+    "recruiter.ai_screening": {
+      "label": "AI-assisted screening",
+      "availability": "available",
+      "detail": "AI finds the evidence for your criteria in each application. People make every decision."
+    },
+    "recruiter.custom_workflows": {
+      "label": "Custom hiring workflows",
+      "availability": "planned",
+      "detail": ""
+    },
+    "recruiter.analytics": {
+      "label": "Recruitment analytics",
+      "availability": "available",
+      "detail": "Response times, waiting candidates and communication health."
+    },
+    "recruiter.reporting_advanced": {
+      "label": "Advanced reporting",
+      "availability": "planned",
+      "detail": ""
+    },
+    "recruiter.permissions_advanced": {
+      "label": "Advanced team permissions",
+      "availability": "planned",
+      "detail": ""
+    },
+    "recruiter.integrations": {
+      "label": "Supported advanced integrations",
+      "availability": "available",
+      "detail": "Ashby sync, set up with the Hirvello team."
+    },
+    "support.priority": {
+      "label": "Priority support",
+      "availability": "planned",
+      "detail": ""
+    }
+  },
+  "plans": [
+    {
+      "code": "candidate_basic",
+      "category": "candidate",
+      "tier": "basic",
+      "name": "Basic",
+      "monthly_cents": 0,
+      "annual_cents": 0,
+      "limits": {
+        "ai_credits": 5,
+        "active_jobs": null,
+        "seats": null
+      },
+      "features": [
+        "candidate.profile",
+        "candidate.job_discovery",
+        "candidate.applications",
+        "candidate.tracking",
+        "candidate.interview_notifications",
+        "candidate.copilot_basic"
+      ]
+    },
+    {
+      "code": "candidate_plus",
+      "category": "candidate",
+      "tier": "plus",
+      "name": "Plus",
+      "monthly_cents": 999,
+      "annual_cents": 9990,
+      "limits": {
+        "ai_credits": 100,
+        "active_jobs": null,
+        "seats": null
+      },
+      "features": [
+        "candidate.profile",
+        "candidate.job_discovery",
+        "candidate.applications",
+        "candidate.tracking",
+        "candidate.interview_notifications",
+        "candidate.copilot_basic",
+        "candidate.resume_analysis",
+        "candidate.resume_tailoring",
+        "candidate.match_insights",
+        "candidate.interview_prep",
+        "candidate.application_assistance"
+      ]
+    },
+    {
+      "code": "candidate_pro",
+      "category": "candidate",
+      "tier": "pro",
+      "name": "Pro",
+      "monthly_cents": 1999,
+      "annual_cents": 19990,
+      "limits": {
+        "ai_credits": 300,
+        "active_jobs": null,
+        "seats": null
+      },
+      "features": [
+        "candidate.profile",
+        "candidate.job_discovery",
+        "candidate.applications",
+        "candidate.tracking",
+        "candidate.interview_notifications",
+        "candidate.copilot_basic",
+        "candidate.resume_analysis",
+        "candidate.resume_tailoring",
+        "candidate.match_insights",
+        "candidate.interview_prep",
+        "candidate.application_assistance",
+        "candidate.copilot_advanced",
+        "candidate.mock_interviews",
+        "candidate.career_guidance",
+        "candidate.resume_analysis_advanced",
+        "candidate.interview_feedback_advanced"
+      ]
+    },
+    {
+      "code": "small_business_basic",
+      "category": "small_business",
+      "tier": "basic",
+      "name": "Basic",
+      "monthly_cents": 0,
+      "annual_cents": 0,
+      "limits": {
+        "ai_credits": 20,
+        "active_jobs": 1,
+        "seats": 1
+      },
+      "features": [
+        "business.applicants",
+        "business.messaging",
+        "business.bobby_basic"
+      ]
+    },
+    {
+      "code": "small_business_plus",
+      "category": "small_business",
+      "tier": "plus",
+      "name": "Plus",
+      "monthly_cents": 2900,
+      "annual_cents": 29000,
+      "limits": {
+        "ai_credits": 300,
+        "active_jobs": 5,
+        "seats": 3
+      },
+      "features": [
+        "business.applicants",
+        "business.messaging",
+        "business.bobby_basic",
+        "business.bobby_advanced",
+        "business.applicant_summaries",
+        "business.interview_scheduling"
+      ]
+    },
+    {
+      "code": "small_business_pro",
+      "category": "small_business",
+      "tier": "pro",
+      "name": "Pro",
+      "monthly_cents": 7900,
+      "annual_cents": 79000,
+      "limits": {
+        "ai_credits": 1000,
+        "active_jobs": 20,
+        "seats": 10
+      },
+      "features": [
+        "business.applicants",
+        "business.messaging",
+        "business.bobby_basic",
+        "business.bobby_advanced",
+        "business.applicant_summaries",
+        "business.interview_scheduling",
+        "business.locations",
+        "business.analytics_advanced",
+        "business.workflows_advanced",
+        "support.priority"
+      ]
+    },
+    {
+      "code": "recruiter_basic",
+      "category": "recruiter",
+      "tier": "basic",
+      "name": "Basic",
+      "monthly_cents": 4900,
+      "annual_cents": 49000,
+      "limits": {
+        "ai_credits": 500,
+        "active_jobs": 5,
+        "seats": 2
+      },
+      "features": [
+        "recruiter.dashboard",
+        "recruiter.candidates",
+        "recruiter.pipelines",
+        "recruiter.interviews"
+      ]
+    },
+    {
+      "code": "recruiter_plus",
+      "category": "recruiter",
+      "tier": "plus",
+      "name": "Plus",
+      "monthly_cents": 14900,
+      "annual_cents": 149000,
+      "limits": {
+        "ai_credits": 2500,
+        "active_jobs": 25,
+        "seats": 5
+      },
+      "features": [
+        "recruiter.dashboard",
+        "recruiter.candidates",
+        "recruiter.pipelines",
+        "recruiter.interviews",
+        "recruiter.ai_screening",
+        "recruiter.custom_workflows",
+        "recruiter.analytics"
+      ]
+    },
+    {
+      "code": "recruiter_pro",
+      "category": "recruiter",
+      "tier": "pro",
+      "name": "Pro",
+      "monthly_cents": 29900,
+      "annual_cents": 299000,
+      "limits": {
+        "ai_credits": 10000,
+        "active_jobs": 100,
+        "seats": 15
+      },
+      "features": [
+        "recruiter.dashboard",
+        "recruiter.candidates",
+        "recruiter.pipelines",
+        "recruiter.interviews",
+        "recruiter.ai_screening",
+        "recruiter.custom_workflows",
+        "recruiter.analytics",
+        "recruiter.reporting_advanced",
+        "recruiter.permissions_advanced",
+        "recruiter.integrations",
+        "support.priority"
+      ]
+    }
+  ],
+  "ai_actions": [
+    {
+      "key": "candidate.assistant",
+      "label": "Questions to the candidate assistant",
+      "credits": 1,
+      "feature": "candidate.copilot_basic"
+    },
+    {
+      "key": "candidate.prep",
+      "label": "Interview preparation",
+      "credits": 3,
+      "feature": "candidate.interview_prep"
+    },
+    {
+      "key": "candidate.mock_feedback",
+      "label": "Mock interview feedback",
+      "credits": 2,
+      "feature": "candidate.mock_interviews"
+    },
+    {
+      "key": "copilot.gaps",
+      "label": "Résumé analysis",
+      "credits": 2,
+      "feature": "candidate.resume_analysis"
+    },
+    {
+      "key": "copilot.drafts",
+      "label": "Application drafts",
+      "credits": 2,
+      "feature": "candidate.application_assistance"
+    },
+    {
+      "key": "copilot.interview",
+      "label": "Interview questions",
+      "credits": 3,
+      "feature": "candidate.interview_prep"
+    },
+    {
+      "key": "copilot.practice",
+      "label": "Practice answer coaching",
+      "credits": 2,
+      "feature": "candidate.mock_interviews"
+    },
+    {
+      "key": "copilot.projects",
+      "label": "Career project plans",
+      "credits": 3,
+      "feature": "candidate.career_guidance"
+    },
+    {
+      "key": "gigs.draft",
+      "label": "Gig drafts",
+      "credits": 1,
+      "feature": null
+    },
+    {
+      "key": "recruiter.ask",
+      "label": "Questions about an application",
+      "credits": 1,
+      "feature": null
+    },
+    {
+      "key": "recruiter.draft",
+      "label": "Message drafts",
+      "credits": 1,
+      "feature": null
+    },
+    {
+      "key": "assistant.understand",
+      "label": "Assistant requests",
+      "credits": 1,
+      "feature": null
+    },
+    {
+      "key": "assistant.transcribe",
+      "label": "Voice requests",
+      "credits": 1,
+      "feature": null
+    },
+    {
+      "key": "screening.suggestions",
+      "label": "Screening evidence (per application)",
+      "credits": 1,
+      "feature": "recruiter.ai_screening"
+    },
+    {
+      "key": "jobs.posting_draft",
+      "label": "Job posting drafts",
+      "credits": 2,
+      "feature": null
+    }
+  ]
+}

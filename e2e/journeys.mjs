@@ -956,6 +956,137 @@ if (!DATABASE_URL) {
 mkdirSync(SHOTS, { recursive: true });
 // An installed Chrome (or E2E_BROWSER=msedge): playwright-core downloads no browser of its own.
 const browser = await chromium.launch({ channel: process.env.E2E_BROWSER ?? "chrome", headless: true });
+/**
+ * Plans and billing on a stack with no Stripe key, so payments are off (docs/billing.md). Every billing page shows the
+ * plan, its limits and the other plans at the catalog's prices; nobody can buy; a recruiter who isn't an admin only
+ * looks; Hirvello's billing admin grants and revokes a plan without payment.
+ */
+async function billing(browser) {
+  const API = process.env.E2E_API_URL ?? "http://localhost:8300/api/v1";
+  const post = (url, body) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const token = async (email) =>
+    (
+      await (
+        await fetch(`${AUTH}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: { "content-type": "application/json", apikey: "e2e-publishable-key" },
+          body: JSON.stringify({ email, password: PASSWORD }),
+        })
+      ).json()
+    ).access_token;
+  async function call(bearer, method, where, body) {
+    const response = await fetch(`${API}${where}`, {
+      method,
+      headers: { "content-type": "application/json", authorization: `Bearer ${bearer}` },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const json = await response.json().catch(() => null);
+    return { status: response.status, code: json?.error?.code, json };
+  }
+  const meterMax = (page, name) => page.getByRole("meter", { name }).getAttribute("aria-valuemax");
+  // A plan card says "$29 / month": the amount, not followed by more digits ($29 is not $290 or $299).
+  const price = async (page, amount) => new RegExp(`\\${amount.replace(".", "\\.")}(?![\\d.,])`).test(await page.locator("main").first().innerText());
+
+  const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  // Sophia: a candidate on the free plan.
+  await signIn(page, "sophia.martinez@example.com", "candidate");
+  await page.waitForURL("**/candidate**", { timeout: 20000 });
+  check("candidate portal links to Plan and billing", (await page.getByRole("link", { name: "Plan and billing" }).count()) > 0);
+  await page.goto(`${WEB}/candidate/billing`);
+  check("candidate billing page", await shows(page.getByRole("heading", { level: 1, name: "Plan and billing" })));
+  check("Sophia is on the free Basic plan", (await page.getByRole("heading", { level: 2, name: "Basic" }).isVisible()) && (await page.getByText("Free plan", { exact: true }).isVisible()));
+  check("the page says applying is always free", await page.getByText("Applying for jobs is always free.").isVisible());
+  check("Basic's AI credits: 5 a month", (await meterMax(page, "AI credits this month")) === "5");
+  check("payments off: nothing to buy", (await page.getByText("Payments aren't open yet.").isVisible()) && (await page.getByRole("button", { name: /^Choose / }).count()) === 0);
+  check("candidate Plus and Pro at the catalog's prices", (await price(page, "$9.99")) && (await price(page, "$19.99")));
+  await page.getByRole("radio", { name: /Annual/ }).click();
+  check("annual: ten months' price, billed yearly", await page.getByText("$99.90 billed yearly").isVisible());
+  await page.screenshot({ path: path.join(SHOTS, "billing-candidate.png"), fullPage: true });
+  const sophia = await token("sophia.martinez@example.com");
+  const checkout = await call(sophia, "POST", "/candidate/billing/checkout", { plan: "candidate_plus", interval: "month" });
+  check("the API refuses checkout while payments are off", checkout.status === 503 && checkout.code === "payments_unavailable", `${checkout.status} ${checkout.code}`);
+  const invented = await call(sophia, "POST", "/candidate/billing/checkout", { plan: "recruiter_pro", interval: "month" });
+  check("and a plan from another category", invented.status === 400 && invented.code === "invalid_plan", `${invented.status} ${invented.code}`);
+  const workspace = await call(sophia, "GET", "/workspace/billing");
+  check("a candidate can't read a workspace's billing", workspace.status === 403, `${workspace.status}`);
+  const overview = await call(sophia, "GET", "/admin/billing/overview");
+  check("nor Hirvello's billing admin", overview.status === 403, `${overview.status}`);
+  await signOutAll(context);
+
+  // Sam: a small business's admin.
+  await signIn(page, "sam@samscafe.example", "business");
+  await page.waitForURL("**/hire", { timeout: 20000 });
+  await page.getByRole("button", { name: "Your account" }).click();
+  check("Simple Hire's account menu links to Plan and billing", await shows(page.getByRole("menuitem", { name: "Plan and billing" })));
+  await page.keyboard.press("Escape");
+  await page.goto(`${WEB}/hire/billing`);
+  check("Simple Hire billing page", await shows(page.getByRole("heading", { level: 1, name: "Plan and billing" })));
+  check("Sam's Cafe is on the free Basic plan", await page.getByRole("heading", { level: 2, name: "Basic" }).isVisible());
+  check("Basic's limits: 1 active job and 1 team member", (await meterMax(page, "Active jobs")) === "1" && (await meterMax(page, "Team members")) === "1");
+  check("small business Plus and Pro at the catalog's prices", (await price(page, "$29")) && (await price(page, "$79")));
+  check("the admin sees invoices and credit history", (await page.getByRole("heading", { name: "Invoices" }).isVisible()) && (await page.getByRole("heading", { name: "AI credit history" }).isVisible()));
+  await page.screenshot({ path: path.join(SHOTS, "billing-small-business.png"), fullPage: true });
+  const [{ open }] = await sql("select count(*)::int as open from jobs j join companies c on c.id = j.company_id where c.name = 'Sam''s Cafe' and j.status = 'open'");
+  check("limits aren't enforced yet: Sam's open jobs stay open", open >= 1, `${open} open`);
+  await signOutAll(context);
+
+  // Alex: a recruiter at Encord who isn't its admin.
+  await signIn(page, "alex.chen@encord.example", "recruiter");
+  await page.waitForURL("**/recruiter**", { timeout: 20000 });
+  check("the workspace links to Plan and billing", (await page.getByRole("link", { name: "Plan and billing" }).count()) > 0);
+  await page.goto(`${WEB}/recruiter/billing`);
+  check("recruiting billing page", await shows(page.getByRole("heading", { level: 1, name: "Plan and billing" })));
+  check("Encord has no plan yet and keeps what it has", (await page.getByRole("heading", { level: 2, name: "No plan" }).isVisible()) && (await page.getByText("Everything already in your workspace stays available.").isVisible()));
+  check("a recruiter who isn't an admin only looks", (await page.getByText("Only your workspace's admins can change its plan or see its invoices.").isVisible()) && (await page.getByRole("heading", { name: "Invoices" }).count()) === 0);
+  check("recruiting plans at the catalog's prices", (await price(page, "$49")) && (await price(page, "$149")) && (await price(page, "$299")));
+  await page.screenshot({ path: path.join(SHOTS, "billing-recruiter.png"), fullPage: true });
+  const alexToken = await token("alex.chen@encord.example");
+  const buy = await call(alexToken, "POST", "/workspace/billing/checkout", { plan: "recruiter_plus", interval: "month" });
+  check("the API refuses a non-admin's checkout", buy.status === 403 && buy.code === "billing_admins_only", `${buy.status} ${buy.code}`);
+  const bills = await call(alexToken, "GET", "/workspace/billing/invoices");
+  check("and their invoices", bills.status === 403 && bills.code === "billing_admins_only", `${bills.status} ${bills.code}`);
+  const seen = await call(alexToken, "GET", "/workspace/billing");
+  check("the workspace's summary offers only recruiting plans", seen.status === 200 && seen.json.options.every((option) => option.code.startsWith("recruiter_")));
+  await signOutAll(context);
+
+  // Hirvello's billing admin: metrics from verified data, and a plan granted and revoked without payment.
+  const OPS = "billing-ops@hirvello.example";
+  await post(`${AUTH}/__seed`, { email: OPS, password: PASSWORD, verified: true });
+  const granted = execFileSync(PYTHON, ["-m", "app.db.platform", "grant", OPS, "--name", "Billing Ops"], { cwd: HERE, encoding: "utf-8" });
+  check("a platform admin for billing", granted.includes("is a platform admin"), granted.trim());
+  await signIn(page, OPS);
+  await page.waitForURL("**/admin", { timeout: 20000 });
+  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Billing" }).click();
+  check("billing administration", await shows(page.getByRole("heading", { level: 1, name: "Billing" })));
+  check("this stack: payments off, limits not enforced", (await page.getByTestId("stripe-mode").innerText()).includes("Payments off") && (await page.getByText("Limits shown, not enforced").isVisible()));
+  check("no revenue without verified subscriptions", (await page.getByTestId("billing-metrics").innerText()).includes("$0"));
+  const [cafe] = await sql("select id from companies where name = 'Sam''s Cafe'");
+  await page.selectOption("#grant-target", "company");
+  await page.fill("#grant-who", cafe.id);
+  await page.selectOption("#grant-plan", "small_business_plus");
+  await page.selectOption("#grant-kind", "founding");
+  await page.fill("#grant-days", "30");
+  await page.fill("#grant-reason", "E2E founding customer");
+  await page.getByRole("button", { name: "Grant plan" }).click();
+  check("a plan granted without payment", await shows(page.getByText(/^Granted Small businesses Plus until /)));
+  await page.fill("#billing-search", "Sam's");
+  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByTestId("billing-customers").getByRole("button", { name: /Sam's Cafe/ }).click();
+  const panel = page.getByTestId("billing-customer");
+  check("Sam's Cafe is on the granted plan", await shows(panel.getByText("Small businesses Plus").first()));
+  await page.screenshot({ path: path.join(SHOTS, "billing-admin.png"), fullPage: true });
+  await panel.getByTestId("billing-grants").getByRole("button", { name: "Revoke" }).click();
+  check("and the grant revoked", await shows(page.getByTestId("billing-customer").getByText("· revoked")));
+  const audit = await sql("select action from audit_events where action in ('billing.grant_added', 'billing.grant_revoked') order by created_at");
+  check("both in the audit trail", audit.some((row) => row.action === "billing.grant_added") && audit.some((row) => row.action === "billing.grant_revoked"));
+  check("billing pages ran without errors", errors.length === 0, errors.join(" | "));
+  await context.close();
+}
+
 // The job board's sample employers (backend/app/db/board_samples.py) and their Simple Hire test owner. Last, so
 // the other journeys see the board as the demo seed left it.
 async function boardSamples(browser) {
@@ -996,7 +1127,7 @@ const platform = platformJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, s
 const access = accessJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, BOOKING, check, shows, sql, signIn, lastLink });
 // The Marketing Studio's journey runs last and leaves the stand-in content lake empty, as the journeys before it expect.
 const cms = marketingJourneys({ WEB, SHOTS, check, shows });
-const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, ...access, boardSamples, ...cms };
+const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, ...access, boardSamples, billing, ...cms };
 // A mistyped name would otherwise run nothing and "pass" with 0/0 checks, which a CI gate would take for success.
 const unknown = [...only].filter((name) => !(name in SCENARIOS));
 if (unknown.length) {

@@ -24,6 +24,16 @@ class WorkspaceMode(StrEnum):
     SIMPLE = "simple"  # Simple Hire, for small businesses: post jobs, see applicants, contact them
 
 
+class CompanyStatus(StrEnum):
+    """Where a workspace stands with Hirvello (migration 029). Only an active one opens; the others keep their data
+    and their people, and say why they're closed. Set by a Hirvello platform admin, never by the workspace."""
+
+    PENDING = "pending"  # a recruiting organization Hirvello is still verifying
+    ACTIVE = "active"
+    SUSPENDED = "suspended"  # closed by Hirvello, e.g. for abuse or an unpaid account; can be reopened
+    REJECTED = "rejected"  # Hirvello decided not to onboard this organization
+
+
 class Weekday(StrEnum):
     """A day of the week, as a job's work days and an applicant's availability are stored (migration 020)."""
 

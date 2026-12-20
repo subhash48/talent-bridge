@@ -22,3 +22,6 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     # Staff only: the company whose workspace they hire for (migration 019). Every recruiter request is
     # scoped to it. Null for candidates, and for staff who haven't set up a workspace yet.
     company_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"), index=True)
+    # A Hirvello employee who runs the platform (migration 029): approves organizations, invites their recruiters and
+    # can suspend any workspace. Granted only from the command line (python -m app.db.platform grant), never by the API.
+    is_platform_admin: Mapped[bool] = mapped_column(default=False)

@@ -1,7 +1,11 @@
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
+import { NEW_TAB, NEW_TAB_NOTE } from "@/components/site/nav";
 import { Section, subheading } from "@/components/site/Section";
 import { buttonStyles } from "@/components/ui/Button";
+import { loginPath } from "@/lib/auth";
+import { DEMO_BOOKING_URL } from "@/lib/booking";
 import { filled, list, text } from "@/lib/cms/shape";
 import type { RecruitersPageContent } from "@/lib/cms/types";
 
@@ -42,9 +46,17 @@ export const RECRUITERS_DEFAULTS = {
   accent: "every candidate informed.",
   intro:
     "For recruiting teams and growing companies: your pipeline, and the conversations that go with it, so no candidate waits weeks without a word. Matching only uses criteria about the job that you choose, always shows its reasons, and never gives anyone a score.",
-  primaryCtaLabel: "Create a company workspace",
-  secondaryCtaLabel: "Recruiter sign in",
+  primaryCtaLabel: "Book a demo",
+  secondaryCtaLabel: "Existing customer? Sign in",
 };
+
+// How a recruiting team gets its workspace: never by signing itself up.
+const ONBOARDING_STEPS = [
+  { title: "Book a demo", text: "A call with the Hirvello team about how you hire." },
+  { title: "We verify your organization", text: "Recruiter workspaces are for verified organizations only." },
+  { title: "We set up your workspace", text: "Then invite your team, each by their work email." },
+  { title: "Your team signs in", text: "With Google or email, straight into your workspace." },
+];
 
 /** The editor's groups, each with its usable items, when there are one to four of them; else the built-in three. */
 function groupsFrom(content?: RecruitersPageContent | null): Group[] {
@@ -86,11 +98,31 @@ export function RecruitersSection({ content }: { content?: RecruitersPageContent
           </section>
         ))}
       </div>
-      <div className="mt-12 flex flex-wrap gap-3">
-        <Link href="/signup/employer?mode=full" className={buttonStyles({ size: "lg" })}>
+      <section aria-labelledby="recruiters-onboarding" className="mt-16 border-t border-ink/[0.16] pt-8">
+        <h2 id="recruiters-onboarding" className={subheading}>
+          How your team gets started
+        </h2>
+        <ol className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {ONBOARDING_STEPS.map((step, index) => (
+            <li key={step.title} className="flex gap-3">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[13px] font-semibold text-brand-ink">
+                {index + 1}
+              </span>
+              <span>
+                <span className="block text-[1rem] font-medium text-ink">{step.title}</span>
+                <span className="mt-1 block text-[0.9375rem] leading-relaxed text-charcoal">{step.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <div className="mt-12 flex flex-wrap gap-3" data-testid="recruiters-cta">
+        <a href={DEMO_BOOKING_URL} {...NEW_TAB} className={buttonStyles({ size: "lg" })}>
           {text(content?.primaryCtaLabel, RECRUITERS_DEFAULTS.primaryCtaLabel)}
-        </Link>
-        <Link href="/login?as=employer" className={buttonStyles({ variant: "secondary", size: "lg" })}>
+          <ArrowUpRight aria-hidden />
+          <span className="sr-only">{NEW_TAB_NOTE}</span>
+        </a>
+        <Link href={loginPath({ audience: "recruiter" })} className={buttonStyles({ variant: "secondary", size: "lg" })}>
           {text(content?.secondaryCtaLabel, RECRUITERS_DEFAULTS.secondaryCtaLabel)}
         </Link>
       </div>

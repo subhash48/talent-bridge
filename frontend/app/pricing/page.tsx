@@ -1,10 +1,12 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { NEW_TAB, NEW_TAB_NOTE } from "@/components/site/nav";
 import { Section } from "@/components/site/Section";
 import { SitePage } from "@/components/site/SitePage";
 import { buttonStyles } from "@/components/ui/Button";
+import { DEMO_BOOKING_URL } from "@/lib/booking";
 import { routeMetadata } from "@/lib/cms/content";
 import { cn } from "@/lib/utils";
 
@@ -20,11 +22,12 @@ export function generateMetadata(): Promise<Metadata> {
 
 // The three ways in, and what each includes. No prices: there are none yet, and the page says so rather than
 // inventing them.
-const PLANS: { name: string; who: string; href: string; action: string; includes: string[]; featured?: boolean }[] = [
+// Recruiter workspaces are set up by Hirvello after a demo, so that plan books one rather than making an account.
+const PLANS: { name: string; who: string; href: string; action: string; includes: string[]; featured?: boolean; external?: boolean }[] = [
   {
     name: "Simple Hire",
     who: "For shops, restaurants and other small employers.",
-    href: "/signup/employer?mode=simple",
+    href: "/signup/business",
     action: "Start Simple Hire",
     includes: [
       "Post a job by describing it, typed or spoken",
@@ -36,9 +39,10 @@ const PLANS: { name: string; who: string; href: string; action: string; includes
   {
     name: "Recruiter workspace",
     who: "For recruiting teams and growing companies.",
-    href: "/signup/employer?mode=full",
-    action: "Create a workspace",
+    href: DEMO_BOOKING_URL,
+    action: "Book a demo",
     featured: true,
+    external: true,
     includes: [
       "Everything in Simple Hire",
       "Pipeline, stages and shared filters",
@@ -69,7 +73,7 @@ export default function PricingPage() {
         intro="There's nothing to pay during the beta: every workspace and every feature, with sample data to try things on. When pricing arrives, people in the beta hear about it first, and nothing you've set up changes."
       >
         <ul className="mt-14 grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {PLANS.map(({ name, who, href, action, includes, featured }) => (
+          {PLANS.map(({ name, who, href, action, includes, featured, external }) => (
             <li
               key={name}
               className={cn(
@@ -91,13 +95,25 @@ export default function PricingPage() {
                   </li>
                 ))}
               </ul>
-              <Link
-                href={href}
-                className={buttonStyles({ variant: featured ? "primary" : "secondary", size: "lg", className: "group mt-6 w-full" })}
-              >
-                {action}
-                <ArrowRight aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
-              </Link>
+              {external ? (
+                <a
+                  href={href}
+                  {...NEW_TAB}
+                  className={buttonStyles({ variant: featured ? "primary" : "secondary", size: "lg", className: "group mt-6 w-full" })}
+                >
+                  {action}
+                  <ArrowUpRight aria-hidden />
+                  <span className="sr-only">{NEW_TAB_NOTE}</span>
+                </a>
+              ) : (
+                <Link
+                  href={href}
+                  className={buttonStyles({ variant: featured ? "primary" : "secondary", size: "lg", className: "group mt-6 w-full" })}
+                >
+                  {action}
+                  <ArrowRight aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
+                </Link>
+              )}
             </li>
           ))}
         </ul>

@@ -493,7 +493,9 @@ export function accessJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, BOOKING, ch
       await page.waitForURL((url) => url.pathname === where, { timeout: 20000 }).catch(() => {});
       check(`${email.split("@")[0]} comes back to ${where}`, new URL(page.url()).pathname === where, page.url());
     }
-    // A session that has ended (its cookie gone) sends the next page to sign in, with the page kept.
+    // A session that has ended (its cookie gone) sends the next page to sign in, with the page kept. Off the portal
+    // first: an open page notices the ended session itself and goes to sign in, racing the next page.
+    await page.goto("about:blank");
     await context.clearCookies();
     await page.goto(`${WEB}/hire/jobs`);
     await page.waitForURL("**/login?next=%2Fhire%2Fjobs", { timeout: 15000 });

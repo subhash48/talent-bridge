@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
+import { AccentText } from "@/components/site/AccentText";
+import { siteContainer } from "@/components/site/Section";
+import { Eyebrow } from "@/components/site/SectionIntro";
 import { SitePage } from "@/components/site/SitePage";
 import { getPosts, getRouteSeo, getSiteSettings } from "@/lib/cms/content";
 import { hasImage, imageUrl } from "@/lib/cms/image";
@@ -22,11 +25,11 @@ export default async function BlogPage() {
   const posts = await getPosts();
   return (
     <SitePage previewPath="/blog">
-      <section aria-labelledby="blog-title" className="px-5 py-10 sm:px-8 sm:py-14">
-        <div className="mx-auto w-full max-w-[1200px]">
-          <p className="text-[0.9375rem] font-semibold text-brand-ink">Blog</p>
-          <h1 id="blog-title" className="mt-3 max-w-3xl text-[clamp(2rem,3.6vw,2.875rem)] leading-[1.1] font-bold tracking-[-0.03em] text-balance text-ink">
-            Articles and guides
+      <section aria-labelledby="blog-title" className="py-14 sm:py-20">
+        <div className={siteContainer}>
+          <Eyebrow>Blog</Eyebrow>
+          <h1 id="blog-title" className="mt-6 max-w-3xl text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.03] font-normal tracking-[-0.04em] text-balance text-ink">
+            <AccentText text="Articles and guides" accent="guides" />
           </h1>
           <p className="mt-4 max-w-2xl text-[1rem] leading-relaxed text-pretty text-charcoal sm:text-[1.0625rem]">
             How hiring works when nobody is left waiting: for recruiters, candidates and small businesses.

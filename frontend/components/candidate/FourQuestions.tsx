@@ -66,7 +66,7 @@ export function FourQuestions({ me, application }: { me: CandidateMeResponse; ap
 
   return (
     <Card className="rounded-[20px] p-0 sm:p-0">
-      <dl className="divide-y divide-border/70">
+      <ul className="divide-y divide-border/70">
         <Answer icon={MapPin} question="Where am I?">
           <span className="font-medium text-ink">{application.stageLabel}</span>
         </Answer>
@@ -97,7 +97,7 @@ export function FourQuestions({ me, application }: { me: CandidateMeResponse; ap
               : "Preparation opens when you're invited to interview. Until then, get to know the company."}
           </Answer>
         )}
-      </dl>
+      </ul>
     </Card>
   );
 }
@@ -114,15 +114,15 @@ function Answer({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:gap-5 sm:px-8 sm:py-6">
+    <li className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:gap-5 sm:px-8 sm:py-6">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-accent-soft/70">
         <Icon aria-hidden strokeWidth={1.75} className="size-[1.125rem] text-brand-ink" />
       </span>
       <div className="min-w-0 flex-1">
-        <dt className="text-xs font-medium text-stone">{question}</dt>
-        <dd className="mt-1 text-[0.9375rem] leading-snug text-charcoal">{children}</dd>
+        <p className="text-xs font-medium text-stone">{question}</p>
+        <div className="mt-1 text-[0.9375rem] leading-snug text-charcoal">{children}</div>
       </div>
       {control && <div className="shrink-0">{control}</div>}
-    </div>
+    </li>
   );
 }

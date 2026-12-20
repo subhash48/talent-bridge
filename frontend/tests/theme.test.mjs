@@ -19,8 +19,8 @@ test("system follows the device; a choice wins over it", () => {
   assert.equal(resolveTheme("dark", false), "dark");
 });
 
-test("the toolbar colours match the canvas of each theme", () => {
-  assert.deepEqual(THEME_COLORS, { light: "#F5F8FC", dark: "#0B1220" });
+test("the toolbar colours match the mist by day and the canvas at night", () => {
+  assert.deepEqual(THEME_COLORS, { light: "#E2F2F8", dark: "#0A1417" });
 });
 
 /** Runs the inline script against a pretend page, with what's stored and what the device prefers. */

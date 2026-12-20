@@ -169,7 +169,7 @@ export function HireAssistant({ start = null }: { start?: "post" | null }) {
     return (
       <div className="flex flex-col items-center pt-6 text-center sm:pt-12">
         <p className="text-[0.9375rem] font-medium text-stone">Hi {firstName(user.name)}</p>
-        <h1 className="mt-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.1] font-semibold tracking-[-0.025em] text-ink">
+        <h1 className="mt-2 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.1] font-medium tracking-[-0.03em] text-ink">
           What would you like to do?
         </h1>
         <button
@@ -224,7 +224,7 @@ export function HireAssistant({ start = null }: { start?: "post" | null }) {
         <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Back to the start">
           <ArrowLeft />
         </Button>
-        <h1 className="text-[1.375rem] font-semibold tracking-[-0.02em] text-ink sm:text-[1.625rem]">
+        <h1 className="text-[1.375rem] font-medium tracking-[-0.03em] text-ink sm:text-[1.625rem]">
           What would you like to do today?
         </h1>
       </div>

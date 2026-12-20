@@ -35,7 +35,7 @@ export default async function ApplyPage({ params, searchParams }: Props) {
         <ArrowLeft aria-hidden className="size-4" /> Back to role
       </Link>
       <p className="mt-5 text-sm font-medium text-brand-ink">{job.company}</p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Apply for {job.title}</h1>
+      <h1 className="mt-2 text-3xl font-medium tracking-[-0.03em] text-ink">Apply for {job.title}</h1>
       <JobTags job={job} className="mt-4 mb-7" />
       {applicant ? <CandidateApplyForm job={job} candidate={applicant} /> : user ? (
         <div className="sky-card rounded-[20px] p-6">

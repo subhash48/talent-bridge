@@ -6,7 +6,7 @@ import { useCallback, useEffect } from "react";
 
 import { ActivityList } from "@/components/candidate/ActivityList";
 import { ApplicationMaterial } from "@/components/candidate/ApplicationMaterial";
-import { ApplicationProgress } from "@/components/candidate/ApplicationProgress";
+import { ApplicationJourney } from "@/components/candidate/ApplicationJourney";
 import { useCandidatePortal } from "@/components/candidate/CandidatePortalProvider";
 import { CandidateHeader } from "@/components/candidate/CandidateHeader";
 import { LoadError } from "@/components/candidate/LoadError";
@@ -69,9 +69,7 @@ export function ApplicationView({ applicationId, initialDetail }: ApplicationVie
             <h2 className="text-base font-semibold tracking-tight text-ink">Hiring progress</h2>
             <PortalStatusBadge stage={application.stage} status={application.status} label={application.stageLabel} />
           </div>
-          <div className="mt-6">
-            <ApplicationProgress application={application} showDates />
-          </div>
+          <ApplicationJourney application={application} showDates className="mt-6" />
           <div
             className={cn(
               "mt-6 rounded-[10px] border p-3.5",

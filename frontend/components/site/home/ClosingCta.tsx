@@ -1,71 +1,55 @@
-import { ArrowRight, ArrowUpRight, Search } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 import { Bobby } from "@/components/bobby/Bobby";
 import { AccentText } from "@/components/site/AccentText";
-import { DEMO_LINK, JOBS_LINK, NEW_TAB, NEW_TAB_NOTE, SIGNUP_LINK } from "@/components/site/nav";
-import { buttonStyles } from "@/components/ui/Button";
+import { DEMO_LINK, GET_STARTED_LINK, NEW_TAB, NEW_TAB_NOTE } from "@/components/site/nav";
 import { text } from "@/lib/cms/shape";
 import type { HomePageContent } from "@/lib/cms/types";
-import { EXPERIENCES, type ExperienceId } from "@/lib/experiences";
-
-// The built-in words. The headline's line breaks where the screen needs it; the accent is the part in blue.
-const COPY: Record<ExperienceId, { title: string; accent: string; text: string }> = {
-  personal: { title: "Your next job, with less guessing.", accent: "with less guessing.", text: "Look through the board now. Create an account when you’re ready to apply and follow along." },
-  business: { title: "Ready to hire with more clarity?", accent: "more clarity?", text: "See Business HQ on a call, or set up your workspace and post your first job today." },
-};
 
 /**
- * The home page's last word, just above the footer: a panel with Bobby, one line, a sentence and two ways in, and a
- * quiet link across to the other experience. Personal's words and button labels can come from the Marketing Studio's
- * Home page (`content`); where the buttons lead stays in code.
+ * The home page's last word, just above the footer: one deep teal panel, the only one on the page besides Bobby's
+ * activity panel. Bobby sits at the crossing of two faint orbits on the right; on the left, the headline (its last
+ * words in pale sky blue), one line and the two ways in: Get started (light on dark) and Book a demo (outlined, in a
+ * new tab). The words and button labels can come from the Marketing Studio's Home page; where the buttons lead stays
+ * in code.
  */
-export function ClosingCta({ experience, content }: { experience: ExperienceId; content?: HomePageContent["closing"] | null }) {
-  const copy = COPY[experience];
-  const title = text(content?.title, copy.title);
-  const accent = content?.title?.trim() ? content.accent : copy.accent;
-  const other = EXPERIENCES[experience === "personal" ? "business" : "personal"];
+export function ClosingCta({ content }: { content?: HomePageContent["closing"] | null }) {
+  const title = text(content?.title, "Ready to hire with\nmore clarity?");
+  const accent = content?.title?.trim() ? content.accent : "more clarity?";
   return (
-    <section aria-labelledby="closing-title" className="px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
-      <div className="mx-auto grid w-full max-w-[1200px] items-center gap-10 overflow-hidden rounded-[2rem] border border-border bg-surface-raised px-6 py-12 shadow-soft sm:px-12 sm:py-14 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-14 lg:px-16">
-        <Bobby size="clamp(6rem, 12vw, 9.5rem)" className="mx-auto lg:mx-0" />
-        <div className="text-center lg:text-left">
-          <h2 id="closing-title" className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-[1.06] font-extrabold tracking-[-0.045em] text-balance text-ink">
+    <section aria-labelledby="closing-title" className="px-5 pt-8 pb-20 sm:px-8 sm:pb-24 lg:px-16 lg:pb-28">
+      <div className="brand-backdrop relative isolate mx-auto grid w-full max-w-[1320px] items-center gap-10 overflow-hidden rounded-[28px] px-7 py-14 sm:px-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-16 lg:py-20">
+        <svg aria-hidden viewBox="0 0 600 300" fill="none" className="pointer-events-none absolute top-1/2 -right-24 -z-10 hidden h-[130%] -translate-y-1/2 sm:block">
+          <ellipse cx="300" cy="150" rx="290" ry="92" transform="rotate(-13 300 150)" stroke="rgb(167 220 244 / 0.28)" />
+          <ellipse cx="320" cy="150" rx="250" ry="84" transform="rotate(30 320 150)" stroke="rgb(167 220 244 / 0.16)" />
+        </svg>
+        <div>
+          <h2 id="closing-title" className="text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.04] font-normal tracking-[-0.045em] text-balance text-[#f4fbfc] [&_span]:text-[#a7dcf4]">
             <AccentText text={title} accent={accent} />
           </h2>
-          <p className="mx-auto mt-4 max-w-[46ch] text-[1.0625rem] leading-relaxed text-pretty text-stone lg:mx-0">{text(content?.text, copy.text)}</p>
-          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
-            {experience === "personal" ? (
-              <>
-                <Link href={JOBS_LINK.href} className={buttonStyles({ size: "lg", className: "px-6" })}>
-                  <Search aria-hidden strokeWidth={2.2} />
-                  {text(content?.primaryCtaLabel, "Find jobs")}
-                </Link>
-                <Link href="/signup" className={buttonStyles({ variant: "secondary", size: "lg", className: "px-6" })}>
-                  {text(content?.secondaryCtaLabel, "Create account")}
-                </Link>
-              </>
-            ) : (
-              <>
-                <a href={DEMO_LINK.href} {...NEW_TAB} className={buttonStyles({ size: "lg", className: "group px-6" })}>
-                  {DEMO_LINK.label}
-                  <span className="sr-only">{NEW_TAB_NOTE}</span>
-                  <ArrowUpRight aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </a>
-                <Link href={SIGNUP_LINK.href} className={buttonStyles({ variant: "secondary", size: "lg", className: "px-6" })}>
-                  Get started
-                </Link>
-              </>
-            )}
+          <p className="mt-5 max-w-[44ch] text-[1.0625rem] leading-relaxed text-pretty text-[#cfe9ed]">
+            {text(content?.text, "Start free while Hirvello is in beta, or see it on a 30-minute call with the team.")}
+          </p>
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Link
+              href={GET_STARTED_LINK.href}
+              className="inline-flex h-[3.4rem] items-center justify-center rounded-full bg-[#f4fbfc] px-8 text-[1rem] font-medium text-[#0b3a42] shadow-[0_14px_30px_-16px_rgb(0_0_0/0.5)] transition-[background-color,transform] duration-200 hover:bg-white active:scale-[0.98]"
+            >
+              {text(content?.primaryCtaLabel, GET_STARTED_LINK.label)}
+            </Link>
+            <a
+              href={DEMO_LINK.href}
+              {...NEW_TAB}
+              className="group inline-flex h-[3.4rem] items-center justify-center gap-2 rounded-full border border-[#a7dcf4]/45 px-7 text-[1rem] font-medium text-[#f4fbfc] transition-colors duration-200 hover:border-[#a7dcf4] hover:bg-white/[0.06]"
+            >
+              {text(content?.secondaryCtaLabel, DEMO_LINK.label)}
+              <span className="sr-only">{NEW_TAB_NOTE}</span>
+              <ArrowUpRight aria-hidden className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
           </div>
-          <Link
-            href={other.path}
-            className="group mt-7 inline-flex items-center gap-1.5 rounded-md text-[0.9375rem] font-semibold text-brand-ink transition-colors hover:text-ink"
-          >
-            {experience === "personal" ? "Hiring instead? See Business HQ" : "Looking for work? See Personal"}
-            <ArrowRight aria-hidden className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-          </Link>
         </div>
+        <Bobby size="clamp(7rem, 13vw, 11rem)" className="mx-auto hidden sm:block lg:mr-6" />
       </div>
     </section>
   );

@@ -43,7 +43,7 @@ export default async function JobPage({ params, searchParams }: Props) {
             <CompanyLogo name={job.company ?? "Hiring company"} logoUrl={job.companyLogoUrl} size={44} />
             <p className="font-medium text-charcoal">{job.company}{job.department && ` · ${job.department}`}</p>
           </div>
-          <h1 className="mt-5 text-3xl leading-tight font-bold tracking-tight text-ink sm:text-4xl">{job.title}</h1>
+          <h1 className="mt-5 text-3xl leading-tight font-medium tracking-[-0.03em] text-ink sm:text-4xl">{job.title}</h1>
           <JobTags job={job} full lead={badge} className="mt-5" />
           {pay && <p className="mt-5 flex items-center gap-2 font-semibold text-ink"><Banknote aria-hidden className="size-5 text-brand-ink" />{pay}</p>}
           {job.summary && <p className="mt-6 whitespace-pre-line text-[1.0625rem] leading-relaxed text-charcoal">{job.summary}</p>}

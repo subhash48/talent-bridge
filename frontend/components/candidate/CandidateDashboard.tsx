@@ -73,7 +73,7 @@ export function CandidateDashboard() {
   return (
     <div className="flex flex-col gap-6 pt-2">
       <header className="mb-2">
-        <h1 className="text-[clamp(1.5rem,2.4vw,1.875rem)] leading-tight font-semibold tracking-[-0.02em] text-ink">
+        <h1 className="text-[clamp(1.5rem,2.4vw,1.875rem)] leading-tight font-medium tracking-[-0.03em] text-ink">
           {firstName ? `Hi, ${firstName}` : "Welcome back"}
         </h1>
         <p className="mt-2 text-[0.9375rem] text-stone">Here&apos;s where your applications stand, and what comes next.</p>

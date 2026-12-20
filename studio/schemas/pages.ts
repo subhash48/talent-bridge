@@ -40,14 +40,14 @@ const headline = (name: string, title: string, max: number, group = "content") =
 const accent = (name = "accent") =>
   defineField({
     name,
-    title: "Words in blue",
+    title: "Words in teal",
     type: "string",
-    description: "Copy the words from the headline that should be blue (they must appear in it exactly).",
+    description: "Copy the words from the headline that should be teal (they must appear in it exactly).",
     validation: (rule: StringRule) =>
       rule.custom((value: string | undefined, context) => {
         const parent = context.parent as { title?: string } | undefined;
         if (!value) return true;
-        return parent?.title?.includes(value) ? true : "These words aren't in the headline, so nothing would be blue.";
+        return parent?.title?.includes(value) ? true : "These words aren't in the headline, so nothing would be teal.";
       }),
   });
 
@@ -65,50 +65,50 @@ export const homePage = defineType({
     defineField({
       name: "hero",
       title: "Opening (hero)",
-      description: "Hirvello Personal (/): Bobby's hello, the headline beside him and the two ways in.",
+      description: "The home page (/): the pill above the headline, the headline beside Bobby's orbit, a line under it and two buttons.",
       type: "object",
       group: "content",
       options: { collapsible: true },
       fields: [
-        lineField("eyebrow", "Bobby's hello, above the headline", 40),
+        lineField("eyebrow", "The pill above the headline", 40),
         headline("title", "Headline", 70),
         accent(),
         lineField("description", "Lines under the headline", 140, { rows: 2, description: "Press Enter where the line should break." }),
-        ctaLabelField("primaryCtaLabel", "Main button (to the job board)"),
-        ctaLabelField("secondaryCtaLabel", "Link (candidate sign in)"),
+        ctaLabelField("primaryCtaLabel", "Main button (to Get started)"),
+        ctaLabelField("secondaryCtaLabel", "Second button (to How it works)"),
       ],
     }),
     defineField({
       name: "howItWorks",
       title: "How it works",
-      description: "Hirvello Personal's three steps (/).",
+      description: "The home page's three steps (/), beside the product window.",
       type: "object",
       group: "content",
       options: { collapsible: true, collapsed: true },
       fields: [
         lineField("eyebrow", "Label", 40),
-        lineField("title", "Headline", 70),
+        headline("title", "Headline", 70),
         lineField("intro", "Intro", 160, { rows: 2 }),
         defineField({
           name: "steps",
           title: "Steps",
           type: "array",
-          description: "Exactly three: each sits under its own picture of the product.",
+          description: "Exactly three: each opens its own screen in the product window.",
           of: [item([lineField("title", "Step", 40), lineField("text", "Line", 90)], { title: "title", subtitle: "text" })],
-          validation: (rule) => rule.length(3).error("Three steps, one for each picture."),
+          validation: (rule) => rule.length(3).error("Three steps, one for each screen."),
         }),
       ],
     }),
     defineField({
       name: "audiences",
-      title: "Who it's for",
-      description: "Shown on Business HQ (/business).",
+      title: "Who it's built for",
+      description: "The home page (/): Recruiters, Small Business and Candidates, each with its path into the Hirvello mark.",
       type: "object",
       group: "content",
       options: { collapsible: true, collapsed: true },
       fields: [
         lineField("eyebrow", "Label", 40),
-        lineField("title", "Headline", 70),
+        headline("title", "Headline", 70),
         lineField("intro", "Intro", 160, { rows: 2 }),
         ...(
           [
@@ -122,38 +122,28 @@ export const homePage = defineType({
             title,
             type: "object",
             options: { collapsible: true },
-            fields: [lineField("line", "One line", 80), imageField("image", "Photo", { description: "Optional: replaces the built-in photo. 3:2, at least 1200 × 800." })],
+            fields: [lineField("line", "One line", 110, { description: "Shown when this audience is chosen." })],
           }),
         ),
       ],
     }),
     defineField({
       name: "product",
-      title: "The product",
-      description: "Shown on Business HQ (/business).",
+      title: "Meet Bobby",
+      description: "The home page (/): the heading over Bobby's sample conversations, which stay in code.",
       type: "object",
       group: "content",
       options: { collapsible: true, collapsed: true },
       fields: [
         lineField("eyebrow", "Label", 40),
-        lineField("title", "Headline", 70),
+        headline("title", "Headline", 70),
         lineField("intro", "Intro", 200, { rows: 2 }),
-        defineField({
-          name: "features",
-          title: "Features",
-          type: "array",
-          description: "Exactly four: each keeps its icon (gaps noticed, updates drafted, assistant, every application followed).",
-          of: [item([lineField("title", "Feature", 50), lineField("text", "Description", 200, { rows: 3 })], { title: "title", subtitle: "text" })],
-          validation: (rule) => rule.length(4).error("Four features, one for each icon."),
-        }),
-        imageField("image", "Photo", { description: "Optional: replaces the built-in photo. 3:2, at least 1200 × 800." }),
-        ctaLabelField("ctaLabel", "Button (to the product page)"),
       ],
     }),
     defineField({
       name: "closing",
       title: "Closing invitation",
-      description: "The panel with Bobby at the foot of Hirvello Personal (/).",
+      description: "The deep teal panel with Bobby at the foot of the home page (/).",
       type: "object",
       group: "content",
       options: { collapsible: true, collapsed: true },
@@ -161,8 +151,8 @@ export const homePage = defineType({
         headline("title", "Headline", 70),
         accent(),
         lineField("text", "Line", 140),
-        ctaLabelField("primaryCtaLabel", "Main button (to the job board)"),
-        ctaLabelField("secondaryCtaLabel", "Second button (create an account)"),
+        ctaLabelField("primaryCtaLabel", "Main button (to Get started)"),
+        ctaLabelField("secondaryCtaLabel", "Second button (Book a demo)"),
       ],
     }),
     ...common,

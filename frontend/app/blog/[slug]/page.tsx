@@ -53,15 +53,15 @@ export default async function ArticlePage({ params }: Props) {
       <article className="px-5 py-10 sm:px-8 sm:py-14">
         <header className="mx-auto w-full max-w-[760px]">
           <nav aria-label="Breadcrumb" className="text-[0.875rem] text-stone">
-            <Link href="/blog" className="font-semibold text-brand-ink hover:text-ink">
+            <Link href="/blog" className="font-medium text-brand-ink hover:text-ink">
               Blog
             </Link>
             {post.categories?.[0]?.title && <span> · {post.categories[0].title}</span>}
           </nav>
-          <h1 className="mt-4 text-[clamp(2rem,4vw,3rem)] leading-[1.08] font-bold tracking-[-0.03em] text-balance text-ink">{post.title}</h1>
+          <h1 className="mt-5 text-[clamp(2.25rem,4.4vw,3.5rem)] leading-[1.04] font-normal tracking-[-0.04em] text-balance text-ink">{post.title}</h1>
           {post.excerpt && <p className="mt-5 text-[1.125rem] leading-relaxed text-pretty text-charcoal">{post.excerpt}</p>}
           <p className="mt-5 text-[0.9375rem] text-stone">
-            {post.author?.name && <span className="font-semibold text-ink">{post.author.name}</span>}
+            {post.author?.name && <span className="font-medium text-ink">{post.author.name}</span>}
             {post.author?.name && published && " · "}
             {published && <time dateTime={post.publishedAt}>{published}</time>}
             {updated && (

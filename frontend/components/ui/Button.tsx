@@ -4,11 +4,12 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 const VARIANTS = {
-  // Blue: the one action that matters most wherever it appears.
+  // Deep teal: the one action that matters most wherever it appears. A faint lighter top edge and a soft teal
+  // shadow, as on the approved designs' Get started.
   primary:
-    "bg-brand text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(11_23_48/0.12),0_8px_20px_-10px_rgb(47_107_255/0.7)] hover:bg-brand-hover hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(11_23_48/0.12),0_12px_24px_-10px_rgb(47_107_255/0.75)]",
-  // A solid surface with a navy hairline: the second action beside a primary one.
-  secondary: "border border-border-strong bg-surface-raised text-ink shadow-[0_1px_2px_rgb(11_23_48/0.05)] hover:border-ink/30 hover:bg-surface",
+    "bg-brand bg-[linear-gradient(180deg,rgb(255_255_255/0.07),rgb(255_255_255/0))] text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(11_21_25/0.12),0_10px_22px_-12px_rgb(8_99_108/0.7)] hover:bg-brand-hover hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(11_21_25/0.12),0_14px_26px_-12px_rgb(8_99_108/0.75)]",
+  // A near-white pill with a hairline: the second action beside a primary one.
+  secondary: "border border-border-strong bg-surface-raised text-ink shadow-[0_1px_2px_rgb(11_21_25/0.05)] hover:border-ink/30 hover:bg-surface",
   ghost: "text-stone hover:bg-muted hover:text-ink",
   ai: "border border-accent/20 bg-brand-soft text-brand-ink hover:border-accent/40 hover:bg-accent-soft",
   danger: "border border-danger/25 bg-danger/[0.06] text-danger hover:bg-danger/[0.12]",
@@ -16,7 +17,7 @@ const VARIANTS = {
   glass: "bg-glass text-ink ring-1 ring-ink/10 hover:bg-surface-raised",
 } as const;
 
-// 14 to 15px, semibold, pill-shaped, and never taller than 44px.
+// 14 to 15px, medium weight, pill-shaped, and never taller than 44px.
 const SIZES = {
   sm: "h-8 gap-1.5 rounded-full px-3 text-[13px] [&_svg]:size-3.5",
   md: "h-9 gap-2 rounded-full px-4 text-[0.875rem] [&_svg]:size-4",
@@ -33,7 +34,7 @@ type StyleOptions = { variant?: ButtonVariant; size?: ButtonSize; className?: st
 /** Button classes, also used to style links that look like buttons. */
 export function buttonStyles({ variant = "primary", size = "md", className }: StyleOptions = {}) {
   return cn(
-    "inline-flex shrink-0 items-center justify-center font-semibold tracking-[-0.005em] whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out select-none active:scale-[0.98] disabled:pointer-events-none disabled:not-aria-busy:opacity-50 [&_svg]:shrink-0",
+    "inline-flex shrink-0 items-center justify-center font-medium tracking-[-0.005em] whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out select-none active:scale-[0.98] disabled:pointer-events-none disabled:not-aria-busy:opacity-50 [&_svg]:shrink-0",
     VARIANTS[variant],
     SIZES[size],
     className,

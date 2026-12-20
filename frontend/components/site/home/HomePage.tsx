@@ -2,12 +2,13 @@ import { JsonLd } from "@/components/cms/JsonLd";
 import { PreviewBar } from "@/components/cms/PreviewBar";
 import { BUSINESS_EMAIL } from "@/components/site/contact";
 import { FaqSection } from "@/components/site/FaqSection";
-import { Audiences } from "@/components/site/home/Audiences";
 import { ClosingCta } from "@/components/site/home/ClosingCta";
-import { Concierge } from "@/components/site/home/Concierge";
+import { Ecosystem } from "@/components/site/home/Ecosystem";
 import { Hero } from "@/components/site/home/Hero";
+import { HOME_FAQS } from "@/components/site/home/home-faqs";
 import { HowItWorks } from "@/components/site/home/HowItWorks";
-import { ProductGlimpse } from "@/components/site/home/ProductGlimpse";
+import { MeetBobby } from "@/components/site/home/MeetBobby";
+import { WhyHirvello } from "@/components/site/home/WhyHirvello";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SkipLink } from "@/components/site/SitePage";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -18,14 +19,16 @@ import type { HomePageContent, SiteSettings } from "@/lib/cms/types";
 import { EXPERIENCES, type ExperienceId } from "@/lib/experiences";
 
 /**
- * One of the two home pages: Personal (/) or Business HQ (/business). The hero with Bobby for that experience, how
- * it works, then (for Business HQ) the product and who it's for, the concierge for anyone unsure, any questions and
- * answers, and a closing panel that also leads across to the other experience.
+ * The home page (/) and Business HQ (/business), as approved in December 2026: the hero with Bobby in his orbit,
+ * How it works (a sliding product window), Who it's built for (the connected ecosystem), Meet Bobby (a sample
+ * conversation with its human checkpoint), Why Hirvello (three principles), then a compact FAQ, a closing invitation
+ * and the footer. Both pages share every section; Business HQ's hero, walkthrough and first Bobby sample speak to
+ * employers.
  *
- * The Marketing Studio's Home page document (`home`) writes Personal's hero, steps, closing and FAQs. Its Product and
- * Who it's for sections are only on Business HQ, so they're read there; Business HQ's own hero, steps and closing stay
- * in code. Every field left empty in the Studio shows the built-in copy. `settings` adds the official profiles to the
- * organisation's structured data.
+ * The Marketing Studio's Home page document (`home`) writes the home page: hero, How it works, Who it's for, Meet
+ * Bobby (its "The product" fields), the closing and the FAQs. Every field left empty there shows the built-in copy;
+ * Business HQ always shows its built-in copy. `settings` adds the official profiles to the organisation's structured
+ * data.
  */
 export function HomePage({
   experience,
@@ -36,7 +39,8 @@ export function HomePage({
   home?: HomePageContent | null;
   settings?: SiteSettings | null;
 }) {
-  const personal = experience === "personal";
+  const main = experience === "personal";
+  const content = main ? home : null;
   const base = siteUrl();
   const profiles = [...(settings?.sameAs ?? []), ...socialLinks().map((link) => link.href)];
   return (
@@ -44,19 +48,13 @@ export function HomePage({
       <SkipLink />
       <SiteHeader />
       <main id="main" className="flex-1">
-        <Hero experience={EXPERIENCES[experience]} content={personal ? home?.hero : null} />
-        <HowItWorks experience={experience} content={personal ? home?.howItWorks : null} />
-        {!personal && (
-          <>
-            <ProductGlimpse content={home?.product} />
-            <Audiences content={home?.audiences} />
-          </>
-        )}
-        <section aria-labelledby="concierge-title" className="px-5 pt-16 sm:px-8 sm:pt-20 lg:pt-28">
-          <Concierge />
-        </section>
-        {personal && <FaqSection faqs={home?.faqs} />}
-        <ClosingCta experience={experience} content={personal ? home?.closing : null} />
+        <Hero experience={EXPERIENCES[experience]} content={content?.hero} />
+        <HowItWorks experience={experience} content={content?.howItWorks} />
+        <Ecosystem content={content?.audiences} />
+        <MeetBobby initial={EXPERIENCES[experience].bobbyScenario} content={content?.product} />
+        <WhyHirvello />
+        <FaqSection faqs={content?.faqs} fallback={HOME_FAQS} />
+        <ClosingCta content={content?.closing} />
       </main>
       <SiteFooter invitation={false} />
       <JsonLd data={[organizationJsonLd({ base, sameAs: profiles, email: BUSINESS_EMAIL }), websiteJsonLd(base)]} />

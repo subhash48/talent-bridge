@@ -6,52 +6,45 @@
  */
 
 export const homePageInitial = {
-  // The opening, How it works and the closing are Hirvello Personal's (/): frontend/lib/experiences.ts and the
-  // home sections. Who it's for and The product appear on Business HQ (/business).
+  // The home page (/), as approved in December 2026: frontend/lib/experiences.ts and frontend/components/site/home.
+  // Business HQ (/business) keeps its own built-in words.
   hero: {
-    eyebrow: "Hi, I’m Bobby.",
-    title: "Job hunting?\nI’m on it.",
-    accent: "I’m on it.",
-    description: "I gather roles from employer career sites and show what your résumé says against each one. You pick the ones worth applying to.",
-    primaryCtaLabel: "Find jobs",
-    secondaryCtaLabel: "Sign in",
+    eyebrow: "Meet Hirvello AI",
+    title: "The hiring agent that finds the\nreal ones.",
+    accent: "real ones.",
+    description: "AI that screens, shortlists, and helps you hire the right talent, faster.",
+    primaryCtaLabel: "Get started",
+    secondaryCtaLabel: "See how it works",
   },
   howItWorks: {
     eyebrow: "How it works",
-    title: "Less searching. More hearing back.",
-    intro: "Bobby keeps an eye on employers’ own career sites, reads each job against your résumé and keeps every application in one place.",
+    title: "Less searching.\nMore clarity.",
+    intro: "Bobby brings relevant roles, résumé evidence and application updates together. You decide which opportunities are worth your time.",
     steps: [
-      { _key: "step1", title: "Roles worth a look", text: "Jobs from employer career sites and Hirvello’s board, saved and sorted for you." },
-      { _key: "step2", title: "Know where you stand", text: "Each requirement beside what your résumé says. No scores, just the evidence." },
-      { _key: "step3", title: "Never left guessing", text: "Every application, interview and message, with what happens next." },
+      { _key: "step1", title: "Roles worth a look", text: "Discover opportunities from employer career sites and Hirvello’s job board." },
+      { _key: "step2", title: "Know where you stand", text: "See each requirement beside the evidence from your résumé." },
+      { _key: "step3", title: "Never left guessing", text: "Keep track of applications, interviews and what happens next." },
     ],
   },
   audiences: {
-    eyebrow: "Who it's for",
-    title: "One product. Three ways in.",
-    intro: "The right workspace for every side of hiring.",
-    recruiters: { line: "Run a clearer hiring process." },
-    candidates: { line: "Know what happens next." },
-    smallBusinesses: { line: "Hire without the complexity." },
+    eyebrow: "Who it’s built for",
+    title: "Different needs.\nOne connected platform.",
+    intro: "From the first job post to the next career move, Hirvello brings both sides of hiring closer together.",
+    recruiters: { line: "See the evidence behind each candidate. Manage your pipeline and keep hiring moving." },
+    smallBusinesses: { line: "Describe who you need. Turn a conversation into a job post and manage applicants in one place." },
+    candidates: { line: "Discover relevant roles, compare requirements with your résumé and follow your applications." },
   },
   product: {
-    eyebrow: "The product",
-    title: "A hiring system that keeps its word.",
-    intro: "Everything Hirvello does comes back to one promise: nobody in your hiring process is left guessing.",
-    features: [
-      { _key: "feature1", title: "Communication gaps, noticed", text: "A stage change nobody mentioned, a question with no reply, an interview with no follow-up: Today shows who's waiting." },
-      { _key: "feature2", title: "Updates, drafted", text: "One message each, written from the candidate's own application. You review it; nothing is sent until you approve." },
-      { _key: "feature3", title: "An assistant that does the work", text: "Ask in your own words, typed or spoken. It drafts jobs, finds matches and proposes times, with the reasons shown." },
-      { _key: "feature4", title: "Every application, followed", text: "Candidates see where each application stands, what comes next, their messages and their interviews, in one portal." },
-    ],
-    ctaLabel: "See the whole product",
+    eyebrow: "Meet Bobby",
+    title: "Less busywork.\nMore human decisions.",
+    intro: "Tell Bobby what you need in plain language. See the work behind each suggestion, and decide what happens next.",
   },
   closing: {
-    title: "Your next job, with less guessing.",
-    accent: "with less guessing.",
-    text: "Look through the board now. Create an account when you’re ready to apply and follow along.",
-    primaryCtaLabel: "Find jobs",
-    secondaryCtaLabel: "Create account",
+    title: "Ready to hire with\nmore clarity?",
+    accent: "more clarity?",
+    text: "Start free while Hirvello is in beta, or see it on a 30-minute call with the team.",
+    primaryCtaLabel: "Get started",
+    secondaryCtaLabel: "Book a demo",
   },
 };
 

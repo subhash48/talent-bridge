@@ -4,6 +4,8 @@ import { ArrowRight, Plus, Search } from "lucide-react";
 
 import { GigCard } from "@/components/gigs/GigCard";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { AccentText } from "@/components/site/AccentText";
+import { Eyebrow } from "@/components/site/SectionIntro";
 import { buttonStyles } from "@/components/ui/Button";
 import { loginPath } from "@/lib/auth";
 import { getSignedInUser } from "@/lib/session";
@@ -45,9 +47,9 @@ export default async function GigsPage({ searchParams }: Props) {
   return (
     <div className="mx-auto w-full max-w-[1200px] px-5 pb-20 sm:px-8">
       <header className="mx-auto max-w-[880px] pt-6 text-center sm:pt-10">
-        <p className="text-[0.9375rem] font-semibold text-brand-ink">Hirvello Gigs</p>
-        <h1 className="mt-3 text-[clamp(2.125rem,4.4vw,3.25rem)] leading-[1.05] font-bold tracking-[-0.035em] text-balance text-ink">
-          Help people need, from people like you.
+        <Eyebrow className="justify-center">Hirvello Gigs</Eyebrow>
+        <h1 className="mt-5 text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.03] font-normal tracking-[-0.04em] text-balance text-ink">
+          <AccentText text="Help people need, from people like you." accent="from people like you." />
         </h1>
         <p className="mx-auto mt-4 max-w-[600px] text-[1.0625rem] leading-relaxed text-pretty text-charcoal">
           Tutoring, coaching, design, editing and more, posted by people on Hirvello. Respond with your account; no employer setup needed.
@@ -58,7 +60,7 @@ export default async function GigsPage({ searchParams }: Props) {
         </div>
       </header>
 
-      <form action="/gigs" className="sky-card mx-auto mt-10 grid max-w-[1000px] gap-3 rounded-[20px] p-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto] lg:items-end">
+      <form action="/gigs" className="sky-card mx-auto mt-10 grid max-w-[1000px] gap-3 rounded-[24px] p-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto] lg:items-end">
         <label className="flex flex-col gap-1 text-[13px] font-medium text-ink">
           What
           <input name="q" defaultValue={query.q} maxLength={100} placeholder="e.g. Python, logo, Spanish" className={field} />

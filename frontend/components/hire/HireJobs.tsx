@@ -27,7 +27,7 @@ export function HireJobs() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[1.5rem] font-semibold tracking-tight text-ink sm:text-[1.75rem]">Jobs</h1>
+          <h1 className="text-[1.5rem] font-medium tracking-[-0.03em] text-ink sm:text-[1.75rem]">Jobs</h1>
           <p className="mt-1 text-[0.9375rem] text-stone">
             {jobs.length ? `${pluralize(jobs.length, "job")}. Open ones are on the Hirvello job board.` : "No jobs yet."}
           </p>

@@ -18,10 +18,11 @@ export function CompanyCareersSection() {
       id="careers"
       eyebrow="Careers at Hirvello"
       title="Help hiring stop going quiet."
+      accent="stop going quiet."
       intro="Hirvello is in beta and works on one problem: people who apply, interview, and then hear nothing back. If that bothers you too, we'd like to hear from you."
     >
       <div className="mt-10 max-w-[720px]">
-        <h2 className="text-[1.25rem] font-semibold tracking-[-0.015em] text-ink">Open positions</h2>
+        <h2 className="text-[1.25rem] font-medium tracking-[-0.02em] text-ink">Open positions</h2>
         {OPENINGS.length ? (
           <ul className="mt-4 flex flex-col gap-3">
             {OPENINGS.map((opening) => (
@@ -30,11 +31,11 @@ export function CompanyCareersSection() {
                   href={opening.href}
                   className="group sky-card flex items-center gap-4 rounded-[18px] p-5 transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-overlay/75"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-accent-soft/80 text-brand-ink">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-accent-soft text-brand-ink">
                     <BriefcaseBusiness aria-hidden className="size-4.5" strokeWidth={1.75} />
                   </span>
                   <span className="flex-1">
-                    <span className="block text-[1rem] font-semibold text-ink">{opening.title}</span>
+                    <span className="block text-[1rem] font-medium text-ink">{opening.title}</span>
                     <span className="mt-0.5 block text-[0.875rem] text-stone">
                       {opening.team} · {opening.location}
                     </span>
@@ -45,7 +46,7 @@ export function CompanyCareersSection() {
             ))}
           </ul>
         ) : (
-          <p className="sky-card mt-4 rounded-[20px] px-6 py-6 text-[1rem] leading-relaxed text-charcoal">
+          <p className="sky-card mt-4 rounded-[24px] px-6 py-6 text-[1rem] leading-relaxed text-charcoal">
             There are no open positions at the moment. When one opens, it will be listed here first.
           </p>
         )}

@@ -9,6 +9,8 @@ import { JobSearchForm } from "@/components/jobs/JobSearchForm";
 import { SaveSearch } from "@/components/jobs/SaveSearch";
 import { SourceTabs } from "@/components/jobs/SourceTabs";
 import { boardSearch, isNarrowed, pageCount, parseBoardQuery, resultsLabel, type BoardQuery } from "@/components/jobs/board";
+import { AccentText } from "@/components/site/AccentText";
+import { Eyebrow } from "@/components/site/SectionIntro";
 import { loginPath } from "@/lib/auth";
 import { getSignedInUser } from "@/lib/session";
 import { ApiError, isServerUnavailable } from "@/services/api";
@@ -41,9 +43,9 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
   return (
     <div className="mx-auto w-full max-w-[1200px] px-5 pb-20 sm:px-8">
       <header className="mx-auto max-w-[880px] pt-6 text-center sm:pt-10">
-        <p className="text-[0.9375rem] font-semibold text-brand-ink">Hirvello job board</p>
-        <h1 className="mt-3 text-[clamp(2.125rem,4.4vw,3.25rem)] leading-[1.05] font-bold tracking-[-0.035em] text-balance text-ink">
-          Find your next opportunity.
+        <Eyebrow className="justify-center">Hirvello job board</Eyebrow>
+        <h1 className="mt-5 text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.03] font-normal tracking-[-0.04em] text-balance text-ink">
+          <AccentText text="Find your next opportunity." accent="opportunity." />
         </h1>
         <p className="mx-auto mt-4 max-w-[560px] text-[1.0625rem] leading-relaxed text-pretty text-charcoal">
           Explore opportunities from recruiters and growing businesses—all in one place.

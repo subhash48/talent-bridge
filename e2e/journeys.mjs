@@ -77,7 +77,14 @@ async function website(browser) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(WEB);
+  const response = await page.goto(WEB);
+  // Served with the security headers (lib/security-headers.ts); the production smoke tests check the same ones live.
+  const served = response.headers();
+  check("security headers: nosniff, referrer policy, frames only from the site and the Studio",
+    served["x-content-type-options"] === "nosniff" && served["referrer-policy"] === "strict-origin-when-cross-origin" &&
+    /^frame-ancestors 'self' https:\/\/[^ ]+$/.test(served["content-security-policy"] ?? ""), JSON.stringify(served));
+  const health = await (await fetch(`${WEB}/healthz`)).json();
+  check("/healthz answers", health.status === "ok" && "commit" in health, JSON.stringify(health));
   // The home page, as approved (December 2026): the pill, the headline, Get started and See how it works, beside Bobby.
   const hero = page.locator("section[aria-labelledby=hero-title]");
   check("hero: the pill", await hero.getByText("Meet Hirvello AI").isVisible());

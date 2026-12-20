@@ -1,20 +1,47 @@
 import type { Role } from "@/types/candidate";
-import type { WorkspaceMode } from "@/types/workspace";
+import type { WorkspaceMode, WorkspaceStatus } from "@/types/workspace";
 
 export type { Role };
 
+/** The parts of a signed-in user (GET /me) that decide where they may go. All of it comes from the API's records. */
+export type Routable = {
+  role: Role;
+  workspace?: { mode: WorkspaceMode; status?: WorkspaceStatus } | null;
+  isPlatformAdmin?: boolean;
+};
+
+export type PlaceKey = "candidate" | "hire" | "recruiter" | "admin";
+export type Place = { key: PlaceKey; href: string; label: string; text: string };
+
+/** Every area of Hirvello someone can be let into, with how the account chooser (/account) describes it. */
+export const PLACES: Record<PlaceKey, Place> = {
+  candidate: { key: "candidate", href: "/candidate", label: "Candidate portal", text: "Your applications, messages and interviews." },
+  hire: { key: "hire", href: "/hire", label: "Simple Hire", text: "Your business's jobs and applicants, with Bobby." },
+  recruiter: { key: "recruiter", href: "/recruiter", label: "Recruiter workspace", text: "Your team's pipelines, candidates and interviews." },
+  admin: { key: "admin", href: "/admin", label: "Hirvello admin", text: "Organizations, invitations and the audit trail." },
+};
+
 /**
- * Where each person lands after signing in: candidates in their portal; recruiters and admins in their
- * company's workspace, the full one or Simple Hire, by how it hires.
+ * The areas this person may open, from the API's record of them, never from the browser: candidates their portal;
+ * staff their company's workspace (Simple Hire or the recruiter workspace, by how it hires) only while Hirvello has
+ * it active; Hirvello's own staff the admin portal as well.
  */
-export function roleHomePath(role: Role, mode?: WorkspaceMode | null): string {
-  if (role === "candidate") return "/candidate";
-  return mode === "simple" ? "/hire" : "/recruiter";
+export function places(user: Routable): Place[] {
+  if (user.role === "candidate") return [PLACES.candidate];
+  const list: Place[] = [];
+  const workspace = user.workspace;
+  if (workspace && (workspace.status ?? "active") === "active") list.push(workspace.mode === "simple" ? PLACES.hire : PLACES.recruiter);
+  if (user.isPlatformAdmin) list.push(PLACES.admin);
+  return list;
 }
 
-/** The same, for a signed-in user from /me. */
-export function homePath(user: { role: Role; workspace?: { mode: WorkspaceMode } | null }): string {
-  return roleHomePath(user.role, user.workspace?.mode);
+/**
+ * Where someone lands when nothing else says: their one area, or /account, which lets someone with more than one
+ * choose and tells someone with none why (a workspace waiting for approval, suspended, or not set up).
+ */
+export function homePath(user: Routable): string {
+  const list = places(user);
+  return list.length === 1 ? list[0].href : "/account";
 }
 
 const SITE = "http://hirvello.invalid";
@@ -38,40 +65,62 @@ function within(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+/** True for an invitation link's page, /invite/<token>, which anyone signed in may open: it checks the invitation. */
+export function isInvitePath(next: string | null | undefined): boolean {
+  const path = localPath(next);
+  return path !== null && new URL(path, SITE).pathname.startsWith("/invite/");
+}
+
 /**
- * After signing in: the page they were sent away from if it's in their own area, else their home. Candidates may
- * also go back to the public job and gig boards (/jobs, /gigs), where they were applying or responding. The path is resolved
- * first, so "/jobs/../recruiter" counts as the /recruiter it really opens, and the resolved form is what's used.
+ * After signing in: the page they were sent away from if it's in one of their own areas, else their home. Candidates
+ * may also go back to the public job and gig boards (/jobs, /gigs), where they were applying or responding, and
+ * anyone to an invitation they were accepting or to the account chooser. The path is resolved first, so
+ * "/jobs/../recruiter" counts as the /recruiter it really opens, and the resolved form is what's used.
  */
-export function landingPath(role: Role, next?: string | null, mode?: WorkspaceMode | null): string {
-  const home = roleHomePath(role, mode);
+export function landingPath(user: Routable, next?: string | null): string {
+  const home = homePath(user);
   const path = localPath(next);
   if (!path) return home;
   const url = new URL(path, SITE);
-  const allowed = within(url.pathname, home) || (role === "candidate" && (within(url.pathname, "/jobs") || within(url.pathname, "/gigs")));
+  const allowed =
+    places(user).some((place) => within(url.pathname, place.href)) ||
+    url.pathname === "/account" ||
+    url.pathname.startsWith("/invite/") ||
+    (user.role === "candidate" && (within(url.pathname, "/jobs") || within(url.pathname, "/gigs")));
   return allowed ? `${url.pathname}${url.search}${url.hash}` : home;
 }
 
-/** Who a sign-in page is for: a candidate, or someone who hires. Unset, it takes either. */
-export type Audience = "candidate" | "employer";
+/**
+ * Who a sign-in page is for: a candidate, a small business (Simple Hire) or a recruiting team. Unset, it takes anyone.
+ * It only decides the page's words and where a new account is made; what the account may open is the API's to say.
+ */
+export type Audience = "candidate" | "business" | "recruiter";
+
+/** The audience a link asked for. The old "employer" (either kind of business) and anything unknown mean anyone. */
+export function parseAudience(value: string | string[] | null | undefined): Audience | null {
+  return value === "candidate" || value === "business" || value === "recruiter" ? value : null;
+}
+
+/** Whether an account belongs at a sign-in page: candidates sign in as candidates, everyone else as a business. */
+export function fitsAudience(user: Routable, audience: Audience | null): boolean {
+  return !audience || (user.role === "candidate") === (audience === "candidate");
+}
+
 /** Whether a Google sign-in started from a sign-in page or from making an account. */
 export type AuthIntent = "signin" | "signup";
 
 /**
  * Where a Google sign-in (or an emailed link) comes back to once Supabase has the session: /auth/continue, told who
- * the page was for, whether they were signing in or making an account, the workspace mode they picked (employers)
- * and where to go after (a local path only).
+ * the page was for, whether they were signing in or making an account, and where to go after (a local path only).
  */
 export function authContinuePath({
   audience,
   intent,
-  mode,
   next,
   via,
 }: {
   audience: Audience | null;
   intent: AuthIntent;
-  mode?: WorkspaceMode | null;
   next?: string | null;
   /** "email" for an emailed link (sign-in link, verification resent), so a failure isn't called a Google one. */
   via?: "email";
@@ -79,7 +128,6 @@ export function authContinuePath({
   const params = new URLSearchParams();
   if (audience) params.set("as", audience);
   params.set("intent", intent);
-  if (mode) params.set("mode", mode);
   const path = localPath(next);
   if (path) params.set("next", path);
   if (via) params.set("via", via);
@@ -150,7 +198,7 @@ export function authErrorMessage(error: { code?: string; message?: string; name?
     case "weak_password":
       return error.message || "Choose a stronger password.";
     case "signup_disabled":
-      return "New accounts can't be created right now. Contact the hiring team.";
+      return "New accounts can't be created right now. Contact support@hirvello.com.";
   }
   if (error.name === "AuthRetryableFetchError") return "Can't reach the sign-in service. Check your connection and try again.";
   return "Something went wrong. Please try again.";
@@ -161,7 +209,7 @@ export const LOGIN_NOTICES: Record<string, string> = {
   expired: "Your session has ended. Sign in again to continue.",
   account_not_linked:
     "This account isn't linked to Hirvello yet. Sign in with the email you applied with, or contact the hiring team.",
-  account_disabled: "This account has been disabled. Contact the hiring team if you think this is a mistake.",
+  account_disabled: "This account has been disabled. If you think this is a mistake, contact support@hirvello.com.",
   account_mismatch:
     "This sign-in doesn't match the email on your candidate record. Sign in with the email you applied with, or contact the hiring team.",
   link_invalid: "That link is invalid or has expired. Sign in, or request a new one.",
@@ -169,4 +217,5 @@ export const LOGIN_NOTICES: Record<string, string> = {
   google_failed: "We couldn't sign you in with Google. Try again, or use your email and password.",
   wrong_account: "That account is for a different part of Hirvello. Sign in with the account you use here.",
   signed_out: "You've signed out.",
+  invitation_accepted: "You've joined your team's workspace. Sign in to open it.",
 };

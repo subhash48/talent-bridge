@@ -155,6 +155,9 @@ export type MetricKey = "total" | "interviews" | "followUp" | "offers";
 /** How an employer hires: the full recruiting workspace, or Simple Hire. Only the interface differs. */
 export type WorkspaceMode = "full" | "simple";
 
+/** Where a workspace stands with Hirvello. Only an active one opens; the others are set by Hirvello, never by the workspace. */
+export type WorkspaceStatus = "pending" | "active" | "suspended" | "rejected";
+
 /** The company a recruiter or admin hires for. */
 export type Workspace = {
   id: string;
@@ -162,8 +165,13 @@ export type Workspace = {
   mode: WorkspaceMode;
   /** Where the business is: Simple Hire's new jobs start there. */
   location: string | null;
-  /** An admin: may change the name, location and mode. */
+  /** An admin: may change the name and location. How it hires is Hirvello's to change. */
   canManage: boolean;
+  status: WorkspaceStatus;
+  /** Hirvello verified the business. Until then a small business may keep only a few jobs open on the board. */
+  verified: boolean;
+  /** May invite people to the team: an admin of a recruiting workspace whose team Hirvello lets them invite. */
+  canInvite: boolean;
 };
 
 export type CurrentUser = {
@@ -178,6 +186,8 @@ export type CurrentUser = {
   candidateId: string | null;
   /** Staff only. With the role, decides which interface opens: the full workspace or Simple Hire. */
   workspace: Workspace | null;
+  /** A Hirvello employee who may open the admin portal (/admin). From the API, never the browser. */
+  isPlatformAdmin: boolean;
   avatarUrl?: string;
 };
 

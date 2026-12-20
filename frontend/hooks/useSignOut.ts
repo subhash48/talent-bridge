@@ -18,7 +18,7 @@ export function isSigningOut(): boolean {
  * Ends this browser's session (other devices stay signed in), then loads the sign-in page for the person's kind of
  * account afresh, saying they've signed out, so nothing the portal had in memory survives.
  */
-export function useSignOut(audience: Audience) {
+export function useSignOut(audience: Audience | null) {
   const [signingOut, setSigningOut] = useState(false);
 
   const signOut = useCallback(async () => {

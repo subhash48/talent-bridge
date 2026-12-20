@@ -51,18 +51,36 @@ const AUTH_PAGES = [
   "/login",
   "/signup",
   "/signup/complete",
+  "/signup/business",
   "/signup/employer",
   "/onboarding/workspace",
+  "/onboarding/recruiter",
+  "/account",
   "/forgot-password",
   "/reset-password",
   "/welcome",
-  "/signin",
   "/start",
   "/auth/callback",
   "/auth/continue",
 ];
-/** 403s that refuse one thing, not the session (messaging the hiring team turned off): the page explains them. */
-const REFUSALS = new Set(["messaging_disabled"]);
+/**
+ * 403s that refuse one thing, not the session (messaging the hiring team turned off, a limit on open jobs, a change
+ * only Hirvello makes, an invitation for another address): the page shows the API's message.
+ */
+const REFUSALS = new Set([
+  "messaging_disabled",
+  "admins_only",
+  "mode_change_not_allowed",
+  "invites_not_allowed",
+  "publish_limit",
+  "recruiters_by_invitation",
+  "invitation_wrong_email",
+  "email_not_verified",
+  "invalid_role",
+  "own_account",
+  "not_requester",
+  "not_responder",
+]);
 
 /**
  * This page's session can't be used any more, so leave for a page that fits it rather than show an
@@ -73,11 +91,14 @@ const REFUSALS = new Set(["messaging_disabled"]);
  */
 function onAccessLost(error: ApiError) {
   const { pathname, search } = window.location;
-  if (AUTH_PAGES.includes(pathname)) return;
+  if (AUTH_PAGES.includes(pathname) || pathname.startsWith("/invite/")) return;
   if (error.status === 401) {
     window.location.replace(`/login?reason=expired&next=${encodeURIComponent(pathname + search)}`);
   } else if (error.code === "account_not_linked" || error.code === "account_disabled") {
     window.location.replace(`/login?reason=${error.code}`);
+  } else if (error.code.startsWith("workspace_")) {
+    // Hirvello closed the workspace (or it never opened): /account says why.
+    window.location.replace("/account");
   } else {
     window.location.replace("/");
   }

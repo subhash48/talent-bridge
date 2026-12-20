@@ -40,11 +40,20 @@ export async function getSignedInUser(): Promise<CurrentUser | null> {
 
 /**
  * A recruiter or admin, in the interface their workspace hires with: Simple Hire's owners are sent from the
- * full workspace to /hire, and recruiting teams from /hire to /recruiter. Only what they see differs; the API
- * scopes their data to their company either way.
+ * full workspace to /hire, and recruiting teams from /hire to /recruiter. A workspace Hirvello hasn't made active
+ * (waiting for approval, suspended or rejected), or none at all, opens nothing: /account says why. Only what they
+ * see differs; the API scopes their data to their company, and refuses a closed one, either way.
  */
 export async function requireWorkspace(mode: WorkspaceMode): Promise<CurrentUser> {
   const user = await requireRole("recruiter", "admin");
-  if ((user.workspace?.mode ?? "full") !== mode) redirect(homePath(user));
+  if (!user.workspace || user.workspace.status !== "active") redirect("/account");
+  if (user.workspace.mode !== mode) redirect(homePath(user));
+  return user;
+}
+
+/** One of Hirvello's own staff, for the admin portal. Everyone else goes home; the API refuses them as well. */
+export async function requirePlatformAdmin(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (!user.isPlatformAdmin || user.role === "candidate") redirect(homePath(user));
   return user;
 }

@@ -170,6 +170,12 @@ export type ApiWorkspace = {
   mode: "full" | "simple";
   location: string | null;
   can_manage: boolean;
+  /** Set by Hirvello: only an active workspace opens. */
+  status: "pending" | "active" | "suspended" | "rejected";
+  /** Hirvello verified the business. An unverified small business may keep only a few jobs open on the board. */
+  verified: boolean;
+  /** An admin of a recruiting workspace whose team Hirvello lets them invite. */
+  can_invite: boolean;
 };
 
 export type ApiUser = {
@@ -181,6 +187,8 @@ export type ApiUser = {
   candidate_id: string | null;
   /** Staff only: the company they hire for, and how it hires. */
   workspace: ApiWorkspace | null;
+  /** A Hirvello employee who may open the admin portal. Granted on the server only. */
+  is_platform_admin: boolean;
   created_at: string;
 };
 

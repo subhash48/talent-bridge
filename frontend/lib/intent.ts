@@ -8,10 +8,13 @@
 
 export type Intent = "recruiter" | "small_business" | "candidate";
 
-/** Where each intent leads: the flows that already exist. Employers share one sign-in; Simple Hire keeps its own onboarding. */
+/**
+ * Where each intent leads: recruiting teams to their sign-in (they're invited by Hirvello, and anyone without a
+ * workspace is offered a demo there), small businesses to making their Simple Hire account, candidates to theirs.
+ */
 export const INTENT_PATHS: Record<Intent, string> = {
-  recruiter: "/login?as=employer",
-  small_business: "/signup/employer?mode=simple",
+  recruiter: "/login?as=recruiter",
+  small_business: "/signup/business",
   candidate: "/login?as=candidate",
 };
 

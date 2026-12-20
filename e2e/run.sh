@@ -6,16 +6,19 @@
 #
 #   E2E_ADMIN_URL=postgresql://postgres@127.0.0.1:5432/postgres bash e2e/run.sh [journey ...]
 #
-# Nothing here reads backend/.env or frontend/.env.local, sends a real email or uses ports 3000 and 8000.
+# Nothing here reads backend/.env or frontend/.env.local, sends a real email or uses ports 3000 and 8000. The stack's
+# ports default to 3100, 8200, 8300 and 8400; E2E_WEB_PORT, E2E_AUTH_PORT, E2E_API_PORT and E2E_SANITY_PORT move it, so
+# two runs can share a machine.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 PYTHON="${E2E_PYTHON:-python}"
 ADMIN_URL="${E2E_ADMIN_URL:-postgresql://postgres@127.0.0.1:5432/postgres}"
-AUTH_PORT=8200 API_PORT=8300 WEB_PORT=3100 SANITY_PORT=8400
+AUTH_PORT="${E2E_AUTH_PORT:-8200}" API_PORT="${E2E_API_PORT:-8300}" WEB_PORT="${E2E_WEB_PORT:-3100}" SANITY_PORT="${E2E_SANITY_PORT:-8400}"
 
 export E2E_ADMIN_URL="$ADMIN_URL" E2E_PYTHON="$PYTHON" E2E_DATABASE_URL="${ADMIN_URL%/*}/${E2E_DB_NAME:-tb_e2e}"
-export E2E_AUTH_URL="http://localhost:$AUTH_PORT" E2E_WEB_URL="http://localhost:$WEB_PORT"
+export E2E_AUTH_URL="http://localhost:$AUTH_PORT" E2E_WEB_URL="http://localhost:$WEB_PORT" E2E_AUTH_PORT="$AUTH_PORT" \
+  E2E_API_URL="http://localhost:$API_PORT/api/v1"
 # The Marketing Studio's side (fake-sanity.mjs): made-up project, token and webhook secret, valid only on this stack.
 export E2E_SANITY_URL="http://localhost:$SANITY_PORT" E2E_SANITY_PROJECT=e2e-hirvello E2E_SANITY_TOKEN=e2e-sanity-read-token \
   E2E_REVALIDATE_SECRET=e2e-revalidate-secret FAKE_SANITY_PORT="$SANITY_PORT" FAKE_SANITY_TOKEN=e2e-sanity-read-token

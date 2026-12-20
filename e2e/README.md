@@ -49,7 +49,8 @@ bash e2e/run.sh sam alex   # only these
 It prints `PASS` or `FAIL` for each check and exits non-zero if any failed. Screenshots go to `e2e/shots/`.
 
 The stack uses ports 8200 (auth), 8300 (backend), 8400 (content lake) and 3100 (frontend), so it runs beside a dev
-setup on 3000 and 8000. The backend runs from `e2e/` with every setting given by `run.sh`: `backend/.env` is never read,
+setup on 3000 and 8000. `E2E_AUTH_PORT`, `E2E_API_PORT`, `E2E_SANITY_PORT` and `E2E_WEB_PORT` move them, so two runs can
+share a machine. The backend runs from `e2e/` with every setting given by `run.sh`: `backend/.env` is never read,
 so no real Supabase project, Sanity project, AI provider or email service is used.
 
 | Setting          | Default                                          |                                               |

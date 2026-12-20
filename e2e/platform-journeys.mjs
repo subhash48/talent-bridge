@@ -338,7 +338,7 @@ export function platformJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, sh
   async function accessibility(browser) {
     const role = await job();
     const pages = [
-      [null, ["/jobs", `/jobs/${role.id}`, "/gigs", "/start"]],
+      [null, ["/jobs", `/jobs/${role.id}`, "/gigs", "/start", "/login?as=recruiter", "/onboarding/recruiter", "/signup/business"]],
       ["sophia.martinez@example.com", [`/jobs/${role.id}`, "/candidate/resumes", "/candidate/saved", "/candidate/tracker", "/candidate/projects", "/candidate/drafts", "/candidate/privacy", "/candidate/gigs", "/candidate/gigs/new", "/candidate/gig-responses"]],
       ["alex.chen@encord.example", [`/recruiter/screening?job=${role.id}`]],
       ["sam@samscafe.example", ["/hire/applicants"]],
@@ -347,7 +347,7 @@ export function platformJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, sh
       const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
       const page = await context.newPage();
       if (email) {
-        await signIn(page, email, email.startsWith("sophia") ? "candidate" : "employer");
+        await signIn(page, email, email.startsWith("sophia") ? "candidate" : null);
         await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 20000 });
       }
       for (const where of paths) {

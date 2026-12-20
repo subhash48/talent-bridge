@@ -355,8 +355,15 @@ export function accessJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, BOOKING, ch
     const patToken = await token(pat);
     const closed = await api(patToken, "GET", "/candidates");
     check("D: the API refuses the suspended workspace too", closed.status === 403 && closed.code === "workspace_suspended", `${closed.status} ${closed.code}`);
-    await strangerPage.goto(patLink);
-    check("an invitation to a suspended workspace is refused", await shows(strangerPage.getByText(/already used|isn't available/)));
+    // An open, unused invitation (Pat's link was used already, so it can't show this): the workspace's status refuses it.
+    const quinnToken = randomBytes(32).toString("base64url");
+    await sql(
+      `insert into workspace_invitations (id, company_id, email, full_name, role, token_hash, created_at, expires_at)
+       values ($1, $2, $3, '', 'recruiter', $4, now(), now() + interval '7 days')`,
+      [randomUUID(), org.id, `quinn.${stamp}@northwind.example`, createHash("sha256").update(quinnToken).digest("hex")],
+    );
+    await strangerPage.goto(`${WEB}/invite/${quinnToken}`);
+    check("an open invitation to a suspended workspace is refused", await shows(strangerPage.getByRole("heading", { name: "This workspace isn't available" })));
 
     // Reactivated; then one person's access suspended.
     await admin.getByTestId("organization-actions").getByRole("button", { name: "Reactivate" }).click();

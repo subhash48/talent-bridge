@@ -67,4 +67,4 @@ At the time of the audit, these branches were ahead of `main` and touch files th
 - **`feat/three-sign-ins`**: touches `pricing/page.tsx`, `RecruitersSection`, `SmallBusinessSection` and
   `e2e/journeys.mjs`.
 - **`feature/ci-cd`** (not pushed): an earlier CI branch. `feat/ci-cd-pipeline` replaces it (the Sanity secrets are in
-  `SERVER_SECRETS`, and the Studio has its own CI job); it can be deleted once that merges.
+  `SERVER_ONLY_NAMES`, and the Studio has its own CI job); it can be deleted once that merges.

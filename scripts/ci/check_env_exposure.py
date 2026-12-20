@@ -24,8 +24,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CANARY = "ci-canary-do-not-ship-"
-# Every server-only secret the backend or the frontend's server code reads (backend/app/core/config.py, .env.example).
-SERVER_SECRETS = [
+# The names of the server-only secrets the backend or the frontend's server code reads (backend/app/core/config.py,
+# .env.example). Names only: --print-canaries prints each with a fake value, never a real one.
+SERVER_ONLY_NAMES = [
     "DATABASE_URL",
     "SUPABASE_SECRET_KEY",
     "SUPABASE_SERVICE_ROLE_KEY",
@@ -41,7 +42,7 @@ SECRET_NAME = re.compile(r"SECRET|SERVICE_ROLE|PRIVATE|PASSWORD|TOKEN|DATABASE|A
 PUBLIC_NAME = re.compile(r"\b(?:NEXT_PUBLIC|SANITY_STUDIO)_[A-Z0-9_]+")
 ENV_FILE = re.compile(r"(^|/)\.env(\.[^/]+)?$")
 KEY_FILE = re.compile(r"\.(pem|key|p12|pfx)$|(^|/)id_(rsa|ed25519|ecdsa)$")
-SECRET_VALUES = [
+LEAK_PATTERNS = [
     ("a Supabase secret key", re.compile(r"sb_secret_[A-Za-z0-9_-]{10,}")),
     ("a private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
     ("a Groq API key", re.compile(r"gsk_[A-Za-z0-9]{20,}")),
@@ -103,7 +104,7 @@ def check_bundle(build: Path) -> list[str]:
         where = path.relative_to(build).as_posix()
         for found in sorted(set(re.findall(re.escape(CANARY) + r"[A-Z0-9_]+", text))):
             problems.append(f"{where}: the server secret {found.removeprefix(CANARY)} is in what browsers download.")
-        for label, pattern in SECRET_VALUES:
+        for label, pattern in LEAK_PATTERNS:
             if pattern.search(text):
                 problems.append(f"{where}: contains {label}.")
     print(f"Read {len(files)} files browsers can download from {build}.")
@@ -116,7 +117,7 @@ def main() -> int:
     parser.add_argument("--print-canaries", action="store_true", help="print NAME=canary lines for $GITHUB_ENV")
     args = parser.parse_args()
     if args.print_canaries:
-        print("\n".join(f"{name}={CANARY}{name}" for name in SERVER_SECRETS))
+        print("\n".join(f"{name}={CANARY}{name}" for name in SERVER_ONLY_NAMES))
         return 0
     problems = check_bundle(args.bundle) if args.bundle else check_repository()
     for problem in problems:

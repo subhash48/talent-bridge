@@ -20,3 +20,6 @@ tests/test_demo_careers.py
 tests/test_careers.py
 tests/test_contact.py
 tests/test_health.py
+tests/test_billing_stripe.py
+tests/test_billing_usage.py
+tests/test_billing_admin.py

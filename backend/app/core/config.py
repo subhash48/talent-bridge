@@ -83,6 +83,9 @@ class Settings(BaseSettings):
     # (run on a scheduler) removes them.
     audit_retention_days: int = 730
 
+    # How long an invitation to a workspace works (services/invitation_service.py). It works once either way.
+    invitation_ttl_hours: int = Field(default=168, ge=1, le=720)
+
     # Email to candidates (Resend). Recruiter-approved messages always reach the candidate portal; with
     # both of these set they're also emailed. EMAIL_FROM is a sender on a domain verified in Resend,
     # e.g. "Hirvello <updates@yourcompany.com>".

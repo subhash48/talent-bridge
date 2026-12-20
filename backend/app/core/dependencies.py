@@ -9,6 +9,13 @@ sends, decides access:
     require_workspace  the recruiter workspace: a recruiter or admin, scoped to their own company's
                        workspace for the rest of the request (core/tenancy.py)
     require_admin      reserved for admin-only operations
+    require_platform_admin
+                       a Hirvello platform admin (users.is_platform_admin): organizations, their approval and
+                       their invitations (api/admin.py). Never a workspace's own admin.
+
+A workspace opens only while it's active (companies.status, migration 029): one Hirvello is still verifying, or has
+suspended or rejected, answers 403 workspace_pending, workspace_suspended or workspace_rejected on every recruiter
+request, whatever the person's role. /me still answers, so the frontend can say why.
 
 401 means no valid token, 403 a valid token without the right account or role.
 """
@@ -25,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
 from app.core.database import get_session, get_session_factory
-from app.core.enums import STAFF_ROLES, UserRole, WorkspaceMode
+from app.core.enums import STAFF_ROLES, CompanyStatus, UserRole, WorkspaceMode
 from app.core.errors import ForbiddenError, NotFoundError, ServiceUnavailableError, UnauthorizedError
 from app.core.security import InvalidTokenError, TokenClaims, TokenVerifier, get_token_verifier
 from app.core.tenancy import scope_to
@@ -141,7 +148,24 @@ require_admin = require_role(UserRole.ADMIN)
 RecruiterDep = Annotated[User, Depends(require_recruiter)]
 AdminDep = Annotated[User, Depends(require_admin)]
 
+
+async def require_platform_admin(user: CurrentUserDep) -> User:
+    """A Hirvello platform admin. The flag is on their users row, set from the command line only; a workspace's
+    own admin (role admin) is not one."""
+    if not user.is_platform_admin or user.role == UserRole.CANDIDATE:
+        raise ForbiddenError(NO_PERMISSION)
+    return user
+
+
+PlatformAdminDep = Annotated[User, Depends(require_platform_admin)]
+
 WORKSPACE_MISSING = "Set up your company's workspace before using Hirvello."
+# Why a workspace that isn't active doesn't open, by its status. The codes are workspace_<status>.
+WORKSPACE_CLOSED = {
+    CompanyStatus.PENDING: "Your organization is waiting for approval. We'll let you know as soon as it's ready.",
+    CompanyStatus.SUSPENDED: "This workspace has been suspended. Contact Hirvello support to find out more.",
+    CompanyStatus.REJECTED: "This organization wasn't approved for a Hirvello workspace. Contact Hirvello support.",
+}
 
 
 @dataclass(frozen=True)
@@ -159,10 +183,12 @@ class Workspace:
 async def require_workspace(session: SessionDep, user: RecruiterDep) -> Workspace:
     """A recruiter or admin, and from here on every query in this request sees only their company's
     workspace: its jobs, and the candidates and applications for them. 403 workspace_missing for staff
-    who don't hire for a company yet."""
+    who don't hire for a company yet, and workspace_<status> while their company isn't active."""
     company = await session.get(Company, user.company_id) if user.company_id is not None else None
     if company is None:
         raise ForbiddenError(WORKSPACE_MISSING, code="workspace_missing")
+    if company.status != CompanyStatus.ACTIVE:
+        raise ForbiddenError(WORKSPACE_CLOSED[company.status], code=f"workspace_{company.status.value}")
     scope_to(session, company.id)
     return Workspace(user, company)
 

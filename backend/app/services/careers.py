@@ -25,6 +25,7 @@ from app.core.config import settings
 from app.core.enums import (
     ActivityType,
     ApplicationStage,
+    CompanyStatus,
     EmailStatus,
     JobSource,
     JobStatus,
@@ -106,13 +107,15 @@ class AvailabilityRequired(AppError):
 
 def public_job_criteria(now: datetime) -> list[ColumnElement[bool]]:
     """The one rule for what the job board shows and takes applications for: a job made in Hirvello (Ashby's
-    live in Ashby, demo jobs on the demo site), open, public, and not past its closing date. Drafts, closed,
-    private and expired jobs never appear; deleted ones don't exist."""
+    live in Ashby, demo jobs on the demo site), open, public, not past its closing date, and its employer's
+    workspace active. Drafts, closed, private and expired jobs never appear, nor the jobs of a workspace Hirvello
+    suspended (migration 029); deleted ones don't exist."""
     return [
         Job.external_id.is_(None),
         Job.status == JobStatus.OPEN,
         Job.visibility == JobVisibility.PUBLIC,
         or_(Job.expires_at.is_(None), Job.expires_at > now),
+        Job.company.has(Company.status == CompanyStatus.ACTIVE),
     ]
 
 

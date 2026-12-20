@@ -10,10 +10,13 @@ One email is one kind of account, so candidate and employer accounts are never m
 - A candidate account is the candidate record with that email, linked to the sign-in. If they had
   already applied somewhere with it, that record is theirs, with every application on it; otherwise a
   new one starts with none. Nothing here creates an application.
-- An employer's account is a users row with the admin role in a new company of their own: their
-  workspace, empty, in the mode they chose. It never sees anything of any other company's. Someone their
-  company already added (a users row with a company, not yet signed in) is linked to that workspace as they
-  are instead: setting up never moves anyone out of their company or changes their role.
+- A small business's account is a users row with the admin role in a new company of their own: their
+  Simple Hire workspace, empty and active, but unverified until Hirvello verifies the business (until then it
+  has a limit on open jobs: services/publishing.py). It never sees anything of any other company's.
+- Recruiting teams never set themselves up (403 recruiters_by_invitation): Hirvello approves the organization
+  and invites its people (services/invitation_service.py). Someone a workspace already added (a users row with a
+  company) is never linked to it from here either: only an invitation or an operator does that, so setting up
+  never moves anyone into a company or changes their role.
 - An address that is already the other kind is refused with a plain explanation.
 """
 
@@ -25,12 +28,13 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import PortalAccountStatus, UserRole
-from app.core.errors import ConflictError, ForbiddenError
+from app.core.enums import CompanyStatus, PortalAccountStatus, UserRole, WorkspaceMode
+from app.core.errors import ConflictError, ForbiddenError, UnprocessableError
+from app.core.rate_limit import RateLimiter
 from app.core.security import TokenClaims
 from app.models import Candidate, Company, User
 from app.schemas.accounts import AccountStatus, CandidateSignup, WorkspaceSetup
-from app.services import account_service
+from app.services import account_service, audit
 from app.services.account_service import AccountLinkError, AuthAccount
 
 logger = logging.getLogger(__name__)
@@ -39,6 +43,19 @@ NOT_VERIFIED = "Verify your email address first: open the link we sent you, then
 STAFF_EMAIL = "This email belongs to an employer account. Use a personal email address for your candidate account."
 CANDIDATE_EMAIL = "This email belongs to a candidate account. Use your work email address for your company's workspace."
 LINKED_ELSEWHERE = "This email is already linked to another sign-in. Contact Hirvello support."
+RECRUITERS_BY_INVITATION = (
+    "Recruiting team workspaces are set up by Hirvello after a demo. Book a demo, or open the invitation your "
+    "team's admin sent you."
+)
+ADDED_BY_A_TEAM = (
+    "This email was added to a hiring team on Hirvello. Open the invitation you were sent, or contact Hirvello support."
+)
+TERMS_REQUIRED = "Agree to the Terms and the job posting rules to set up your business."
+
+# New businesses from one address: enough for an office sharing a connection, not for a script making hundreds.
+workspace_limiter = RateLimiter(
+    5, 3600, "Too many businesses have been set up from here. Try again in an hour.", code="too_many_workspaces"
+)
 
 
 async def status(session: AsyncSession, claims: TokenClaims) -> AccountStatus:
@@ -90,9 +107,12 @@ async def create_candidate(session: AsyncSession, claims: TokenClaims, data: Can
     return user
 
 
-async def create_workspace(session: AsyncSession, claims: TokenClaims, data: WorkspaceSetup) -> User:
-    """A new company workspace with the signed-in person as its admin. Asking again once it exists returns
-    the same account; it never makes a second company."""
+async def create_workspace(session: AsyncSession, claims: TokenClaims, data: WorkspaceSetup, client: str) -> User:
+    """A small business's new Simple Hire workspace with the signed-in person as its admin. Asking again once it
+    exists returns the same account; it never makes a second company. `client` is who's asking, for the limit on
+    new workspaces from one address."""
+    if data.mode != WorkspaceMode.SIMPLE:
+        raise ForbiddenError(RECRUITERS_BY_INVITATION, code="recruiters_by_invitation")
     account = await _verified(session, claims)
     user = await session.scalar(select(User).where(User.auth_user_id == account.id))
     if user is not None and user.role == UserRole.CANDIDATE:
@@ -104,17 +124,19 @@ async def create_workspace(session: AsyncSession, claims: TokenClaims, data: Wor
     holder = user or await session.scalar(select(User).where(User.email == account.email))
     if holder is not None and (holder.role == UserRole.CANDIDATE or holder.auth_user_id not in (None, account.id)):
         raise ConflictError(LINKED_ELSEWHERE, code="account_conflict")
-    if holder is not None and holder.company_id is not None:  # added by their company: that's their workspace
-        holder.auth_user_id = account.id
-        await session.commit()
-        logger.info("accounts.workspace_joined user=%s company=%s", holder.id, holder.company_id)
-        return holder
+    if holder is not None and holder.company_id is not None:
+        raise ConflictError(ADDED_BY_A_TEAM, code="added_by_a_team")
+    if not data.accepted_terms:
+        raise UnprocessableError(TERMS_REQUIRED, code="terms_required")
+    workspace_limiter.check(client)
 
     company = Company(
         slug=await _unique_slug(session, data.company_name),
         name=data.company_name,
-        workspace_mode=data.mode,
-        locations=[data.location] if data.location else [],
+        workspace_mode=WorkspaceMode.SIMPLE,
+        status=CompanyStatus.ACTIVE,
+        verified_at=None,  # Hirvello hasn't verified the business yet
+        locations=[data.location],
         source="Set up by its admin on the Hirvello website",
     )
     session.add(company)
@@ -126,8 +148,18 @@ async def create_workspace(session: AsyncSession, claims: TokenClaims, data: Wor
     holder.role = UserRole.ADMIN
     holder.auth_user_id = account.id
     holder.company_id = company.id
+    await session.flush()
+    await audit.record(
+        session,
+        "workspace.created",
+        actor=holder,
+        entity_type="company",
+        entity_id=company.id,
+        company_id=company.id,
+        details={"mode": WorkspaceMode.SIMPLE.value, "terms_accepted": True},
+    )
     await session.commit()
-    logger.info("accounts.workspace_created company=%s mode=%s", company.id, company.workspace_mode)
+    logger.info("accounts.workspace_created company=%s mode=simple", company.id)
     return holder
 
 

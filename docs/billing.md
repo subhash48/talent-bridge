@@ -176,8 +176,10 @@ Every billing change also goes to `audit_events` (`billing.*`).
     subscription (`trialing` keeps the plan).
 - **Out of order, duplicated or missed events.**
   - Each event id is processed once.
-  - The handler ignores the payload's copy of the subscription and fetches the current one from Stripe. An old event
-    therefore can't overwrite a newer state.
+  - The handler ignores the payload's copy of the subscription. It reads the current one from Stripe, from the
+    subscriptions of the customer Hirvello has on record for the account. An old event therefore can't overwrite a
+    newer state, and an event can't point at another customer's subscription. Nothing from an event goes into a request
+    to Stripe, and the client only puts plain Stripe ids into a URL path.
   - Events for the other mode (live vs test) are ignored.
   - `python -m app.db.billing reconcile`, or *Reconcile with Stripe* on the admin page, re-reads every account's
     subscriptions.

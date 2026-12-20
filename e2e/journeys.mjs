@@ -96,15 +96,15 @@ async function website(browser) {
   // Pictures only of Bobby: every product screen on the page is drawn in code, not a screenshot.
   check("no pictures but Bobby", (await page.evaluate(() => [...document.images].filter((img) => !img.src.includes("/bobby/")).length)) === 0);
 
-  // The header: the logo; Product, How it works, Recruiters, Small Business, Candidates; then My Hirvello.
+  // The header: the logo; Product, How it works, Recruiters, Small Business, Candidates, Pricing; then My Hirvello.
   const banner = page.getByRole("banner");
   const nav = banner.getByRole("navigation", { name: "Website" });
-  check("header: the approved navigation", (await nav.locator("a, button").allInnerTexts()).map((t) => t.trim()).join("|") === "Product|How it works|Recruiters|Small Business|Candidates");
-  for (const [name, href] of [["Product", "/product"], ["How it works", "/#how-it-works"], ["Recruiters", "/for-recruiters"], ["Small Business", "/for-small-businesses"], ["Candidates", "/for-candidates"]]) {
+  check("header: the approved navigation", (await nav.locator("a, button").allInnerTexts()).map((t) => t.trim()).join("|") === "Product|How it works|Recruiters|Small Business|Candidates|Pricing");
+  for (const [name, href] of [["Product", "/product"], ["How it works", "/#how-it-works"], ["Recruiters", "/for-recruiters"], ["Small Business", "/for-small-businesses"], ["Candidates", "/for-candidates"], ["Pricing", "/pricing"]]) {
     check(`header: ${name}`, (await nav.getByRole("link", { name, exact: true }).getAttribute("href")) === href);
   }
   check("header: no Employers menu", (await banner.getByRole("button", { name: "Employers" }).count()) === 0);
-  check("header: no Business HQ, Pricing or Book a demo", (await banner.getByRole("link", { name: /^(Business HQ|Pricing|Book a demo)/ }).count()) === 0);
+  check("header: no Business HQ or Book a demo", (await banner.getByRole("link", { name: /^(Business HQ|Book a demo)/ }).count()) === 0);
   check("header: My Hirvello opens the ways in when signed out", (await banner.getByRole("link", { name: "My Hirvello", exact: true }).getAttribute("href")) === "/start");
   check("header: no separate Sign in or Get started", (await banner.getByRole("link", { name: /^(Sign in|Get started)$/ }).count()) === 0);
   check("no Employer portal in the header", (await banner.getByRole("link", { name: "Employer portal" }).count()) === 0);
@@ -305,8 +305,16 @@ async function website(browser) {
   check("the choice opens that flow", page.url().endsWith("/signup/business"));
 
   await page.goto(`${WEB}/pricing`);
-  check("pricing page", await page.getByRole("heading", { name: "Free while we're in beta." }).isVisible());
-  check("pricing names no price", !(await page.locator("main").innerText()).match(/\$\s?\d/));
+  check("pricing page", await page.getByRole("heading", { level: 1, name: "Simple plans for every side of hiring." }).isVisible());
+  check("pricing: the beta notice while payments are off", await page.getByRole("note").filter({ hasText: "nothing is charged" }).isVisible());
+  check("pricing: candidates first, with the catalog's prices", (await page.getByRole("tab", { name: "Candidates", selected: true }).count()) === 1 && (await page.getByText("$9.99", { exact: true }).first().isVisible()));
+  await page.getByRole("radio", { name: "Annual" }).click();
+  check("pricing: annual is ten months", await page.getByText("$99.90 billed yearly, saving $19.98").isVisible());
+  check("pricing: the address remembers", page.url().includes("for=candidates") && page.url().includes("billing=annual"));
+  await page.getByRole("tab", { name: "Recruiting teams" }).click();
+  check("pricing: recruiting plans book a demo", (await page.getByRole("tabpanel").getByRole("link", { name: /^Book a demo/ }).count()) === 3);
+  check("pricing: planned features say so", await page.getByRole("tabpanel").getByText("Coming soon").first().isVisible());
+  check("pricing: every plan is in the page for search engines", (await page.locator("main").textContent()).includes("Start hiring free"));
   const pageFooter = page.getByRole("contentinfo");
   check("other pages keep the footer invitation", await pageFooter.getByRole("heading", { name: "Better hiring starts here." }).isVisible());
   check("footer: Get started signs up", (await pageFooter.getByRole("link", { name: "Get started" }).getAttribute("href")) === "/start");
@@ -408,7 +416,7 @@ async function website(browser) {
   await small.getByRole("button", { name: "Open menu" }).click();
   check("phone menu opens", await small.locator("#site-menu").isVisible());
   const menuLinks = (await small.locator("#site-menu a").allInnerTexts()).map((text) => text.replace(/\s*\(opens in a new tab\)/, "").trim());
-  check("phone menu: navigation and account links", menuLinks.join("|") === "Product|How it works|Recruiters|Small Business|Candidates|Find jobs|Find gigs|My Hirvello", menuLinks.join("|"));
+  check("phone menu: navigation and account links", menuLinks.join("|") === "Product|How it works|Recruiters|Small Business|Candidates|Pricing|Find jobs|Find gigs|My Hirvello", menuLinks.join("|"));
   check("phone menu: the theme switch", await small.locator("#site-menu").getByRole("button", { name: "Dark mode" }).isVisible());
   await small.keyboard.press("Escape");
   check("phone menu closes on Escape", (await small.locator("#site-menu").count()) === 0);

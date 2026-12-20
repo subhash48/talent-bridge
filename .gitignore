@@ -48,3 +48,6 @@ Thumbs.db
 # Coverage and logs
 coverage/
 *.log
+
+# Load-test results (loadtest/run.sh)
+loadtest/results/

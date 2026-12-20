@@ -1,6 +1,6 @@
 """Turn a load-test run's results into the Markdown report the workflow puts in its summary (docs/CI-CD.md).
 
-    python loadtest/report.py <results dir>
+    python loadtest/report.py <results dir> [target]     # target: what was measured, default "staging"
 
 Reads, for each level n that ran: k6-<n>.json (k6's summary), and when they exist railway-<n>.json (the API
 service's CPU and memory over that stage) and status-<n>.txt (how k6 ended). Prints only what was measured; a
@@ -23,14 +23,15 @@ def ms(value: float | None) -> str:
 
 def main() -> int:
     results = Path(sys.argv[1])
+    target = sys.argv[2] if len(sys.argv) > 2 else "staging"
     levels = sorted(
         int(m.group(1)) for p in results.glob("k6-*.json") if (m := re.fullmatch(r"k6-(\d+)\.json", p.name))
     )
     if not levels:
         print("No load-test results: nothing ran.")
         return 1
-    print("### Load test against staging\n")
-    print("Measured on staging with synthetic accounts. These numbers describe this run only; they don't show that")
+    print(f"### Load test against {target}\n")
+    print(f"Measured on {target} with synthetic accounts. These numbers describe this run only; they don't show that")
     print("Hirvello supports any number of users.\n")
     print(
         "| Concurrent users | Requests | Throughput | Errors | p50 | p95 | p99 | Max | Checks passed | How it ended |"

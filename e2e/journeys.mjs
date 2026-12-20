@@ -982,9 +982,18 @@ const access = accessJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, BOOKING, che
 // The Marketing Studio's journey runs last and leaves the stand-in content lake empty, as the journeys before it expect.
 const cms = marketingJourneys({ WEB, SHOTS, check, shows });
 const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, ...access, boardSamples, ...cms };
+// A mistyped name would otherwise run nothing and "pass" with 0/0 checks, which a CI gate would take for success.
+const unknown = [...only].filter((name) => !(name in SCENARIOS));
+if (unknown.length) {
+  console.error(`No such journey: ${unknown.join(", ")}. Journeys: ${Object.keys(SCENARIOS).join(", ")}`);
+  await browser.close();
+  process.exit(2);
+}
+const journeyOf = new Map();
 for (const [name, run] of Object.entries(SCENARIOS)) {
   if (only.size && !only.has(name)) continue;
   console.log(`\n== ${name}`);
+  const first = results.length;
   try {
     await run(browser);
   } catch (error) {
@@ -998,8 +1007,14 @@ for (const [name, run] of Object.entries(SCENARIOS)) {
       await context.close();
     }
   }
+  for (const result of results.slice(first)) journeyOf.set(result, name);
 }
 await browser.close();
 const failed = results.filter((result) => !result.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
-process.exit(failed.length ? 1 : 0);
+// E2E_REPORT: every check as JSON, for CI's summary, its artifacts and the nightly flaky-check comparison.
+if (process.env.E2E_REPORT) {
+  const report = results.map((result) => ({ journey: journeyOf.get(result) ?? "", ...result }));
+  writeFileSync(process.env.E2E_REPORT, JSON.stringify({ journeys: [...new Set(report.map((r) => r.journey))], results: report }, null, 2));
+}
+process.exit(failed.length || !results.length ? 1 : 0);

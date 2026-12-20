@@ -23,6 +23,8 @@ backend/*.db
 
 # End-to-end runs (e2e/README.md)
 e2e/shots/
+e2e/next-build.log
+e2e/results*.json
 
 # Marketing Studio build output (studio/)
 studio/dist/

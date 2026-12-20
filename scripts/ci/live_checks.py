@@ -18,6 +18,10 @@ sign-ins (Supabase Auth, not the e2e stand-in): each account reaches its own sid
 others; an account Hirvello hasn't linked is refused (it would be sent to recruiter onboarding, never let in); a
 wrong password and an unknown address get the same answer. Production never signs anyone in.
 
+Staging only, with --live-ai: one real AI request. The test candidate asks for coaching on one practice interview
+answer (for the first job on the board; the answer isn't stored), and the coaching must come from the AI provider,
+not the rules fallback. One request per run: it costs a fraction of a cent on staging's AI key.
+
 Exit codes: 0 everything passed, 1 something failed. Warnings don't fail the run. Standard library only.
 """
 
@@ -326,6 +330,40 @@ def accounts(args: argparse.Namespace) -> None:
     )
 
 
+def live_ai(args: argparse.Namespace) -> None:
+    email = os.environ.get("LIVE_CANDIDATE_EMAIL", "").strip()
+    password = os.environ.get("LIVE_TEST_PASSWORD", "")
+    if not email or not password or not os.environ.get("SUPABASE_URL"):
+        check("ai", False, "--live-ai needs the staging candidate account (LIVE_CANDIDATE_EMAIL, LIVE_TEST_PASSWORD)")
+        return
+    base = args.api.rstrip("/") + "/api/v1"
+    _, session = sign_in(email, password)
+    status, _, raw = get(base + "/careers/search?limit=1")
+    items = (json_of(raw) or {}).get("items") or [] if status == 200 else []
+    if not check(
+        "ai", bool(items) and bool(session.get("access_token")), "a job and a signed-in candidate to ask about"
+    ):
+        return
+    status, _, raw = request(
+        base + "/copilot/interview/practice",
+        method="POST",
+        headers={"authorization": f"Bearer {session['access_token']}"},
+        data={
+            "job_id": items[0]["id"],
+            "question": "Tell me about a time you solved a hard problem.",
+            "answer": "I traced a slow report to a missing index, added it, and cut the run from minutes to seconds.",
+        },
+    )
+    body = json_of(raw) or {}
+    points = body.get("points") if isinstance(body, dict) else None
+    check(
+        "ai",
+        status == 200 and bool(points) and body.get("generator") == "ai",
+        f"the AI provider coaches a practice answer (HTTP {status}, generator {body.get('generator')}, "
+        f"{len(points or [])} points)" + ("" if status != 422 else ": does the test candidate have a résumé?"),
+    )
+
+
 def summary(args: argparse.Namespace) -> None:
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if not path:
@@ -346,13 +384,18 @@ def main() -> int:
     parser.add_argument("--api", required=True, help="the API's base URL (without /api/v1)")
     parser.add_argument("--sha", default="", help="the commit both must run (empty: don't check)")
     parser.add_argument("--forbid", action="append", default=[], help="a host the website must not reference")
+    parser.add_argument("--live-ai", action="store_true", help="staging: one real AI request (see above)")
     args = parser.parse_args()
+    if args.live_ai and args.tier != "staging":
+        parser.error("--live-ai runs on staging only: production smoke tests make no AI request")
     website(args)
     api(args)
     supabase(args)
     sanity(args)
     if args.tier == "staging":
         accounts(args)
+        if args.live_ai:
+            live_ai(args)
     summary(args)
     failed = [r for r in results if not r[1]]
     print(f"\n{len(results) - len(failed)}/{len(results)} live checks passed, {len(warnings)} warnings.")

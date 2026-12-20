@@ -17,6 +17,7 @@ Nothing here deploys new code: a Railway rollback redeploys the image and variab
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -74,8 +75,16 @@ def railway_scope() -> dict:
 
 
 def commit_of(meta: object) -> str:
+    """The commit a deployment was built from: Railway's own field for a GitHub build, or for an upload from GitHub
+    Actions (`railway up --message "<tier> <sha>"`, staging.yml and production.yml) the commit named in its meta."""
     meta = meta if isinstance(meta, dict) else {}
-    return str(meta.get("commitHash") or meta.get("commitSha") or "")
+    named = str(meta.get("commitHash") or meta.get("commitSha") or "")
+    if named:
+        return named
+    for value in meta.values():
+        if isinstance(value, str) and (found := re.search(r"\b(?:staging|production) ([0-9a-f]{40})\b", value)):
+            return found.group(1)
+    return ""
 
 
 def railway_deployments(first: int = 50) -> list[dict]:

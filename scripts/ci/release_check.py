@@ -1,6 +1,8 @@
 """Was this exact code validated on staging? (docs/CI-CD.md, Releases)
 
-    GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo python scripts/ci/release_check.py --sha <commit> [--branch origin/staging]
+    GH_TOKEN=... GITHUB_REPOSITORY=owner/repo python scripts/ci/release_check.py --sha <commit> [--branch origin/staging]
+
+The token is GH_TOKEN (what the workflows pass, as for the gh CLI) or GITHUB_TOKEN.
 
 The Staging Deployment workflow ends by setting the commit status `release/staging-validated` on the staging commit it
 deployed and checked. A release is the same code reaching main, so this compares git trees, not commit ids: a merge
@@ -45,9 +47,10 @@ def main() -> int:
     parser.add_argument("--branch", default="origin/staging", help="where validated commits live")
     parser.add_argument("--depth", type=int, default=200, help="how many of the branch's commits to look through")
     args = parser.parse_args()
-    repo, token = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GITHUB_TOKEN", "")
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN", "")
     if not repo or not token:
-        print("::error::GITHUB_REPOSITORY and GITHUB_TOKEN are needed to read commit statuses.")
+        print("::error::GITHUB_REPOSITORY and a token (GH_TOKEN or GITHUB_TOKEN) are needed to read commit statuses.")
         return 2
     try:
         args.sha = git("rev-parse", "--verify", f"{args.sha}^{{commit}}")

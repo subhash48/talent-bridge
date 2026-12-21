@@ -33,10 +33,12 @@ jobs:
           archive: gitleaks_8.30.1_linux_x64.tar.gz
           checksums: gitleaks_8.30.1_checksums.txt
           binary: gitleaks
-      # .gitleaksignore lists, by fingerprint, the test fixtures it flags that aren't secrets. --redact keeps any real
-      # secret it finds out of the log.
+      # Every commit this checkout's history holds (for a pull request: the base branch and everything the pull
+      # request brings). Not other branches: each is scanned on its own pull requests, against its own
+      # .gitleaksignore, which lists by fingerprint the test fixtures it flags that aren't secrets. --redact keeps any
+      # real secret out of the log; --verbose says where a finding is (file, line, rule, fingerprint).
       - name: Scan every commit
-        run: gitleaks git --redact --no-banner --exit-code 1 .
+        run: gitleaks git --redact --verbose --no-banner --exit-code 1 --log-opts="--full-history HEAD" .
 
   dependencies:
     name: Dependency Audit

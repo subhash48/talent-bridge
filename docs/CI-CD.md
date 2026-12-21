@@ -74,7 +74,7 @@ journeys may be skipped when the caller turned them off; staging runs the full r
 | Database Validation | migrations on Postgres 17: a fresh database, re-applying (a no-op), the upgrade from the target branch with its seed data, integrity; the Postgres-only tests |
 | Studio CI | TypeScript, schema validation, unit tests, build, no secret in the Studio bundle |
 | Build Validation | the API's Docker image builds, starts, answers `/health` with the commit and `/health/ready` |
-| Security Validation / Secret Scan | gitleaks over every commit |
+| Security Validation / Secret Scan | gitleaks over every commit in the checkout's history (not other branches) |
 | Security Validation / Dependency Audit | npm audit (website, Studio, e2e), pip-audit (backend), new dependencies in the pull request |
 | Security Validation / Static Analysis | CodeQL (JavaScript/TypeScript, Python, Actions), security-extended queries |
 | Security Validation / Container Scan | Trivy on the API image; Dockerfile and Compose misconfigurations (report only) |

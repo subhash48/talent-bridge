@@ -320,6 +320,18 @@ async def test_a_redelivered_event_changes_nothing_twice(
         assert row is not None and (row.status, row.attempts) == ("processed", 1)
 
 
+async def test_an_unknown_customers_event_is_logged_on_one_line(
+    anonymous: AsyncClient, stripe: FakeStripe, caplog: pytest.LogCaptureFixture
+) -> None:
+    # The event id and type come from the request: line breaks in them never forge a second log line.
+    forged = "evt_forged\r\nbilling.event_processed event=evt_fake"
+    with caplog.at_level("WARNING", logger="app.billing.stripe_sync"):
+        response = await deliver(anonymous, "invoice.paid", {"customer": "cus_nobody"}, event_id=forged)
+    assert response.status_code == 200, response.text
+    logged = [r.getMessage() for r in caplog.records if r.getMessage().startswith("billing.unknown_customer")]
+    assert logged == ["billing.unknown_customer event=evt_forgedbilling.event_processed event=evt_fake type=invoice.paid"]
+
+
 async def test_an_event_cant_hand_an_account_another_customers_subscription(
     client: AsyncClient, anonymous: AsyncClient, stripe: FakeStripe, sessions: async_sessionmaker[AsyncSession]
 ) -> None:

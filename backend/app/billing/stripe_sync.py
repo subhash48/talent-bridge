@@ -48,6 +48,7 @@ def _log_safe(value: Any) -> str:
     text = text.replace("\r", "").replace("\n", "")
     return _LOG_CONTROL_CHARS.sub("", text)
 
+
 HANDLED = frozenset(
     {
         "checkout.session.completed",
@@ -453,8 +454,7 @@ async def _process(
     customer_id = _id(obj.get("customer"))
     account = await account_for_customer(session, customer_id)
     if account is None:
-        safe_kind = kind.replace("\r", "").replace("\n", "")
-        logger.warning("billing.unknown_customer event=%s type=%s", event_id, safe_kind)
+        logger.warning("billing.unknown_customer event=%s type=%s", _log_safe(event_id), _log_safe(kind))
         return None
     if kind == "checkout.session.expired":
         if account.checkout_session_id == obj.get("id"):

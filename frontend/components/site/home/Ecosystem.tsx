@@ -1,10 +1,12 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { HirvelloMark } from "@/components/shared/HirvelloLogo";
+import { AUDIENCE_PHOTOS, type AudiencePhoto } from "@/components/site/home/audience-photos";
 import { CANDIDATES_LINK, RECRUITERS_LINK, SMALL_BUSINESS_LINK } from "@/components/site/nav";
 import { panelLabel, SectionIntro } from "@/components/site/SectionIntro";
 import { text } from "@/lib/cms/shape";
@@ -16,6 +18,8 @@ type Audience = {
   name: string;
   href: string;
   line: string;
+  /** The row's photograph, between its words and its round arrow (audience-photos.ts). */
+  photo: AudiencePhoto;
   /** Where this audience works in Hirvello: the diagram's right-hand node. */
   destination: { title: string; detail: string };
   /** The diagram's foot while this audience is chosen. */
@@ -28,6 +32,7 @@ const AUDIENCES: Audience[] = [
     name: "Recruiters",
     href: RECRUITERS_LINK.href,
     line: "See the evidence behind each candidate. Manage your pipeline and keep hiring moving.",
+    photo: AUDIENCE_PHOTOS.recruiters,
     destination: { title: "Hiring pipeline", detail: "Review • coordinate" },
     outcome: { title: "More context. Better hiring decisions.", facets: "Candidate evidence · Pipeline · Communication", link: "Explore recruiters" },
   },
@@ -36,6 +41,7 @@ const AUDIENCES: Audience[] = [
     name: "Small Business",
     href: SMALL_BUSINESS_LINK.href,
     line: "Describe who you need. Turn a conversation into a job post and manage applicants in one place.",
+    photo: AUDIENCE_PHOTOS.smallBusinesses,
     destination: { title: "Simple Hire", detail: "Post • manage" },
     outcome: { title: "Hiring without a recruiting team.", facets: "Job drafts · Applicants · Messages", link: "Explore small business" },
   },
@@ -44,6 +50,7 @@ const AUDIENCES: Audience[] = [
     name: "Candidates",
     href: CANDIDATES_LINK.href,
     line: "Discover relevant roles, compare requirements with your résumé and follow your applications.",
+    photo: AUDIENCE_PHOTOS.candidates,
     destination: { title: "Career workspace", detail: "Discover • track" },
     outcome: { title: "Know where you stand.", facets: "Job discovery · Résumé evidence · Updates", link: "Explore candidates" },
   },
@@ -63,7 +70,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
  * Who it's built for, as approved: three audience rows on the left (Recruiters, Small Business, Candidates) and the
  * Hirvello ecosystem on the right. Choosing a row lights its path into the Hirvello mark, names where that audience
  * works and what they get, and links to its page. The rows are tabs (arrow keys, Home and End); each row's round arrow
- * goes straight to that audience's page.
+ * goes straight to that audience's page. Each row carries a photograph of its audience between its words and its arrow.
  *
  * The home page's label, headline, intro and the three rows' lines can come from the Marketing Studio's Home page.
  */
@@ -130,16 +137,28 @@ export function Ecosystem({ content }: { content?: HomePageContent["audiences"] 
                     >
                       <span className="flex gap-4 sm:gap-6">
                         <span className="pt-2 text-[12px] whitespace-nowrap text-brand-ink tabular-nums">{pad(position + 1)} /</span>
-                        <span>
-                          <span
-                            className={cn(
-                              "block text-[clamp(1.5rem,2.2vw,1.875rem)] leading-tight tracking-[-0.03em] transition-colors",
-                              selected ? "text-brand-ink" : "text-ink group-hover:text-brand-ink",
-                            )}
-                          >
-                            {audience.name}
+                        <span className="flex min-w-0 flex-1 gap-6">
+                          <span className="min-w-0 flex-1">
+                            <span
+                              className={cn(
+                                "block text-[clamp(1.5rem,2.2vw,1.875rem)] leading-tight tracking-[-0.03em] transition-colors",
+                                selected ? "text-brand-ink" : "text-ink group-hover:text-brand-ink",
+                              )}
+                            >
+                              {audience.name}
+                            </span>
+                            <span className="mt-2 block max-w-[42ch] text-[0.9375rem] leading-relaxed text-stone">{audience.line}</span>
                           </span>
-                          <span className="mt-2 block max-w-[42ch] text-[0.9375rem] leading-relaxed text-stone">{audience.line}</span>
+                          {/* Lazy, sized from its 16:9 box before it loads, and served at the width it's shown. Its margin
+                              leaves the same 1.5rem before the round arrow as after the words. */}
+                          <Image
+                            src={audience.photo.src}
+                            alt={audience.photo.alt}
+                            width={audience.photo.width}
+                            height={audience.photo.height}
+                            sizes="225px"
+                            className="mr-2 aspect-video h-auto w-[40%] max-w-[15rem] shrink-0 self-start rounded-[10px] object-cover"
+                          />
                         </span>
                       </span>
                     </button>

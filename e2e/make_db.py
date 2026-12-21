@@ -10,6 +10,7 @@ server whose tb_e2e you need.
 import asyncio
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import asyncpg
 
@@ -25,7 +26,15 @@ create table if not exists auth.identities (id uuid primary key default gen_rand
 """
 
 
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "postgres"}
+
+
 async def main() -> None:
+    host = urlsplit(ADMIN).hostname or "localhost"
+    if host not in LOCAL_HOSTS:
+        raise SystemExit(
+            f"E2E_ADMIN_URL points at {host}: the e2e run drops and recreates {NAME}, so it only runs on a local server."
+        )
     admin = await asyncpg.connect(ADMIN)
     await admin.execute(f'drop database if exists "{NAME}" with (force)')
     await admin.execute(f'create database "{NAME}"')

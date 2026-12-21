@@ -1,4 +1,19 @@
 {
+  "private": true,
+  "scripts": {
+    "lint": "bash scripts/check.sh lint",
+    "typecheck": "bash scripts/check.sh typecheck",
+    "test:unit": "bash scripts/check.sh unit",
+    "test:integration": "bash scripts/check.sh integration",
+    "test:db": "bash scripts/check.sh db",
+    "test:security": "bash scripts/check.sh security",
+    "test:e2e": "bash scripts/check.sh e2e",
+    "test:regression": "bash scripts/check.sh regression",
+    "test:load": "bash scripts/check.sh load",
+    "test:smoke": "bash scripts/check.sh smoke",
+    "build": "bash scripts/check.sh build",
+    "check": "bash scripts/check.sh all"
+  },
   "devDependencies": {
     "supabase": "^2.119.0"
   }

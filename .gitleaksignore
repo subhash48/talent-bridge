@@ -1,0 +1,14 @@
+# Findings gitleaks reports that are not secrets. Each line is one finding's fingerprint (commit:file:rule:line),
+# so a real secret added anywhere else, even on the same line later, is still reported. Add a line only after
+# checking the value is fake, and say why.
+#
+# The publishable key the e2e stand-in for Supabase Auth (e2e/fake-auth.mjs) is given, which it never checks.
+e1bef8ee653c62ac2641ed82de20e64cddd3ea4e:e2e/platform-journeys.mjs:generic-api-key:43
+3088316e0d58ee4096e4cbe62a9d53b370724c9f:e2e/access-journeys.mjs:generic-api-key:36
+3626e8f16e7d806d4f08ac488e1a6e715f958e71:e2e/run.sh:generic-api-key:60
+# Passwords the journeys type for e2e accounts that exist only in that stand-in: the password-reset journey's
+# ("Changed-pass-2026", "Mismatch-pass-2026") and an invited recruiter's ("Northwind-2026").
+3088316e0d58ee4096e4cbe62a9d53b370724c9f:e2e/access-journeys.mjs:generic-api-key:319
+39709de5e934a681e599e5cb420ec8ee6678178d:e2e/journeys.mjs:generic-api-key:821
+0fdd2aba793868b0d1e2321db4cd8fa20786d5f7:e2e/journeys.mjs:generic-api-key:819
+403fc873250cea09a9fa9c274ab4ca52fccf520e:e2e/journeys.mjs:generic-api-key:795

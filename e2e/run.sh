@@ -5,6 +5,7 @@
 # ends. See e2e/README.md.
 #
 #   E2E_ADMIN_URL=postgresql://postgres@127.0.0.1:5432/postgres bash e2e/run.sh [journey ...]
+#   E2E_REPORT=results.json ... writes every check as JSON; E2E_COMMAND="node browsers.mjs" runs that instead.
 #
 # Nothing here reads backend/.env or frontend/.env.local, sends a real email or uses ports 3000 and 8000. The stack's
 # ports default to 3100, 8200, 8300 and 8400; E2E_WEB_PORT, E2E_AUTH_PORT, E2E_API_PORT and E2E_SANITY_PORT move it, so
@@ -18,7 +19,7 @@ AUTH_PORT="${E2E_AUTH_PORT:-8200}" API_PORT="${E2E_API_PORT:-8300}" WEB_PORT="${
 
 export E2E_ADMIN_URL="$ADMIN_URL" E2E_PYTHON="$PYTHON" E2E_DATABASE_URL="${ADMIN_URL%/*}/${E2E_DB_NAME:-tb_e2e}"
 export E2E_AUTH_URL="http://localhost:$AUTH_PORT" E2E_WEB_URL="http://localhost:$WEB_PORT" E2E_AUTH_PORT="$AUTH_PORT" \
-  E2E_API_URL="http://localhost:$API_PORT/api/v1"
+  E2E_API_URL="http://localhost:$API_PORT/api/v1" E2E_API_BASE="http://localhost:$API_PORT"
 # The Marketing Studio's side (fake-sanity.mjs): made-up project, token and webhook secret, valid only on this stack.
 export E2E_SANITY_URL="http://localhost:$SANITY_PORT" E2E_SANITY_PROJECT=e2e-hirvello E2E_SANITY_TOKEN=e2e-sanity-read-token \
   E2E_REVALIDATE_SECRET=e2e-revalidate-secret FAKE_SANITY_PORT="$SANITY_PORT" FAKE_SANITY_TOKEN=e2e-sanity-read-token
@@ -72,7 +73,10 @@ export NEXT_PUBLIC_SUPABASE_URL="$E2E_AUTH_URL" NEXT_PUBLIC_SUPABASE_PUBLISHABLE
   NEXT_PUBLIC_API_URL="http://localhost:$API_PORT/api/v1" NEXT_PUBLIC_SITE_URL="$E2E_WEB_URL" \
   NEXT_PUBLIC_SANITY_PROJECT_ID="$E2E_SANITY_PROJECT" NEXT_PUBLIC_SANITY_DATASET=production SANITY_API_HOST="$E2E_SANITY_URL" \
   SANITY_API_READ_TOKEN="$E2E_SANITY_TOKEN" SANITY_REVALIDATE_SECRET="$E2E_REVALIDATE_SECRET"
-if [ -z "${E2E_SKIP_BUILD:-}" ]; then npx next build > "$HERE/next-build.log" 2>&1 || {
+# E2E_NEXT_BUILD_FLAGS: extra `next build` flags, e.g. --webpack where Next's native compiler can't load (it then
+# uses @next/swc-wasm-nodejs, which must be installed). CI uses the default build.
+read -ra build_flags <<< "${E2E_NEXT_BUILD_FLAGS:-}"
+if [ -z "${E2E_SKIP_BUILD:-}" ]; then npx next build "${build_flags[@]}" > "$HERE/next-build.log" 2>&1 || {
   tail -30 "$HERE/next-build.log"
   exit 1
 }; fi
@@ -80,4 +84,10 @@ npx next start -p "$WEB_PORT" > /dev/null 2>&1 & pids+=($!)
 ready "$E2E_WEB_URL"
 
 cd "$HERE"
-node journeys.mjs "$@"
+# E2E_COMMAND runs something else against the same stack instead of the journeys: CI uses it for the cross-browser
+# smoke (node browsers.mjs) and the load test (k6). It sees every E2E_* variable above.
+if [ -n "${E2E_COMMAND:-}" ]; then
+  bash -c "$E2E_COMMAND"
+else
+  node journeys.mjs "$@"
+fi

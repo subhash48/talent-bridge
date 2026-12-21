@@ -57,7 +57,8 @@ bash e2e/run.sh sam alex   # only these
 
 It prints `PASS` or `FAIL` for each check and exits non-zero if any failed (or if no check ran; an unknown journey name
 is refused). Screenshots go to `e2e/shots/`; `E2E_REPORT=results.json` also writes every check as JSON, which CI turns
-into its report. `critical-journeys.txt` is the set every pull request runs; staging and the nightly run do them all.
+into its report. `critical-journeys.txt` is the set every pull request runs (while CI/CD is paused: what
+`npm run test:e2e` runs before every push); staging and the nightly run do them all.
 `E2E_COMMAND` runs something else against the same stack instead of the journeys: `E2E_COMMAND="node browsers.mjs"`
 is the Firefox and WebKit smoke (after `npx playwright-core install firefox webkit` here), and CI's load test uses it
 too.

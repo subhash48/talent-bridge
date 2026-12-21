@@ -5,11 +5,16 @@ Standing rules for anyone, human or agent, changing this repository. Details: [d
 
 ## Branches and releases
 
-- `main` is production, `staging` is integration and QA. Never commit or push to either directly; never force-push
-  or delete them.
-- Start work on `feat/<name>` or `fix/<name>` from an up-to-date `origin/staging`, and open the pull request into
-  `staging`. Urgent production fixes only: `hotfix/<name>` from `main`, pull request into `main`, then sync to
-  `staging`.
+> **CI/CD and staging are paused since 2026-12-21** ([docs/ci-cd-paused.md](docs/ci-cd-paused.md)). Until they are
+> restored, `main` is the only active branch and `staging` stays dormant (no pushes): develop locally, run the local
+> checks in that document, then push to `main`; Vercel and Railway deploy it. A push to `main` is a production deploy,
+> so it still needs the owner's request. The two rules marked *(suspended)* below come back on restore.
+
+- *(suspended)* `main` is production, `staging` is integration and QA. Never commit or push to either directly;
+  never force-push or delete them. (During the pause: still never force-push or delete either.)
+- *(suspended)* Start work on `feat/<name>` or `fix/<name>` from an up-to-date `origin/staging`, and open the pull
+  request into `staging`. Urgent production fixes only: `hotfix/<name>` from `main`, pull request into `main`, then
+  sync to `staging`.
 - Don't create other long-lived branches (`dev`, `qa`, `test`, …) and don't delete anyone's branch without the
   owner's approval.
 - Never merge into `main`, deploy, roll back or run anything against production without the owner's explicit
@@ -19,15 +24,20 @@ Standing rules for anyone, human or agent, changing this repository. Details: [d
 
 ## Before opening a pull request
 
+While CI/CD is paused, this is the gate before every push to `main`, with the full command list in
+[docs/ci-cd-paused.md](docs/ci-cd-paused.md#local-checks-before-every-push). `npm run lint` and `npm run test:db`
+compare migrations against `origin/staging`; while staging is dormant, use the `origin/main` forms listed there.
+
 ```bash
 npm run lint && npm run typecheck && npm run test:unit     # always
 npm run test:integration && npm run test:db                # backend, database or auth changes (local Postgres)
 npm run test:e2e                                           # anything a user can see or do
 ```
 
-Required Quality Gate must be green before a merge. Fix failures; never skip, disable or loosen a mandatory test or
-assertion to get green, and never weaken a security check. If a test is wrong, fix it in its own commit and explain
-why. Say which checks actually ran: don't report a test as passing unless it ran.
+Required Quality Gate must be green before a merge (while it is paused: the local checks must pass before a push).
+Fix failures; never skip, disable or loosen a mandatory test or assertion to get green, and never weaken a security
+check. If a test is wrong, fix it in its own commit and explain why. Say which checks actually ran: don't report a
+test as passing unless it ran.
 
 ## Database
 

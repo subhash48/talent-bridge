@@ -3,6 +3,11 @@
 What to do when production or a release goes wrong. Pipeline: [CI-CD.md](CI-CD.md). Settings:
 [environments.md](environments.md).
 
+> **While CI/CD is paused** ([ci-cd-paused.md](ci-cd-paused.md)): there are no *Production Deployment* runs or
+> release issues, so compare `/healthz` and `/health` with `origin/main` directly. Reproduce problems locally
+> (`e2e/run.sh`), not on staging. The *Rollback* workflow is off: roll back from the Vercel and Railway dashboards
+> (below), or `git revert` the commit on `main` and push; never force-push. "A release failed" doesn't apply.
+
 ## First five minutes
 
 1. **What is broken, for whom?** Open the website and the API's `/health` and `/health/ready`. Check the open

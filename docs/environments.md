@@ -17,6 +17,9 @@ Supabase Auth and Sanity, the mock AI provider). The test harnesses refuse any d
 
 ## Setting up staging
 
+> **Dormant while CI/CD is paused** ([ci-cd-paused.md](ci-cd-paused.md)): don't create staging services or any
+> `STAGING_*` setting until it is restored.
+
 Staging must never read or modify production's customer data, so it gets its own services. Until it has them (no
 `STAGING_*` variable, `STAGING_DEPLOYER` or staging `DATABASE_URL` at all), `staging.yml` deploys nothing and
 validates releases with CI and the full regression only. Once any one of them is set, the preflight requires all of
@@ -171,6 +174,9 @@ prefix or a server secret's value reaches the bundle (`scripts/ci/check_env_expo
 accounts. A staging Studio uses the `staging` dataset and previews on `https://staging.hirvello.com`.
 
 ## Branch protection
+
+> Not applied yet: as of 2026-12-21 there is no ruleset or branch protection. Step 6 of the restore in
+> [ci-cd-paused.md](ci-cd-paused.md#restoring-cicd-and-staging) applies it.
 
 After the workflows have run once on a pull request (so GitHub knows the check's name), as a repository admin:
 

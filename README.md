@@ -19,7 +19,8 @@ Each employer is its own workspace, and none sees another's applicants. Every me
 - `studio/` — the Marketing Studio (Sanity), where the marketing team edits the website and the blog and publishes without a deploy ([docs/marketing-studio.md](docs/marketing-studio.md)).
 - `e2e/` — the journeys end to end in a real browser ([e2e/README.md](e2e/README.md)).
 - `scripts/` — the checks (`scripts/check.sh`, `npm run …` at the root), CI helpers (`scripts/ci/`) and the migration runner (`scripts/db/migrate.py`); `loadtest/` — the k6 load test.
-- `.github/` — the CI/CD workflows ([docs/CI-CD.md](docs/CI-CD.md)).
+- `.github/` — the CI/CD workflows ([docs/CI-CD.md](docs/CI-CD.md)), paused since 2026-12-21
+  ([docs/ci-cd-paused.md](docs/ci-cd-paused.md)).
 - `docs/` — the architecture, the Marketing Studio, the repository layout ([docs/repository.md](docs/repository.md)), CI/CD ([docs/CI-CD.md](docs/CI-CD.md)), environments and every variable ([docs/environments.md](docs/environments.md)), testing and the QA checklist ([docs/testing.md](docs/testing.md)) and the runbook ([docs/runbook.md](docs/runbook.md)). [CLAUDE.md](CLAUDE.md) has the standing rules for changing the repository.
 
 ## Quickstart
@@ -405,7 +406,8 @@ a throwaway Postgres) and `ruff check app tests`. Website: `npm test`, `npm run 
 `npm run build` in `frontend/`. Studio: `npm run typecheck`, `npm run validate`, `npm test`, `npm run build` in
 `studio/`. End to end: `bash e2e/run.sh` ([e2e/README.md](e2e/README.md)).
 
-**Branches and releases.** Work on `feat/*` or `fix/*` from `staging` and open pull requests into `staging`; a release
+**Branches and releases.** Paused since 2026-12-21: work is done locally, checked locally and pushed to `main`,
+which Vercel and Railway deploy ([docs/ci-cd-paused.md](docs/ci-cd-paused.md)). Once restored: work on `feat/*` or `fix/*` from `staging` and open pull requests into `staging`; a release
 is a pull request from `staging` into `main`. CI must pass (*Required Quality Gate*), and production deploys only from
 `main` ([docs/CI-CD.md](docs/CI-CD.md)).
 

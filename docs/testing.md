@@ -1,7 +1,9 @@
 # Testing
 
 What is tested, how to run it, and what a person checks before a release. CI runs the same commands
-([CI-CD.md](CI-CD.md)).
+([CI-CD.md](CI-CD.md)). While CI/CD is paused, they are the gate before every push to `main`
+([ci-cd-paused.md](ci-cd-paused.md#local-checks-before-every-push)); `npm run lint` and `npm run test:db` compare
+migrations against `origin/staging`, so use the `origin/main` forms listed there while staging is dormant.
 
 ## Commands
 
@@ -90,6 +92,7 @@ One password (`LIVE_TEST_PASSWORD`, an environment secret). Use addresses on a d
 ## Manual QA checklist
 
 On staging, before opening the release pull request. Tick what the change touches; do all of it for a large release.
+While CI/CD is paused: on the local stack before pushing to `main`, then look (only look) at production afterwards.
 
 **Website**
 - [ ] Home, Product, For recruiters, For small businesses, For candidates, Jobs, About, Contact, Privacy, Terms load

@@ -4,6 +4,10 @@ How code gets from a branch to production, what checks it on the way, and what t
 up the environments and every variable and secret: [environments.md](environments.md). Running the checks yourself:
 [testing.md](testing.md). Incidents, rollback and recovery: [runbook.md](runbook.md).
 
+> **Paused since 2026-12-21.** Every workflow below is disabled in GitHub's settings, not deleted; this document
+> describes the pipeline as it will be once restored. The temporary workflow (local checks, push to `main`, Vercel and
+> Railway deploy) and the exact restore steps are in [ci-cd-paused.md](ci-cd-paused.md).
+
 ## Branches
 
 | Branch | Role | Created from | Merges into | What a merge does |
@@ -206,6 +210,9 @@ real secret found by gitleaks is never an exception: rotate it first, then remov
 `.gitleaksignore` lists only test fixtures that aren't secrets, by fingerprint.
 
 ## Branch protection
+
+> Not applied: as of 2026-12-21 neither `main` nor `staging` has a ruleset or branch protection. They are
+> created when CI/CD is restored (step 6 in [ci-cd-paused.md](ci-cd-paused.md#restoring-cicd-and-staging)).
 
 Set once by a repository admin (*Settings > Rules > Rulesets*, or the commands in [environments.md](environments.md#branch-protection)):
 

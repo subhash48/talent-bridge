@@ -42,6 +42,10 @@ output, and may be committed or moved by its owner.
 
 ## Branch workflow
 
+> **Paused since 2026-12-21** ([ci-cd-paused.md](ci-cd-paused.md)): `main` is the only active branch and `staging`
+> is dormant. Work is done locally, checked locally and pushed to `main`; the flow below resumes when CI/CD is
+> restored.
+
 | Branch | Role | What a push does |
 | --- | --- | --- |
 | `main` | Production | `production.yml`: release validation, CI, deploy, smoke tests |

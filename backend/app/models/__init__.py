@@ -17,6 +17,7 @@ from app.models.engagement import CandidateEngagementEvent, PortalSession
 from app.models.gig import Gig, GigBlock, GigMessage, GigReport, GigResponse, SavedGig
 from app.models.integration import AshbySyncState, AshbyWebhookEvent
 from app.models.interview import Interview
+from app.models.invitation import WorkspaceInvitation
 from app.models.job import Job
 from app.models.job_source import ExternalJob, JobSource
 from app.models.message import Message
@@ -78,4 +79,5 @@ __all__ = [
     "ScreeningRun",
     "TrackedApplication",
     "User",
+    "WorkspaceInvitation",
 ]

@@ -6,8 +6,9 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from app.core.enums import JobStatus, JobVisibility, WorkArrangement
-from app.models import Candidate, CandidateResume, Job
+from app.core.enums import JobStatus, JobVisibility, WorkArrangement, WorkspaceMode
+from app.db.seed import seed_id
+from app.models import Candidate, CandidateResume, Company, Job
 from app.models.base import utcnow
 from tests.conftest import ALEX_AUTH, API, bearer, job_id, link
 from tests.test_careers import application
@@ -47,8 +48,10 @@ async def test_search_filters_counts_pagination_and_sources(client, anonymous, s
     assert (await search(limit=1, offset=1))["items"][0]["id"] == recruiter["id"]
     assert (await search(offset=99))["items"] == []
     # The source is the account at posting time, not the current UI mode or a client-provided field.
-    changed = await anonymous.patch(f"{API}/workspace", headers=sam, json={"mode": "full"})
-    assert changed.status_code == 200, changed.text
+    async with sessions() as session:  # Hirvello moves the workspace to the full recruiting workspace (api/admin.py)
+        company = await session.get(Company, seed_id("company", "sams-cafe"))
+        company.workspace_mode = WorkspaceMode.FULL
+        await session.commit()
     assert (await anonymous.get(f"{API}/careers/jobs/{small['id']}")).json()["source"] == "small_business"
     async with sessions() as session:
         job = await session.get(Job, uuid.UUID(recruiter["id"]))

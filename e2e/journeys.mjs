@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { accessJourneys } from "./access-journeys.mjs";
 import { marketingJourneys } from "./marketing-journeys.mjs";
 import { platformJourneys } from "./platform-journeys.mjs";
 
@@ -47,8 +48,8 @@ async function sql(query, params = []) {
   }
 }
 
-async function signIn(page, email, as = "employer", password = PASSWORD) {
-  await page.goto(`${WEB}/login?as=${as}`);
+async function signIn(page, email, as = null, password = PASSWORD) {
+  await page.goto(as ? `${WEB}/login?as=${as}` : `${WEB}/login`);
   await page.fill("#email", email);
   await page.fill("#password", password);
   await page.click('button[type="submit"]');
@@ -76,7 +77,14 @@ async function website(browser) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(WEB);
+  const response = await page.goto(WEB);
+  // Served with the security headers (lib/security-headers.ts); the production smoke tests check the same ones live.
+  const served = response.headers();
+  check("security headers: nosniff, referrer policy, frames only from the site and the Studio",
+    served["x-content-type-options"] === "nosniff" && served["referrer-policy"] === "strict-origin-when-cross-origin" &&
+    /^frame-ancestors 'self' https:\/\/[^ ]+$/.test(served["content-security-policy"] ?? ""), JSON.stringify(served));
+  const health = await (await fetch(`${WEB}/healthz`)).json();
+  check("/healthz answers", health.status === "ok" && "commit" in health, JSON.stringify(health));
   // The home page, as approved (December 2026): the pill, the headline, Get started and See how it works, beside Bobby.
   const hero = page.locator("section[aria-labelledby=hero-title]");
   check("hero: the pill", await hero.getByText("Meet Hirvello AI").isVisible());
@@ -88,25 +96,17 @@ async function website(browser) {
   // Pictures only of Bobby: every product screen on the page is drawn in code, not a screenshot.
   check("no pictures but Bobby", (await page.evaluate(() => [...document.images].filter((img) => !img.src.includes("/bobby/")).length)) === 0);
 
-  // The header: the logo; Product, How it works, Employers (a menu), Small Business, Candidates; Sign in, Get started.
+  // The header: the logo; Product, How it works, Recruiters, Small Business, Candidates; then My Hirvello.
   const banner = page.getByRole("banner");
   const nav = banner.getByRole("navigation", { name: "Website" });
-  check("header: the approved navigation", (await nav.locator("a, button").allInnerTexts()).map((t) => t.trim()).join("|") === "Product|How it works|Employers|Small Business|Candidates");
-  for (const [name, href] of [["Product", "/product"], ["How it works", "/#how-it-works"], ["Small Business", "/for-small-businesses"], ["Candidates", "/for-candidates"]]) {
+  check("header: the approved navigation", (await nav.locator("a, button").allInnerTexts()).map((t) => t.trim()).join("|") === "Product|How it works|Recruiters|Small Business|Candidates");
+  for (const [name, href] of [["Product", "/product"], ["How it works", "/#how-it-works"], ["Recruiters", "/for-recruiters"], ["Small Business", "/for-small-businesses"], ["Candidates", "/for-candidates"]]) {
     check(`header: ${name}`, (await nav.getByRole("link", { name, exact: true }).getAttribute("href")) === href);
   }
-  const employers = nav.getByRole("button", { name: "Employers" });
-  await employers.click();
-  check("header: Employers opens its menu", (await employers.getAttribute("aria-expanded")) === "true");
-  for (const [name, href] of [["Recruiters", "/for-recruiters"], ["Business HQ", "/business"], ["Pricing", "/pricing"]]) {
-    check(`Employers menu: ${name}`, (await banner.getByRole("link", { name: new RegExp(`^${name}`) }).first().getAttribute("href")) === href);
-  }
-  const menuDemo = banner.getByRole("link", { name: /^Book a demo/ });
-  check("Employers menu: Book a demo opens the booking page in a new tab", (await menuDemo.getAttribute("href")) === BOOKING && (await menuDemo.getAttribute("target")) === "_blank");
-  await page.keyboard.press("Escape");
-  check("Escape closes the menu and returns to its button", (await employers.getAttribute("aria-expanded")) === "false" && (await employers.evaluate((el) => el === document.activeElement)));
-  check("Sign in in the header", (await banner.getByRole("link", { name: "Sign in", exact: true }).getAttribute("href")) === "/signin");
-  check("Get started in the header", (await banner.getByRole("link", { name: "Get started", exact: true }).getAttribute("href")) === "/start");
+  check("header: no Employers menu", (await banner.getByRole("button", { name: "Employers" }).count()) === 0);
+  check("header: no Business HQ, Pricing or Book a demo", (await banner.getByRole("link", { name: /^(Business HQ|Pricing|Book a demo)/ }).count()) === 0);
+  check("header: My Hirvello opens the ways in when signed out", (await banner.getByRole("link", { name: "My Hirvello", exact: true }).getAttribute("href")) === "/start");
+  check("header: no separate Sign in or Get started", (await banner.getByRole("link", { name: /^(Sign in|Get started)$/ }).count()) === 0);
   check("no Employer portal in the header", (await banner.getByRole("link", { name: "Employer portal" }).count()) === 0);
   const bar = () => banner.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, line: getComputedStyle(el).borderBottomColor }));
   const top = await bar();
@@ -209,7 +209,6 @@ async function website(browser) {
   const footerLinks = {
     Product: "/product",
     "How it works": "/#how-it-works",
-    "Business HQ": "/business",
     Pricing: "/pricing",
     Recruiters: "/for-recruiters",
     "Small Business": "/for-small-businesses",
@@ -224,7 +223,8 @@ async function website(browser) {
     check(`footer: ${label}`, (await footer.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: label, exact: true }).getAttribute("href")) === href);
   }
   check("footer: Book a demo opens in a new tab", (await footer.getByRole("link", { name: /^Book a demo/ }).getAttribute("target")) === "_blank");
-  for (const heading of ["Product", "Employers", "Candidates", "Company", "Follow Hirvello"]) {
+  check("footer: no Business HQ", (await footer.getByRole("link", { name: "Business HQ" }).count()) === 0);
+  for (const heading of ["Product", "Hiring", "Candidates", "Company", "Follow Hirvello"]) {
     check(`footer heading: ${heading}`, await footer.locator("p", { hasText: new RegExp(`^${heading}$`) }).isVisible());
   }
   // The networks are named either way; they're links only when their address is configured (HIRVELLO_*_URL).
@@ -247,11 +247,9 @@ async function website(browser) {
   const stepsTop = await page.evaluate(() => document.getElementById("how-it-works").getBoundingClientRect().top);
   check("How it works scrolls to the walkthrough", stepsTop < 160, `top ${stepsTop}`);
 
-  // Business HQ, the employer's version of the home page: its own address, headline, ways in and first conversation.
-  await page.goto(WEB);
-  await page.getByRole("banner").getByRole("button", { name: "Employers" }).click();
-  await page.getByRole("banner").getByRole("link", { name: /^Business HQ/ }).click();
-  await page.waitForURL("**/business");
+  // Business HQ, the employer's version of the home page: no longer in the navigation, but still at its own address,
+  // with its headline, ways in and first conversation.
+  await page.goto(`${WEB}/business`);
   check("Business HQ headline", await shows(page.getByRole("heading", { level: 1, name: /^Busy day\?\s*Bobby’s got you\.$/ })));
   const businessHero = page.locator("section[aria-labelledby=hero-title]");
   const heroDemo = businessHero.getByRole("link", { name: /^Book a demo/ });
@@ -288,14 +286,14 @@ async function website(browser) {
     await concierge.press("Enter");
   };
   await ask("I'm a recruiter looking for developers.");
-  await page.waitForURL("**/login?as=employer");
-  check("recruiter intent opens the employer sign-in", await page.getByRole("heading", { name: "Sign in to your workspace" }).isVisible());
+  await page.waitForURL("**/login?as=recruiter");
+  check("recruiter intent opens the recruiter sign-in", (await page.getByRole("heading", { name: "Welcome back" }).isVisible()) && (await page.getByText("Recruiter workspace").first().isVisible()));
   await ask("I'm hiring staff for my café.");
-  await page.waitForURL("**/signup/employer?mode=simple");
+  await page.waitForURL("**/signup/business");
   check("small-business intent opens Simple Hire's onboarding", await page.getByRole("heading", { name: "Start hiring with Simple Hire" }).isVisible());
   await ask("Help me find work.");
   await page.waitForURL("**/login?as=candidate");
-  check("candidate intent opens the candidate sign-in", await page.getByRole("heading", { name: "Sign in to Hirvello" }).isVisible());
+  check("candidate intent opens the candidate sign-in", (await page.getByRole("heading", { name: "Welcome back" }).isVisible()) && (await page.getByText("Candidate portal").first().isVisible()));
   await ask("I want to find talent.");
   const choice = page.getByRole("dialog", { name: "Which of these is you?" });
   check("an unclear request asks who you are", (await choice.isVisible()) && page.url() === `${WEB}/start`);
@@ -303,8 +301,8 @@ async function website(browser) {
     check(`choice: ${label}`, await choice.getByRole("link", { name: new RegExp(`^${label}`) }).isVisible());
   }
   await choice.getByRole("link", { name: /^I own a small business/ }).click();
-  await page.waitForURL("**/signup/employer?mode=simple");
-  check("the choice opens that flow", page.url().endsWith("/signup/employer?mode=simple"));
+  await page.waitForURL("**/signup/business");
+  check("the choice opens that flow", page.url().endsWith("/signup/business"));
 
   await page.goto(`${WEB}/pricing`);
   check("pricing page", await page.getByRole("heading", { name: "Free while we're in beta." }).isVisible());
@@ -343,8 +341,8 @@ async function website(browser) {
   await page.keyboard.press("Enter");
   check("skip link target", page.url().endsWith("#main") && (await page.locator("main#main").count()) === 1);
   await page.goto(`${WEB}/start`);
-  check("Get started asks how you'll use it", await page.getByRole("heading", { name: /get started/i }).isVisible());
-  check("Get started offers four ways in", (await page.locator('main a[href^="/signup"]').count()) === 4);
+  check("Get started asks how you'll use it", await page.getByRole("heading", { name: "How will you use Hirvello?" }).isVisible());
+  check("Get started offers three ways in", (await page.locator("[data-testid=ways-in] > li").count()) === 3);
 
   await page.goto(`${WEB}/contact`);
   // Two ways in, each with its own address, and one form that reaches the team its topic names.
@@ -394,15 +392,13 @@ async function website(browser) {
   check("terms page says it's a draft", await page.getByText(/not legal advice/).isVisible());
 
   await page.goto(WEB);
-  await page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true }).click();
-  await page.waitForURL("**/signin");
-  check("sign in asks who you are", await page.getByRole("heading", { name: "How are you using Hirvello?" }).isVisible());
-  check("candidate choice", await page.getByRole("link", { name: /Candidate/ }).first().isVisible());
-  check("employer choice", await page.getByRole("link", { name: /Employer \/ Recruiter/ }).isVisible());
-  await page.goto(WEB);
-  await page.getByRole("banner").getByRole("link", { name: "Get started", exact: true }).click();
+  await page.getByRole("banner").getByRole("link", { name: "My Hirvello", exact: true }).click();
   await page.waitForURL("**/start");
-  check("Sign up asks how you'll use Hirvello", await page.getByRole("heading", { name: /get started/i }).isVisible());
+  check("My Hirvello asks how you'll use Hirvello", await page.getByRole("heading", { name: "How will you use Hirvello?" }).isVisible());
+  // The old Sign in chooser now goes to the one sign-in page, keeping where it was going.
+  await page.goto(`${WEB}/signin?next=%2Fcandidate`);
+  await page.waitForURL("**/login?next=%2Fcandidate");
+  check("/signin goes to the one sign-in page", await page.getByRole("heading", { name: "Welcome back" }).isVisible());
 
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const small = await phone.newPage();
@@ -412,9 +408,8 @@ async function website(browser) {
   await small.getByRole("button", { name: "Open menu" }).click();
   check("phone menu opens", await small.locator("#site-menu").isVisible());
   const menuLinks = (await small.locator("#site-menu a").allInnerTexts()).map((text) => text.replace(/\s*\(opens in a new tab\)/, "").trim());
-  check("phone menu: navigation and account links", menuLinks.join("|") === "Product|How it works|Small Business|Candidates|Find jobs|Find gigs|Recruiters|Business HQ|Pricing|Book a demo|Sign in|Get started", menuLinks.join("|"));
+  check("phone menu: navigation and account links", menuLinks.join("|") === "Product|How it works|Recruiters|Small Business|Candidates|Find jobs|Find gigs|My Hirvello", menuLinks.join("|"));
   check("phone menu: the theme switch", await small.locator("#site-menu").getByRole("button", { name: "Dark mode" }).isVisible());
-  check("phone menu: Book a demo opens the booking page in a new tab", (await small.locator("#site-menu").getByRole("link", { name: /^Book a demo/ }).getAttribute("target")) === "_blank");
   await small.keyboard.press("Escape");
   check("phone menu closes on Escape", (await small.locator("#site-menu").count()) === 0);
   await small.getByRole("button", { name: "Open menu" }).click();
@@ -537,15 +532,18 @@ async function sophiaElsewhere(browser) {
   check("the new application is in Sophia's portal", await shows(page.getByText("Platform Engineer").first()));
   check("her other employers are still there", await page.getByText("Harbor Robotics").first().isVisible());
   await signOutAll(context);
-  await signIn(page, "sophia.martinez@example.com", "employer");
-  check("a candidate on employer sign in is stopped", await shows(page.getByText("This is a candidate account.")));
+  await signIn(page, "sophia.martinez@example.com", "business");
+  check("a candidate on the small business sign-in is stopped", await shows(page.getByText("This is a candidate account.")));
+  await signIn(page, "sophia.martinez@example.com", "recruiter");
+  check("and on the recruiter sign-in", await shows(page.getByText("This is a candidate account.")));
+  check("and her session is ended, not kept", (await context.cookies()).every((cookie) => !/-auth-token/.test(cookie.name)));
   await context.close();
 }
 
 async function alex(browser) {
   const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
   const page = await context.newPage();
-  await signIn(page, "alex.chen@encord.example", "employer");
+  await signIn(page, "alex.chen@encord.example", "recruiter");
   await page.waitForURL("**/recruiter**", { timeout: 20000 });
   check("Alex lands in the full workspace", page.url().includes("/recruiter"));
   for (const label of ["Today", "Candidates", "Jobs", "Interviews", "Messages", "Analytics", "Ask Bobby", "Settings"]) {
@@ -563,6 +561,8 @@ async function alex(browser) {
   check("Simple Hire sends a full workspace to /recruiter", page.url().includes("/recruiter"));
   await page.goto(`${WEB}/recruiter/settings`);
   check("Alex sees the company's settings, read-only", await shows(page.getByText("Only your company's admin can change these.")));
+  check("how the company hires is shown, not switchable", (await page.getByTestId("workspace-mode").innerText()).includes("Full Recruiting Workspace") && (await page.locator('input[name="workspace-mode"]').count()) === 0);
+  check("no team invitations without Hirvello's permission", (await page.getByTestId("team-invitations").count()) === 0);
   await page.screenshot({ path: path.join(SHOTS, "alex.png") });
   await context.close();
 }
@@ -572,7 +572,7 @@ async function sam(browser) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await signIn(page, "sam@samscafe.example", "employer");
+  await signIn(page, "sam@samscafe.example", "business");
   await page.waitForURL("**/hire", { timeout: 20000 });
   check("Sam lands in Simple Hire", page.url().endsWith("/hire"));
   check("What would you like to do?", await page.getByRole("heading", { name: "What would you like to do?" }).isVisible());
@@ -659,7 +659,7 @@ async function sam(browser) {
   // On a phone: the bottom bar, and nothing wider than the screen.
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const small = await phone.newPage();
-  await signIn(small, "sam@samscafe.example", "employer");
+  await signIn(small, "sam@samscafe.example", "business");
   await small.waitForURL("**/hire", { timeout: 20000 });
   for (const where of ["/hire", "/hire/jobs", "/hire/applicants", "/hire/messages", "/hire/settings"]) {
     await small.goto(`${WEB}${where}`);
@@ -677,7 +677,12 @@ async function employerSignup(browser) {
   const context = await browser.newContext();
   const page = await context.newPage();
   const email = `rosie.${Date.now()}@rosiesbakery.example`;
+  // The old employer sign-up goes to the small business one; its recruiter link to the page about demos.
+  await page.goto(`${WEB}/signup/employer?mode=full`);
+  await page.waitForURL("**/onboarding/recruiter");
+  check("the old recruiter sign-up offers a demo instead", await page.getByRole("heading", { name: "Let's get your team onboarded." }).isVisible());
   await page.goto(`${WEB}/signup/employer?mode=simple`);
+  await page.waitForURL("**/signup/business");
   check("Simple Hire signup", await page.getByRole("heading", { name: "Start hiring with Simple Hire" }).isVisible());
   await page.fill("#full-name", "Rosie Chen");
   await page.fill("#email", email);
@@ -687,19 +692,26 @@ async function employerSignup(browser) {
   await page.getByText("Check your email to verify it.").waitFor({ timeout: 10000 });
   await page.goto(await lastLink(email, "signup"));
   await page.waitForURL("**/onboarding/workspace**", { timeout: 20000 });
-  check("onboarding asks which best describes you", await shows(page.getByText("Which best describes you?")));
-  check("both ways to hire offered", (await page.getByText("Full Recruiting Workspace").isVisible()) && (await page.getByText("Simple Hire", { exact: true }).isVisible()));
-  check("simple preselected from the button", await page.locator('input[name="mode"][value="simple"]').isChecked());
+  check("onboarding asks about the business", await shows(page.getByRole("heading", { name: "Tell us about your business" })));
+  check("no way to choose a recruiting workspace", (await page.getByText("Full Recruiting Workspace").count()) === 0 && (await page.locator('input[name="mode"]').count()) === 0);
+  check("the name from sign-up is filled in", (await page.locator("#name").inputValue()) === "Rosie Chen");
+  await page.getByRole("button", { name: "Start hiring" }).click();
+  check("the business's details are required", (await page.getByText("Enter your business's name.").isVisible()) && (await page.getByText(/Enter where your business is/).isVisible()) && (await page.getByText("Agree to the terms to continue.").isVisible()));
   await page.screenshot({ path: path.join(SHOTS, "onboarding.png") });
   await page.fill("#company", "Rosie's Bakery");
   await page.fill("#location", "Seattle, WA");
-  await page.getByRole("button", { name: "Create workspace" }).click();
+  await page.check("#terms");
+  await page.getByRole("button", { name: "Start hiring" }).click();
   await page.waitForURL("**/hire", { timeout: 20000 });
   check("new small business lands in Simple Hire", await page.getByRole("heading", { name: "What would you like to do?" }).isVisible());
   await page.goto(`${WEB}/hire/applicants`);
   check("a new workspace sees nobody else's applicants", await shows(page.getByText("Nobody has applied yet")));
-  const rows = await sql("select c.workspace_mode, u.role from users u join companies c on c.id = u.company_id where u.email = $1", [email]);
+  const rows = await sql("select c.workspace_mode, c.status, c.verified_at, u.role from users u join companies c on c.id = u.company_id where u.email = $1", [email]);
   check("workspace_mode = simple, as admin", rows[0]?.workspace_mode === "simple" && rows[0]?.role === "admin");
+  check("a new business is active but not yet verified", rows[0]?.status === "active" && rows[0]?.verified_at === null);
+  await page.goto(`${WEB}/hire/settings`);
+  check("settings explain the open-jobs limit until verified", await shows(page.getByTestId("unverified-note")));
+  check("and offer no way to become a recruiting workspace", (await page.locator('input[name="workspace-mode"]').count()) === 0);
   await context.close();
 }
 
@@ -807,7 +819,7 @@ async function googleAuth(browser) {
   await page.waitForURL("**reason=google_cancelled", { timeout: 15000 });
   check("Google cancellation returns a helpful notice", await shows(page.getByRole("alert")));
   await configure({ email: "sam@samscafe.example", cancel: false });
-  await page.goto(`${WEB}/login?as=employer`);
+  await page.goto(`${WEB}/login?as=business`);
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await page.waitForURL("**/hire", { timeout: 15000 });
   check("Google employer reaches its existing workspace", true);
@@ -817,13 +829,14 @@ async function googleAuth(browser) {
   await page.waitForURL("**reason=wrong_account", { timeout: 15000 });
   check("Google on candidate page never changes an employer's role", (await sql("select role from users where email='sam@samscafe.example'"))[0].role === "admin");
   await configure({ email: `owner.${Date.now()}@inbox.example`, fullName: "Google Owner" });
-  await page.goto(`${WEB}/signup/employer?mode=simple`);
+  await page.goto(`${WEB}/signup/business`);
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await page.waitForURL("**/onboarding/workspace**", { timeout: 15000 });
-  check("new Google employer must create a workspace", await shows(page.getByText("Which best describes you?")));
+  check("new Google employer must create a workspace", await shows(page.getByRole("heading", { name: "Tell us about your business" })));
   await page.fill("#company", "Google Test Bakery");
   await page.fill("#location", "Austin, TX");
-  await page.getByRole("button", { name: "Create workspace", exact: true }).click();
+  await page.check("#terms");
+  await page.getByRole("button", { name: "Start hiring", exact: true }).click();
   await page.waitForURL("**/hire", { timeout: 15000 });
   check("Google employer signup creates its own Simple Hire workspace", true);
   await context.clearCookies();
@@ -916,10 +929,14 @@ async function passwordReset(browser) {
   await page.fill("#confirm-password", "Changed-pass-2026");
   await page.getByRole("button", { name: "Set new password" }).click();
   await page.waitForURL("**/candidate", { timeout: 15000 });
+  // Off the portal before its cookies go: an open page (and a request it still has in flight, whose answer can set the
+  // session cookie again) races the next page, which then opens signed in (as access-journeys.mjs does too).
+  await page.goto("about:blank");
   await context.clearCookies();
   await signIn(page, "sophia.martinez@example.com", "candidate", "Changed-pass-2026");
   await page.waitForURL("**/candidate", { timeout: 15000 });
   check("reset password works at next sign-in", true);
+  await page.goto("about:blank");
   await context.clearCookies();
   await page.goto(`${WEB}/auth/confirm?code=expired`);
   check("invalid confirmation link is explained", page.url().includes("reason=link_invalid"));
@@ -972,12 +989,22 @@ async function boardSamples(browser) {
 }
 
 const platform = platformJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, shows, sql, signIn, lastLink });
+const access = accessJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, BOOKING, check, shows, sql, signIn, lastLink });
 // The Marketing Studio's journey runs last and leaves the stand-in content lake empty, as the journeys before it expect.
 const cms = marketingJourneys({ WEB, SHOTS, check, shows });
-const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, boardSamples, ...cms };
+const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, ...access, boardSamples, ...cms };
+// A mistyped name would otherwise run nothing and "pass" with 0/0 checks, which a CI gate would take for success.
+const unknown = [...only].filter((name) => !(name in SCENARIOS));
+if (unknown.length) {
+  console.error(`No such journey: ${unknown.join(", ")}. Journeys: ${Object.keys(SCENARIOS).join(", ")}`);
+  await browser.close();
+  process.exit(2);
+}
+const journeyOf = new Map();
 for (const [name, run] of Object.entries(SCENARIOS)) {
   if (only.size && !only.has(name)) continue;
   console.log(`\n== ${name}`);
+  const first = results.length;
   try {
     await run(browser);
   } catch (error) {
@@ -991,8 +1018,14 @@ for (const [name, run] of Object.entries(SCENARIOS)) {
       await context.close();
     }
   }
+  for (const result of results.slice(first)) journeyOf.set(result, name);
 }
 await browser.close();
 const failed = results.filter((result) => !result.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
-process.exit(failed.length ? 1 : 0);
+// E2E_REPORT: every check as JSON, for CI's summary, its artifacts and the nightly flaky-check comparison.
+if (process.env.E2E_REPORT) {
+  const report = results.map((result) => ({ journey: journeyOf.get(result) ?? "", ...result }));
+  writeFileSync(process.env.E2E_REPORT, JSON.stringify({ journeys: [...new Set(report.map((r) => r.journey))], results: report }, null, 2));
+}
+process.exit(failed.length || !results.length ? 1 : 0);

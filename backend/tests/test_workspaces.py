@@ -32,7 +32,14 @@ ENCORD_ONLY = ("Encord", "James Park", "Priya Desai", "Daniel Lee", "ML Engineer
 
 @pytest.fixture
 async def julia(sessions: async_sessionmaker[AsyncSession]) -> dict[str, str]:
-    """Signed in as OpenAI's recruiter."""
+    """Signed in as OpenAI's recruiter, an admin whose team Hirvello lets her invite, so the sweep below reaches the
+    invitation routes too."""
+    async with sessions() as session:
+        await session.execute(update(User).where(User.email == OPENAI_RECRUITER["email"]).values(role=UserRole.ADMIN))
+        await session.execute(
+            update(Company).where(Company.id == seed_id("company", "openai")).values(members_can_invite=True)
+        )
+        await session.commit()
     return await link(sessions, OPENAI_RECRUITER["email"])
 
 
@@ -58,7 +65,11 @@ async def test_each_employer_sees_only_its_own_pipeline(client: AsyncClient, jul
 
 def _recruiter_get_routes() -> list[str]:
     """Every GET path of the recruiter workspace, from the API's own schema."""
-    skip = ("/candidate/", "/careers", "/demo", "/integrations", "/accounts", "/workspace/setup", "/contact", "/gigs")  # /gigs is public
+    # Not the workspace's: the candidate portal, public pages, account set-up, invitation links and Hirvello's admin portal.
+    skip = (
+        "/candidate/", "/careers", "/demo", "/integrations", "/accounts", "/workspace/setup", "/contact", "/gigs",
+        "/invitations", "/admin",
+    )  # fmt: skip
     paths = []
     for path, operations in app.openapi()["paths"].items():
         local = path.removeprefix(API)
@@ -307,10 +318,10 @@ async def test_me_says_where_staff_work_and_how_it_hires(client: AsyncClient) ->
     assert sophia["role"] == "candidate" and sophia["workspace"] is None
 
 
-async def test_only_an_admin_changes_how_the_workspace_hires(
+async def test_only_an_admin_changes_the_workspace_and_never_how_it_hires(
     client: AsyncClient, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
-    refused = await client.patch(f"{API}/workspace", json={"mode": "simple"})
+    refused = await client.patch(f"{API}/workspace", json={"location": "Leeds, UK"})
     assert refused.status_code == 403 and refused.json()["error"]["code"] == "admins_only"
 
     async with sessions() as session:
@@ -324,15 +335,10 @@ async def test_only_an_admin_changes_how_the_workspace_hires(
         )
         await session.commit()
     ada = await link(sessions, "ada.admin@encord.example")
-    changed = await client.patch(f"{API}/workspace", json={"mode": "simple", "location": "Leeds, UK"}, headers=ada)
-    assert changed.status_code == 200
-    assert (changed.json()["mode"], changed.json()["location"], changed.json()["can_manage"]) == (
-        "simple",
-        "Leeds, UK",
-        True,
-    )
-    # Everyone in the workspace now gets Simple Hire; their data is just as it was.
-    assert (await client.get(f"{API}/me")).json()["workspace"]["mode"] == "simple"
-    assert (await client.get(f"{API}/candidates")).json()["total"] == 38
-    back = await client.patch(f"{API}/workspace", json={"mode": "full"}, headers=ada)
-    assert back.json()["mode"] == "full" and back.json()["location"] == "Leeds, UK"
+    changed = await client.patch(f"{API}/workspace", json={"location": "Leeds, UK", "mode": "full"}, headers=ada)
+    assert changed.status_code == 200  # the mode it already has changes nothing
+    assert (changed.json()["mode"], changed.json()["location"], changed.json()["can_manage"]) == ("full", "Leeds, UK", True)
+    # How it hires is Hirvello's to change: an admin's request for another mode is refused, whatever it says.
+    switched = await client.patch(f"{API}/workspace", json={"mode": "simple"}, headers=ada)
+    assert switched.status_code == 403 and switched.json()["error"]["code"] == "mode_change_not_allowed"
+    assert (await client.get(f"{API}/me")).json()["workspace"]["mode"] == "full"

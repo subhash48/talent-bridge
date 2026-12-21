@@ -1,0 +1,300 @@
+# Production Deployment: runs on every push to main, which only a reviewed pull request can make (branch protection,
+# docs/CI-CD.md). Nothing else deploys production: no feature branch, no pull request, no schedule.
+#
+#   1. Release Validation  main's new code is code staging validated (release/staging-validated on a staging commit
+#                          with the same tree), or a hotfix merged from hotfix/*, or a dispatch with a break-glass
+#                          reason. Anything else stops here.
+#   2. CI                  the same checks as a pull request (ci.yml); the journeys too when staging didn't run them.
+#   3. Deploy              who deploys is the repository variable PRODUCTION_DEPLOYER:
+#        platform-git      (default, today) Vercel and Railway deploy main themselves on the push; this waits until
+#                          both run this commit, then checks them. Migrations are applied by hand, with approval,
+#                          before the release is merged (docs/CI-CD.md, Database migrations).
+#        github-actions    the "production" environment's required reviewer approves, then this checks the
+#                          database's migrations (pending ones stop it, unless dispatched with apply_migrations), and
+#                          deploys the API, then the website, checking each. Turn the platforms' own main-branch
+#                          deploys off first, so there is one deployer (docs/environments.md).
+#   4. Smoke tests         read-only checks of the live site and API (scripts/ci/live_checks.py): they sign nobody in,
+#                          write nothing, send nothing and make no AI request.
+#   5. Record              deploy/production/* statuses for rollback.yml, the run's summary, and an issue on failure.
+#   6. Hotfix sync         a hotfix that reached production opens a pull request from main into staging.
+name: Production Deployment
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      apply_migrations:
+        description: Apply pending database migrations (github-actions deployer only; the environment's approval still applies)
+        type: boolean
+        default: false
+      break_glass_reason:
+        description: Release main without staging's validation (an emergency). Why? It is kept in the run's summary.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  # One production deployment at a time. Never cancelled halfway, which could leave the API and the website on
+  # different versions: a newer push waits for the current one.
+  group: production-deployment
+  cancel-in-progress: false
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  VERCEL_CLI: vercel@69.6.0
+  RAILWAY_CLI: "@railway/cli@5.91.2"
+
+jobs:
+  release:
+    name: Release Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      statuses: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.check.outputs.mode }}
+    steps:
+      - name: Only main deploys production
+        if: ${{ github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::Production deploys only from main, not $GITHUB_REF."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Staging validated this code, or it's a hotfix
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BREAK_GLASS: ${{ inputs.break_glass_reason }}
+        run: |
+          if python3 scripts/ci/release_check.py --sha "$GITHUB_SHA" --branch origin/staging; then
+            echo "mode=staging-validated" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          heads=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[] | select(.merged_at != null and .base.ref == "main") | .head.ref')
+          if grep -q '^hotfix/' <<< "$heads"; then
+            echo "::warning::A hotfix ($heads): it skipped staging's validation. The full CI, including the journeys, runs before it deploys, and a pull request syncs it back to staging."
+            echo "mode=hotfix" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ -n "${BREAK_GLASS// /}" ]; then
+            echo "::warning::Break-glass release by $GITHUB_ACTOR: $BREAK_GLASS"
+            echo "**Break-glass release** by $GITHUB_ACTOR: $BREAK_GLASS" >> "$GITHUB_STEP_SUMMARY"
+            echo "mode=break-glass" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::error::Main's code wasn't validated on staging and isn't a hotfix: it is not released. Merge staging into main through a pull request (docs/CI-CD.md, Releases)."
+          exit 1
+
+  ci:
+    name: CI
+    needs: release
+    uses: ./.github/workflows/ci.yml
+    with:
+      e2e: ${{ needs.release.outputs.mode != 'staging-validated' }}
+      base: main
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+      statuses: read
+
+  deploy:
+    name: Deploy to production
+    needs: [release, ci]
+    if: ${{ vars.PRODUCTION_DEPLOYER == 'github-actions' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # The "production" environment: a required reviewer approves before this starts, and only then do its secrets
+    # (database, Vercel and Railway tokens) exist for the job. Deployment branches: main only.
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_WEB_URL }}
+    permissions:
+      contents: read
+    env:
+      WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
+      API_URL: ${{ vars.PRODUCTION_API_URL }}
+      DB_HOST: ${{ vars.PRODUCTION_DB_HOST }}
+      APPLY_MIGRATIONS: ${{ inputs.apply_migrations == true }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_TEAM_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Preflight
+        run: |
+          missing=()
+          for name in WEB_URL API_URL DB_HOST DATABASE_URL VERCEL_TOKEN VERCEL_PROJECT_ID RAILWAY_TOKEN RAILWAY_SERVICE_ID; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Production deploys aren't set up: ${missing[*]} missing. Nothing was deployed. See docs/environments.md."
+            exit 1
+          fi
+      - uses: ./.github/actions/setup
+        with:
+          python: "true"
+      # Migrations first, so the new API never starts against an older schema. Never reset, never reversed.
+      - name: Database migrations
+        run: |
+          if [ "$APPLY_MIGRATIONS" = true ]; then
+            python3 scripts/db/migrate.py apply --expect-host "$DB_HOST"
+          fi
+          python3 scripts/db/migrate.py status --fail-on-pending || {
+            echo "::error::Production's database has migrations pending. Apply them deliberately: run this workflow with apply_migrations (after reading them), then the deploy continues. Nothing was deployed."
+            exit 1
+          }
+      - name: Deploy the API (Railway)
+        run: |
+          echo "$GITHUB_SHA" > backend/app/BUILD_COMMIT
+          git status --porcelain --ignored backend | grep -v 'backend/app/BUILD_COMMIT' | grep '^!!' && exit 1
+          npx --yes "$RAILWAY_CLI" up backend --path-as-root --no-gitignore --ci --service "$RAILWAY_SERVICE_ID" \
+            --message "production $GITHUB_SHA"
+      - name: The API runs this commit
+        run: |
+          python3 scripts/ci/deploy_check.py backend "$API_URL" --sha "$GITHUB_SHA" --expect-database postgresql \
+            --timeout 900
+      - name: Deploy the website (Vercel)
+        env:
+          NEXT_PUBLIC_COMMIT_SHA: ${{ github.sha }}
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npx --yes "$VERCEL_CLI" pull --yes --environment=production --token "$VERCEL_TOKEN"
+          npx --yes "$VERCEL_CLI" build --prod --token "$VERCEL_TOKEN"
+          npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --token "$VERCEL_TOKEN"
+      - name: The website runs this commit
+        run: python3 scripts/ci/deploy_check.py frontend "$WEB_URL" --sha "$GITHUB_SHA" --timeout 900
+
+  await:
+    name: Await platform deployments
+    needs: [release, ci]
+    if: ${{ vars.PRODUCTION_DEPLOYER != 'github-actions' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
+      API_URL: ${{ vars.PRODUCTION_API_URL }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Production is configured
+        run: |
+          [ -n "$WEB_URL" ] && [ -n "$API_URL" ] || {
+            echo "::error::PRODUCTION_WEB_URL and PRODUCTION_API_URL aren't set, so production can't be checked. See docs/environments.md."
+            exit 1
+          }
+      # Vercel and Railway build main on the push; wait until both serve this commit.
+      - name: The API runs this commit
+        run: |
+          python3 scripts/ci/deploy_check.py backend "$API_URL" --sha "$GITHUB_SHA" --expect-database postgresql \
+            --timeout 1200
+      - name: The website runs this commit
+        run: python3 scripts/ci/deploy_check.py frontend "$WEB_URL" --sha "$GITHUB_SHA" --timeout 1200
+
+  smoke:
+    name: Production Smoke Tests
+    needs: [deploy, await]
+    if: ${{ always() && (needs.deploy.result == 'success' || needs.await.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+      SANITY_PROJECT_ID: ${{ vars.PRODUCTION_SANITY_PROJECT_ID }}
+      SANITY_DATASET: ${{ vars.PRODUCTION_SANITY_DATASET }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Read-only: no sign-in, no write, no email, no AI request (live_checks.py signs in only on staging).
+      - name: Smoke tests
+        env:
+          WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
+          API_URL: ${{ vars.PRODUCTION_API_URL }}
+        run: python3 scripts/ci/live_checks.py --tier production --web "$WEB_URL" --api "$API_URL" --sha "$GITHUB_SHA"
+
+  record:
+    name: Record Release
+    if: ${{ always() }}
+    needs: [release, ci, deploy, await, smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write # deploy/production/*, which rollback.yml reads
+      issues: write # an issue when a release fails
+    steps:
+      - name: Record the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTS: ${{ toJSON(needs) }}
+          MODE: ${{ needs.release.outputs.mode }}
+          DEPLOYER: ${{ vars.PRODUCTION_DEPLOYER || 'platform-git' }}
+        run: |
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          {
+            echo "### Production release: $GITHUB_SHA"
+            echo
+            echo "- Release: ${MODE:-not validated}"
+            echo "- Deployer: $DEPLOYER"
+            echo
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "$RESULTS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+          } >> "$GITHUB_STEP_SUMMARY"
+          smoke=$(echo "$RESULTS" | jq -r .smoke.result)
+          if [ "$smoke" = success ]; then
+            for part in frontend backend; do
+              gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context="deploy/production/$part" \
+                -f description="Live in production and verified" -f target_url="$run_url" > /dev/null
+            done
+            echo "Production runs $GITHUB_SHA and passed its smoke tests." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # A failure: one open issue collects them (a comment per failed release), so it is seen and not duplicated.
+          title="Production release failed"
+          body="Release of $GITHUB_SHA failed ($run_url). Stages: $(echo "$RESULTS" | jq -r '[to_entries[] | "\(.key) \(.value.result)"] | join(", ")'). Runbook: docs/runbook.md."
+          issue=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then gh issue comment "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          exit 1
+
+  sync:
+    name: Sync hotfix to staging
+    needs: [release, smoke]
+    if: ${{ needs.release.outputs.mode == 'hotfix' && needs.smoke.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Open a pull request from main into staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          existing=$(gh pr list --base staging --head main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            echo "Pull request #$existing already syncs main into staging." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh pr create --base staging --head main --title "Sync hotfix ${GITHUB_SHA:0:7} into staging" \
+            --body "A hotfix reached production in $GITHUB_SHA. This brings it into staging so the next release includes it."

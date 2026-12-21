@@ -68,6 +68,13 @@ class ConflictError(AppError):
     code = "conflict"
 
 
+class GoneError(AppError):
+    """It existed and can't be used anymore: an invitation that was accepted, revoked or has expired."""
+
+    status_code = 410
+    code = "gone"
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "service_unavailable"

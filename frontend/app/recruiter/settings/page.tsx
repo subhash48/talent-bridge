@@ -6,6 +6,7 @@ import { RecruiterHeader } from "@/components/recruiter/RecruiterHeader";
 import { CandidateStatusCard } from "@/components/recruiter/settings/CandidateStatusCard";
 import { CommunicationRulesCard } from "@/components/recruiter/settings/CommunicationRulesCard";
 import { EmailDeliveryCard } from "@/components/recruiter/settings/EmailDeliveryCard";
+import { TeamInvitationsCard } from "@/components/recruiter/settings/TeamInvitationsCard";
 import { Avatar } from "@/components/shared/Avatar";
 import { WorkspaceSettingsCard } from "@/components/shared/WorkspaceSettingsCard";
 import { Card } from "@/components/ui/Card";
@@ -63,6 +64,7 @@ export default async function SettingsPage() {
         </Card>
 
         {user.workspace && <WorkspaceSettingsCard workspace={user.workspace} />}
+        {user.workspace?.canInvite && <TeamInvitationsCard />}
 
         <CommunicationRulesCard initial={rules.value} error={rules.error} />
         <EmailDeliveryCard status={email} />

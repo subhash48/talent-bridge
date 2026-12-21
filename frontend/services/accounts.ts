@@ -3,7 +3,7 @@ import { toCurrentUser } from "@/services/me";
 import type { ApiUser } from "@/types/api";
 import type { CurrentUser, WorkspaceMode } from "@/types/workspace";
 
-// Accounts people make for themselves (backend /accounts): a candidate account, or an employer's workspace.
+// Accounts people make for themselves (backend /accounts): a candidate account, or a small business's workspace.
 // Signed in with Supabase Auth, which keeps the password and verified the email; the API only says what the
 // sign-in is in Hirvello, and creates nothing until the email is verified.
 
@@ -41,17 +41,21 @@ export async function createCandidateAccount(name: { firstName: string; lastName
   return toCurrentUser(user);
 }
 
-export type WorkspaceSetup = { fullName: string; companyName: string; mode: WorkspaceMode; location: string };
+export type WorkspaceSetup = { fullName: string; companyName: string; location: string; acceptedTerms: boolean };
 
-/** A new company workspace, in the mode chosen, with the signed-in person as its admin. */
+/**
+ * A small business's Simple Hire workspace, with the signed-in person as its admin. Recruiting workspaces aren't made
+ * here: Hirvello sets those up and invites the team (the API refuses any other mode, 403 recruiters_by_invitation).
+ */
 export async function createWorkspace(setup: WorkspaceSetup): Promise<CurrentUser> {
   const user = await apiFetch<ApiUser>("/accounts/workspace", {
     method: "POST",
     body: JSON.stringify({
       full_name: setup.fullName.trim(),
       company_name: setup.companyName.trim(),
-      mode: setup.mode,
-      location: setup.location.trim() || null,
+      mode: "simple",
+      location: setup.location.trim(),
+      accepted_terms: setup.acceptedTerms,
     }),
   });
   return toCurrentUser(user);

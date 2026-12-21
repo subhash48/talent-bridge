@@ -11,7 +11,7 @@ that session sees only the workspace's own rows, however it's written:
                    employers; each sees only its own applications and what the candidate shared there)
     everything kept per application: messages and their delivery, interviews, timeline, stage history,
     drafts, résumés sent with an application, portal sessions
-    companies      only its own; SLA rules, its own
+    companies      only its own; SLA rules, its own; invitations to join it, its own
 
 A row of another workspace isn't there: a list leaves it out and an id answers 404, exactly as if it
 didn't exist, so nothing says it does. The filter is added to the statement itself (with_loader_criteria),
@@ -63,6 +63,7 @@ from app.models import (
     ScreeningReview,
     ScreeningRun,
     User,
+    WorkspaceInvitation,
 )
 
 SCOPE = "workspace_company_id"
@@ -143,6 +144,8 @@ def criteria(company_id: uuid.UUID) -> list[ExecutableOption]:
         ),
         with_loader_criteria(CandidateDemographics, CandidateDemographics.candidate_id.in_(candidate_ids)),
         with_loader_criteria(CommunicationRule, CommunicationRule.company_id == company_id),
+        # Invitations to join it: an admin who may invite their team sees and revokes only their own workspace's.
+        with_loader_criteria(WorkspaceInvitation, WorkspaceInvitation.company_id == company_id),
         with_loader_criteria(AssistantAction, AssistantAction.recruiter_id.in_(staff_ids)),
         # The audit trail: this workspace's own events only, never a candidate's private ones (company_id null).
         with_loader_criteria(AuditEvent, AuditEvent.company_id == company_id),

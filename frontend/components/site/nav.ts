@@ -1,12 +1,13 @@
 import { Store, UserRound, Users, type LucideIcon } from "lucide-react";
 
+import { loginPath, type Audience } from "@/lib/auth";
 import { DEMO_BOOKING_URL } from "@/lib/booking";
 
 /*
- * The public website's places. The header follows the approved navigation: Product, How it works, Employers (a menu:
- * Recruiters, Business HQ, Pricing, Book a demo), Small Business and Candidates, then Sign in and Get started. The
- * phone menu adds the job and gig boards; the footer spells everything out (product, employers, candidates, the
- * company, the policies, and where to follow Hirvello). Careers here is working at Hirvello (/about/careers): the job
+ * The public website's places. The header: Product, How it works, Recruiters, Small Business, Candidates, then
+ * My Hirvello, the one way into an account. The phone menu adds the job and gig boards; the footer spells everything
+ * out (product and pricing, hiring and Book a demo, candidates, the company, the policies, and where to follow
+ * Hirvello). Careers here is working at Hirvello (/about/careers): the job
  * board, the open roles of every company hiring with Hirvello, is /jobs (the old /careers paths redirect there).
  */
 
@@ -23,7 +24,27 @@ export const GIGS_LINK = { href: "/gigs", label: "Find gigs" } as const;
 export const RECRUITERS_LINK = { href: "/for-recruiters", label: "Recruiters" } as const;
 export const SMALL_BUSINESS_LINK = { href: "/for-small-businesses", label: "Small Business" } as const;
 export const CANDIDATES_LINK = { href: "/for-candidates", label: "Candidates" } as const;
-/** Business HQ: the home page for anyone hiring, with Simple Hire and the recruiter workspace. */
+/**
+ * The header's places. Signed out, the three audience links open their pages. Signed in, each is that side's door:
+ * its sign-in page, which opens the account's own side straight away and, on the others, asks them to sign in with
+ * the account for it (a candidate following Recruiters isn't shown the recruiters' sales page as if signed out).
+ */
+export function headerPlaces(signedIn: boolean) {
+  const door = (link: { href: string; label: string }, audience: Audience) =>
+    signedIn ? { href: loginPath({ audience }), label: link.label } : link;
+  return [
+    PRODUCT_LINK,
+    HOW_IT_WORKS_LINK,
+    door(RECRUITERS_LINK, "recruiter"),
+    door(SMALL_BUSINESS_LINK, "business"),
+    door(CANDIDATES_LINK, "candidate"),
+  ];
+}
+
+/**
+ * Business HQ (/business): the overview page for anyone hiring. It's no longer in the header or footer, but the page,
+ * its CMS content and the links to it from other pages stay.
+ */
 export const BUSINESS_HQ_LINK = { href: "/business", label: "Business HQ" } as const;
 
 /** The solutions: who Hirvello is for, each with its page and a line on what it does for them (the footer's For you). */
@@ -57,29 +78,27 @@ export const POLICY_LINKS = [
 ] as const;
 
 /**
- * The two ways into an account from the website. Sign in (existing accounts) asks whether you're a candidate or an
- * employer, then opens that sign-in; Create account (new people) asks how you'll use Hirvello (candidate, recruiter,
- * small business) and makes that account. Both keep the roles and routing the portals already have, and the routes
- * keep their old names (/signin, /start).
+ * The ways into an account from the website. /start shows the three ways in (candidate, small business, recruiting
+ * team), each with its own sign-in and how to get started; /login is the one sign-in page, for anyone.
  */
-export const LOGIN_LINK = { href: "/signin", label: "Sign in" } as const;
-export const SIGNUP_LINK = { href: "/start", label: "Create account" } as const;
-/** The header's and the hero's main button: the same /start page, in the approved designs' words. */
+export const LOGIN_LINK = { href: "/login", label: "Sign in" } as const;
+/** The hero's and the closing panels' main button. */
 export const GET_STARTED_LINK = { href: "/start", label: "Get started" } as const;
+
+/**
+ * The header's My Hirvello: signed out, the three ways in (/start); signed in, /account, which opens their portal or
+ * workspace (or lets someone with more than one choose). Whether they're signed in only picks the link: /account asks
+ * the API what the account may open.
+ */
+export function myHirvelloLink(signedIn: boolean) {
+  return { href: signedIn ? "/account" : "/start", label: "My Hirvello" } as const;
+}
 
 /**
  * Book a demo: the Google Calendar booking page (lib/booking.ts), in a new tab (NEW_TAB). /book-a-demo redirects there
  * too (next.config.ts), for older links.
  */
 export const DEMO_LINK = { href: DEMO_BOOKING_URL, label: "Book a demo" } as const;
-
-/** The header's Employers menu: who hires with Hirvello, what it costs, and a call with the team. */
-export const EMPLOYER_MENU: { href: string; label: string; text: string; external?: boolean }[] = [
-  { href: RECRUITERS_LINK.href, label: "Recruiters", text: "Evidence, pipelines and interviews for recruiting teams." },
-  { href: BUSINESS_HQ_LINK.href, label: "Business HQ", text: "Bobby for anyone hiring, from a café to a recruiting team." },
-  { href: PRICING_LINK.href, label: "Pricing", text: "Free for every workspace while Hirvello is in beta." },
-  { href: DEMO_BOOKING_URL, label: "Book a demo", text: "A 30-minute call with the Hirvello team.", external: true },
-];
 
 /** An outside page in a new tab, without handing it this window (window.opener) or the page's address. */
 export const NEW_TAB = { target: "_blank", rel: "noopener noreferrer" } as const;

@@ -1,9 +1,10 @@
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.enums import WorkspaceMode
+from app.core.enums import CompanyStatus, WorkspaceMode
 from app.models.base import Base, JSONType, Timestamps, UUIDPrimaryKey, text_enum
 
 if TYPE_CHECKING:
@@ -44,5 +45,12 @@ class Company(UUIDPrimaryKey, Timestamps, Base):
     links: Mapped[list[dict[str, Any]]] = mapped_column(JSONType, default=list)  # [{label, url}]
     source: Mapped[str] = mapped_column(Text, default="")  # where the content came from, and when
     workspace_mode: Mapped[WorkspaceMode] = mapped_column(text_enum(WorkspaceMode), default=WorkspaceMode.FULL)
+    # Access (migration 029), all set by a Hirvello platform admin and never by the workspace itself. Only an active
+    # workspace opens. verified_at is when Hirvello verified the business: a small business that set itself up starts
+    # unverified, with a limit on its open jobs (services/publishing.py). members_can_invite lets the workspace's own
+    # admins invite their team; otherwise only Hirvello does.
+    status: Mapped[CompanyStatus] = mapped_column(text_enum(CompanyStatus), default=CompanyStatus.ACTIVE)
+    verified_at: Mapped[datetime | None]
+    members_can_invite: Mapped[bool] = mapped_column(default=False)
 
     jobs: Mapped[list["Job"]] = relationship(back_populates="company")

@@ -27,10 +27,19 @@ Sanity's API handles them.
 | `simpleHireSteps` | Sam notes and moves along an applicant in plain words                                               |
 | `accessControl`   | Sixteen requests across accounts and workspaces that must be refused                                |
 | `accessibility`   | axe (serious and critical) and phone width on every new page                                        |
+| `waysIn`          | The three ways in and the one sign-in page; existing workspaces keep working                        |
+| `recruiterDoor`   | The recruiter sign-in's answers: approved, never invited, waiting, suspended, wrong password (the same words as an unknown address) |
+| `invitations`     | Invitation-only onboarding through the admin portal; used, expired and suspended-workspace invitations refused |
+| `escalation`      | API requests that try to reach another workspace or raise a role, each refused with its status       |
+| `directAccess`    | Typing a portal address: signed out asks to sign in and remembers it; each person lands on their own side |
+| `sessions`        | Signing out says so and leaves no session behind                                                    |
+| `accessLayout`    | The sign-in and admin pages fit a phone; every link on them answers                                 |
+| `headerDoors`     | The header's Recruiters and Small Business links lead a signed-in candidate to the right sign-in      |
 | `boardSamples`    | The sample employers, one per tab, and hiding them                                                  |
 | `marketing`       | What the Marketing Studio publishes reaching the site: drafts private, the authorized preview, publish through the signed webhook only, metadata, structured data, sitemap, robots, the blog, a CMS outage, secrets out of the browser, a phone |
 
-`careerCopilot` to `accessibility` are in `platform-journeys.mjs`, `marketing` in `marketing-journeys.mjs` (it runs last and
+`careerCopilot` to `accessibility` are in `platform-journeys.mjs`, `waysIn` to `headerDoors` in `access-journeys.mjs`,
+`marketing` in `marketing-journeys.mjs` (it runs last and
 leaves the content lake empty, as the other journeys expect). `screening` and `simpleHireSteps` build on the people the
 journeys before them made, so run those on their own only on a database that has had a full run.
 
@@ -46,10 +55,16 @@ bash e2e/run.sh            # every journey
 bash e2e/run.sh sam alex   # only these
 ```
 
-It prints `PASS` or `FAIL` for each check and exits non-zero if any failed. Screenshots go to `e2e/shots/`.
+It prints `PASS` or `FAIL` for each check and exits non-zero if any failed (or if no check ran; an unknown journey name
+is refused). Screenshots go to `e2e/shots/`; `E2E_REPORT=results.json` also writes every check as JSON, which CI turns
+into its report. `critical-journeys.txt` is the set every pull request runs; staging and the nightly run do them all.
+`E2E_COMMAND` runs something else against the same stack instead of the journeys: `E2E_COMMAND="node browsers.mjs"`
+is the Firefox and WebKit smoke (after `npx playwright-core install firefox webkit` here), and CI's load test uses it
+too.
 
 The stack uses ports 8200 (auth), 8300 (backend), 8400 (content lake) and 3100 (frontend), so it runs beside a dev
-setup on 3000 and 8000. The backend runs from `e2e/` with every setting given by `run.sh`: `backend/.env` is never read,
+setup on 3000 and 8000. `E2E_AUTH_PORT`, `E2E_API_PORT`, `E2E_SANITY_PORT` and `E2E_WEB_PORT` move them, so two runs can
+share a machine. The backend runs from `e2e/` with every setting given by `run.sh`: `backend/.env` is never read,
 so no real Supabase project, Sanity project, AI provider or email service is used.
 
 | Setting          | Default                                          |                                               |

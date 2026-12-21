@@ -29,6 +29,7 @@ async def current_user_read(session: AsyncSession, user: User) -> CurrentUserRea
         organization=company.name if company else settings.organization_name,
         candidate_id=candidate_id,
         workspace=workspace_service.present(company, user) if company else None,
+        is_platform_admin=user.is_platform_admin and user.role != UserRole.CANDIDATE,
     )
 
 

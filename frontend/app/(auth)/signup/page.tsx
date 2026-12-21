@@ -11,13 +11,13 @@ export const metadata: Metadata = { title: "Create account" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-// Candidates only. Employers set up their company's workspace at /signup/employer. ?next= is where to go once the
-// account exists, e.g. the job they were applying for.
+// Candidates only. Small businesses sign up at /signup/business; recruiting teams are invited by Hirvello. ?next= is
+// where to go once the account exists, e.g. the job they were applying for.
 export default async function SignupPage({ searchParams }: Props) {
   const params = await searchParams;
   const next = localPath(typeof params.next === "string" ? params.next : null);
   const user = await getSignedInUser();
-  if (user) redirect(landingPath(user.role, next, user.workspace?.mode));
+  if (user) redirect(landingPath(user, next));
 
   return (
     <AuthCard
@@ -33,9 +33,9 @@ export default async function SignupPage({ searchParams }: Props) {
             </Link>
           </p>
           <p>
-            Hiring?{" "}
-            <Link href="/signup/employer" className={authLinkStyles}>
-              Set up your company
+            Hiring for a small business?{" "}
+            <Link href="/signup/business" className={authLinkStyles}>
+              Start with Simple Hire
             </Link>
           </p>
         </>

@@ -82,8 +82,8 @@ export const recruitersPageInitial = {
       ],
     },
   ],
-  primaryCtaLabel: "Create a company workspace",
-  secondaryCtaLabel: "Recruiter sign in",
+  primaryCtaLabel: "Book a demo",
+  secondaryCtaLabel: "Existing customer? Sign in",
 };
 
 export const candidatesPageInitial = {

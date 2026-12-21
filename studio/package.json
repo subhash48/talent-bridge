@@ -31,5 +31,11 @@
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.0",
     "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "@vercel/frameworks": {
+      "js-yaml": "^3.14.2",
+      "smol-toml": "^1.9.1"
+    }
   }
 }

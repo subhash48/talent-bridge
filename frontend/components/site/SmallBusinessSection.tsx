@@ -91,10 +91,10 @@ export function SmallBusinessSection({ content }: { content?: SmallBusinessPageC
         </figure>
       </div>
       <div className="mt-12 flex flex-wrap gap-3">
-        <Link href="/signup/employer?mode=simple" className={buttonStyles({ size: "lg" })}>
+        <Link href="/signup/business" className={buttonStyles({ size: "lg" })}>
           {text(content?.primaryCtaLabel, SMALL_BUSINESS_DEFAULTS.primaryCtaLabel)}
         </Link>
-        <Link href="/login?as=employer" className={buttonStyles({ variant: "ghost", size: "lg" })}>
+        <Link href="/login?as=business" className={buttonStyles({ variant: "ghost", size: "lg" })}>
           {text(content?.secondaryCtaLabel, SMALL_BUSINESS_DEFAULTS.secondaryCtaLabel)}
         </Link>
       </div>

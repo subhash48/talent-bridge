@@ -166,6 +166,8 @@ def company_row(company: CompanySeed) -> dict[str, Any]:
         "links": [{"label": label, "url": url} for label, url in company.links],
         "source": company.source,
         "workspace_mode": company.workspace_mode,
+        # Seeded employers stand for workspaces that already exist, which migration 029 keeps active and verified.
+        "verified_at": Ago(company.created_days_ago * DAY),
         "created_at": Ago(company.created_days_ago * DAY),
         "updated_at": Ago(company.created_days_ago * DAY),
     }

@@ -29,7 +29,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
-from sqlalchemy import select, text
+from sqlalchemy import make_url, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import normalize_database_url, settings
@@ -186,6 +186,14 @@ async def link(sessions: async_sessionmaker[AsyncSession], email: str) -> dict[s
 
 
 POSTGRES_URL = os.environ.get("TALENT_BRIDGE_TEST_POSTGRES_URL")
+# These tests drop and recreate every table (and the migration tests create and drop databases), so they only ever
+# run against a server on this machine or CI's own service container. A real database is refused, whatever its name.
+LOCAL_TEST_HOSTS = {"localhost", "127.0.0.1", "::1", "postgres"}
+if POSTGRES_URL and (host := make_url(POSTGRES_URL).host or "localhost") not in LOCAL_TEST_HOSTS:
+    raise RuntimeError(
+        f"TALENT_BRIDGE_TEST_POSTGRES_URL points at {host}: the tests wipe that database, so only a throwaway local "
+        f"server is allowed ({', '.join(sorted(LOCAL_TEST_HOSTS))})."
+    )
 # The part of Supabase's auth schema the API reads (services/account_service.find_auth_account).
 AUTH_SCHEMA = (
     "create schema if not exists auth",
@@ -221,9 +229,9 @@ async def fresh_engine() -> AsyncEngine:
 @pytest.fixture(autouse=True)
 def fresh_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every test starts with the public forms' limits unused, as a new visitor would."""
-    from app.api import copilot
+    from app.api import copilot, invitations
     from app.core.rate_limit import RateLimiter
-    from app.services import careers, contact_service
+    from app.services import careers, contact_service, signup_service
     from app.services.ai import structured
     from app.services.gigs import service as gigs
     from app.services.screening import candidate as screening_candidate
@@ -234,6 +242,8 @@ def fresh_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
         (careers, "links"),
         (contact_service, "limiter"),
         (copilot, "limiter"),
+        (invitations, "lookups"),
+        (signup_service, "workspace_limiter"),
         (structured, "_limiter"),
         (gigs, "creating"),
         (gigs, "responding"),

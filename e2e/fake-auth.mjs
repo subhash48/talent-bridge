@@ -179,11 +179,13 @@ createServer(async (req, res) => {
       return send(res, 200, google);
     }
     if (path === "/__seed" && req.method === "POST") {
-      // { email, password }: a confirmed account, as an operator would have made it.
+      // { email, password }: a confirmed account, as an operator would have made it. The backend doesn't count
+      // that address as verified; { verified: true } makes it one whose owner confirmed it from Supabase's email.
       const body = await read(req);
       const user = byEmail(body.email) ?? (await createUser(body.email, { password: body.password, confirmed: true }));
       user.password = body.password;
       user.confirmed_at ??= new Date().toISOString();
+      if (body.verified) user.confirmation_sent_at ??= user.confirmed_at;
       await mirror(user);
       return send(res, 200, { id: user.id });
     }

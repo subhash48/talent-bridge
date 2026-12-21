@@ -6,7 +6,6 @@ import { HirvelloLogo } from "@/components/shared/HirvelloLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { CONTACT_CHANNELS } from "@/components/site/contact";
 import {
-  BUSINESS_HQ_LINK,
   CANDIDATES_LINK,
   COMPANY_LINKS,
   DEMO_LINK,
@@ -28,10 +27,11 @@ import { cn } from "@/lib/utils";
 
 type FooterLink = { href: string; label: string; external?: boolean };
 
-// The footer's columns: the product, who hires with it, who looks for work with it, then the company.
+// The footer's columns: the product and what it costs, who hires with it (and a call with the team), who looks for work
+// with it, then the company.
 const COLUMNS: { title: string; links: readonly FooterLink[] }[] = [
-  { title: "Product", links: [PRODUCT_LINK, HOW_IT_WORKS_LINK, BUSINESS_HQ_LINK, PRICING_LINK] },
-  { title: "Employers", links: [RECRUITERS_LINK, SMALL_BUSINESS_LINK, { ...DEMO_LINK, external: true }] },
+  { title: "Product", links: [PRODUCT_LINK, HOW_IT_WORKS_LINK, PRICING_LINK] },
+  { title: "Hiring", links: [RECRUITERS_LINK, SMALL_BUSINESS_LINK, { ...DEMO_LINK, external: true }] },
   { title: "Candidates", links: [{ href: JOBS_LINK.href, label: "Find jobs" }, GIGS_LINK, { href: CANDIDATES_LINK.href, label: "For candidates" }] },
   { title: "Company", links: COMPANY_LINKS },
 ];
@@ -63,7 +63,7 @@ function SocialIcon({ network, ...props }: ComponentProps<"svg"> & { network: So
 /**
  * The public website's footer, on the mist with a hairline above it. Inner pages first get a last invitation (Better
  * hiring starts here, Get started); the home page ends on its own closing panel, so it passes invitation={false}.
- * Then the logo with its line and where to follow Hirvello, beside four columns of places (Product, Employers,
+ * Then the logo with its line and where to follow Hirvello, beside four columns of places (Product, Hiring,
  * Candidates, Company); the business and support addresses; and a last row with the year, the policies and the
  * light or dark switch.
  */

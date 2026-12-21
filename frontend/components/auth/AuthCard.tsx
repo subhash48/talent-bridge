@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Bobby } from "@/components/bobby/Bobby";
 import { HirvelloLogo } from "@/components/shared/HirvelloLogo";
+import { SUPPORT_EMAIL } from "@/components/site/contact";
+import { POLICY_LINKS } from "@/components/site/nav";
 import { Eyebrow } from "@/components/site/SectionIntro";
 import { cn } from "@/lib/utils";
 
@@ -17,64 +18,82 @@ type AuthCardProps = {
   wide?: boolean;
 };
 
-/** The labels for the two kinds of account, used as the eyebrow on their pages. */
-export const AUDIENCE_EYEBROW = { candidate: "Candidate portal", employer: "Employer workspace" } as const;
+/** The labels for each way in, used as the eyebrow on their pages. */
+export const AUDIENCE_EYEBROW = {
+  candidate: "Candidate portal",
+  business: "Simple Hire",
+  recruiter: "Recruiter workspace",
+} as const;
+
+/** A quiet link on these pages, e.g. "Forgot password?". */
+export const authLinkStyles = "font-medium text-brand-ink underline-offset-4 transition-colors hover:text-ink hover:underline";
+
+const smallLinkStyles = "rounded-sm transition-colors duration-200 hover:text-ink";
 
 /**
- * The frame every sign-in, sign-up and activation page shares. On wide screens: the Hirvello panel on the left, in
- * the deep teal of the website's closing panel with Bobby on its two faint orbits, and the form on the mist on the right. On phones the
- * panel steps aside and the form keeps the whole screen, under the logo. There's no navigation here: the card's
- * footer holds the one or two links that lead elsewhere.
+ * The frame every account page shares: the logo at the top, the page's content in the middle of the mist, and where
+ * to get help and the policies underneath. Centered at every width, with one faint orbit behind the content and no
+ * navigation: the content's own links lead elsewhere. Cards here are solid, so the orbit passes behind them rather
+ * than showing through.
  */
-export function AuthCard({ title, eyebrow, description, children, footer, wide }: AuthCardProps) {
+export function AuthShell({ children, width = "narrow" }: { children: ReactNode; width?: "narrow" | "wide" | "full" }) {
   return (
-    <div className="sky-backdrop flex min-h-dvh">
-      <aside className="brand-backdrop relative hidden w-[42%] max-w-[600px] shrink-0 flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
-        <div aria-hidden className="pointer-events-none absolute top-[9%] -right-36 flex h-[20rem] w-[40rem] items-center justify-center">
-          <svg viewBox="0 0 600 300" fill="none" className="absolute inset-0 size-full">
-            <ellipse cx="300" cy="150" rx="290" ry="92" transform="rotate(-13 300 150)" stroke="rgb(167 220 244 / 0.26)" />
-            <ellipse cx="300" cy="150" rx="250" ry="84" transform="rotate(30 300 150)" stroke="rgb(167 220 244 / 0.14)" />
-          </svg>
-          <Bobby size="clamp(6.5rem, 9vw, 8.5rem)" />
-        </div>
-        <Link href="/" aria-label="Hirvello home" className="relative w-fit rounded-md">
-          <HirvelloLogo tone="dark" />
-        </Link>
-        <div className="relative max-w-md">
-          <Eyebrow tone="dark">Less noise. More signal.</Eyebrow>
-          <p className="mt-6 text-[clamp(1.875rem,2.7vw,2.75rem)] leading-[1.04] font-normal tracking-[-0.04em] text-balance text-on-brand">
-            Hiring shouldn&apos;t feel like a <span className="text-[#a7dcf4]">black box.</span>
-          </p>
-          <p className="mt-5 text-[1rem] leading-relaxed text-on-brand/85">
-            Hirvello finds the real candidates and keeps recruiters and candidates informed throughout hiring.
-          </p>
-        </div>
-        <p className="relative text-[13px] text-on-brand/75">© 2026 Hirvello</p>
-      </aside>
-
-      <main className="flex flex-1 flex-col px-4 py-5 sm:px-10 sm:py-7">
-        <Link href="/" aria-label="Hirvello home" className="w-fit rounded-md lg:hidden">
-          <HirvelloLogo />
-        </Link>
-        <div className={cn("mx-auto flex w-full flex-1 flex-col justify-center py-6 sm:py-10", wide ? "max-w-[600px]" : "max-w-[440px]")}>
-          <div className="sky-card rounded-[28px] px-5 py-7 sm:px-9 sm:py-10">
-            {eyebrow && (
-              <Eyebrow className="mb-4">{eyebrow}</Eyebrow>
-            )}
-            <h1 className="text-[clamp(1.75rem,2.4vw,2.25rem)] leading-[1.08] font-normal tracking-[-0.035em] text-balance text-ink">{title}</h1>
-            {description && <div className="mt-2 text-[0.9375rem] leading-relaxed text-charcoal">{description}</div>}
-            <div className="mt-7 [&_input:not([type=checkbox]):not([type=radio])]:h-11 [&_button[type=submit]]:h-11 [&_button[type=submit]]:text-[0.9375rem]">
-              {children}
-            </div>
-            {footer && (
-              <div className="mt-7 flex flex-col gap-2 border-t border-ink/[0.07] pt-5 text-[0.875rem] leading-relaxed text-stone">{footer}</div>
-            )}
-          </div>
-        </div>
+    <div className="sky-backdrop relative flex min-h-dvh flex-col items-center overflow-hidden px-4 py-6 sm:px-8 sm:py-8">
+      <svg
+        aria-hidden
+        viewBox="0 0 1200 600"
+        fill="none"
+        className="pointer-events-none absolute top-[-6rem] left-1/2 w-[75rem] max-w-none -translate-x-1/2 text-brand/20"
+      >
+        <ellipse cx="600" cy="300" rx="560" ry="170" transform="rotate(-6 600 300)" stroke="currentColor" />
+      </svg>
+      <Link href="/" aria-label="Hirvello home" className="relative rounded-md">
+        <HirvelloLogo />
+      </Link>
+      <main
+        className={cn(
+          "relative flex w-full flex-1 flex-col justify-center py-8 sm:py-10 [&_.sky-card]:bg-surface",
+          width === "narrow" ? "max-w-[440px]" : width === "wide" ? "max-w-[600px]" : "max-w-[1080px]",
+        )}
+      >
+        {children}
       </main>
+      <footer className="relative flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-stone">
+        <span>
+          Need help?{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`} className={cn(smallLinkStyles, "font-medium text-brand-ink")}>
+            {SUPPORT_EMAIL}
+          </a>
+        </span>
+        {POLICY_LINKS.map((link) => (
+          <Link key={link.href} href={link.href} className={smallLinkStyles}>
+            {link.label}
+          </Link>
+        ))}
+        <span>© 2026 Hirvello</span>
+      </footer>
     </div>
   );
 }
 
-/** A quiet link on these pages, e.g. "Forgot password?". */
-export const authLinkStyles = "font-medium text-brand-ink underline-offset-4 transition-colors hover:text-ink hover:underline";
+/**
+ * A sign-in, sign-up or account page: one card in the middle of the AuthShell, with an eyebrow, the title, a line
+ * under it, the form, and a footer for the one or two links that lead elsewhere.
+ */
+export function AuthCard({ title, eyebrow, description, children, footer, wide }: AuthCardProps) {
+  return (
+    <AuthShell width={wide ? "wide" : "narrow"}>
+      <div className="sky-card rounded-[28px] px-5 py-7 sm:px-9 sm:py-10">
+        {eyebrow && <Eyebrow className="mb-4">{eyebrow}</Eyebrow>}
+        <h1 className="text-[clamp(1.75rem,2.4vw,2.25rem)] leading-[1.08] font-normal tracking-[-0.035em] text-balance text-ink">{title}</h1>
+        {description && <div className="mt-2 text-[0.9375rem] leading-relaxed text-charcoal">{description}</div>}
+        <div className="mt-7 [&_input:not([type=checkbox]):not([type=radio])]:h-11 [&_button[type=submit]]:h-11 [&_button[type=submit]]:text-[0.9375rem]">
+          {children}
+        </div>
+        {footer && (
+          <div className="mt-7 flex flex-col gap-2 border-t border-ink/[0.07] pt-5 text-[0.875rem] leading-relaxed text-stone">{footer}</div>
+        )}
+      </div>
+    </AuthShell>
+  );
+}

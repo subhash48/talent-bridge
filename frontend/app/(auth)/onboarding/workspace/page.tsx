@@ -3,23 +3,19 @@ import type { Metadata } from "next";
 import { AUDIENCE_EYEBROW, AuthCard } from "@/components/auth/AuthCard";
 import { WorkspaceSetupForm } from "@/components/auth/WorkspaceSetupForm";
 
-export const metadata: Metadata = { title: "Set up your workspace" };
+export const metadata: Metadata = { title: "Set up your business" };
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
-
-// Where an employer's verification email lands, signed in: how they hire, and their company. The API makes the
-// workspace only for a verified email, and never for a candidate's.
-export default async function WorkspaceSetupPage({ searchParams }: Props) {
-  const params = await searchParams;
-  const mode = params.mode === "simple" || params.mode === "full" ? params.mode : null;
+// Where a small business owner's verification email lands, signed in: the business's details. The API makes the
+// Simple Hire workspace only for a verified email, never for a candidate's, and never a recruiting workspace.
+export default function WorkspaceSetupPage() {
   return (
     <AuthCard
       wide
-      eyebrow={AUDIENCE_EYEBROW.employer}
-      title="Set up your workspace"
-      description="Your company's own space on Hirvello. Nobody else's applicants are ever in it."
+      eyebrow={AUDIENCE_EYEBROW.business}
+      title="Tell us about your business"
+      description="Your business's own space on Hirvello. Nobody else's applicants are ever in it."
     >
-      <WorkspaceSetupForm initialMode={mode} />
+      <WorkspaceSetupForm />
     </AuthCard>
   );
 }

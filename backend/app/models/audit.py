@@ -22,7 +22,8 @@ class AuditEvent(UUIDPrimaryKey, Base):
 
     company_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
     actor_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
-    actor_role: Mapped[str] = mapped_column(Text)  # recruiter, admin, candidate or system
+    # recruiter, admin, candidate, system, platform_admin or operator (029)
+    actor_role: Mapped[str] = mapped_column(Text)
     action: Mapped[str] = mapped_column(Text)  # "screening.criteria_versioned"
     entity_type: Mapped[str] = mapped_column(Text)
     entity_id: Mapped[uuid.UUID | None]

@@ -1,0 +1,63 @@
+# Uptime Monitor: every 30 minutes, production's API (/health, /health/ready) and website (/healthz, the home page,
+# the job board) are checked, read-only. A failure opens one issue, "Production is down" (GitHub notifies the
+# repository's watchers by email and in the app), with a comment per failed check after that; the first passing
+# check closes it. Off until the repository variable MONITOR_ENABLED is "true" (docs/CI-CD.md, Monitoring).
+#
+# GitHub may delay scheduled runs by several minutes, and skips them on repositories without activity for 60 days:
+# this is a safety net next to the platforms' own alerts (Railway and Vercel notifications), not a replacement.
+name: Uptime Monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime-monitor
+  cancel-in-progress: true
+
+jobs:
+  production:
+    name: Production uptime
+    if: ${{ vars.MONITOR_ENABLED == 'true' && vars.PRODUCTION_WEB_URL != '' && vars.PRODUCTION_API_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
+      API_URL: ${{ vars.PRODUCTION_API_URL }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: Production is down
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check
+        id: check
+        run: |
+          status=0
+          python3 scripts/ci/deploy_check.py backend "$API_URL" --timeout 60 --expect-database postgresql || status=1
+          python3 scripts/ci/deploy_check.py frontend "$WEB_URL" --timeout 60 || status=1
+          echo "down=$([ "$status" = 0 ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
+          exit "$status"
+      - name: Open or update the incident
+        if: ${{ failure() && steps.check.outputs.down == 'true' }}
+        run: |
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          body="$(date -u '+%F %T UTC'): a production health check failed. $run_url. Runbook: docs/runbook.md."
+          issue=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then gh issue comment "$issue" --body "$body"; else gh issue create --title "$TITLE" --body "$body"; fi
+      - name: Close a resolved incident
+        if: ${{ success() }}
+        run: |
+          issue=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "$(date -u '+%F %T UTC'): production passes its health checks again."
+          fi

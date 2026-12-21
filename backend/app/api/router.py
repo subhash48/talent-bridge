@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from app.api import (
     accounts,
     activities,
+    admin,
     ai,
     applications,
     assistant,
@@ -27,6 +28,7 @@ from app.api import (
     gigs,
     integrations,
     interviews,
+    invitations,
     jobs,
     messages,
     portal_access,
@@ -34,7 +36,7 @@ from app.api import (
     screening,
     workspace,
 )
-from app.core.dependencies import require_candidate, require_demo_enabled, require_workspace
+from app.core.dependencies import require_candidate, require_demo_enabled, require_platform_admin, require_workspace
 
 api_router = APIRouter()
 # The recruiter workspace: recruiters and admins, each scoped to their own company's workspace.
@@ -63,6 +65,10 @@ for module in (candidate, candidate_screening, career, copilot, gigs):
 api_router.include_router(auth.router)
 # Setting up an account: a valid sign-in, not yet linked to anything in Hirvello.
 api_router.include_router(accounts.router)
+# Invitation links: what one is for (public, by its secret token), and accepting it (a verified sign-in).
+api_router.include_router(invitations.router)
+# Hirvello's admin portal: platform admins only (users.is_platform_admin), never a workspace's own admin.
+api_router.include_router(admin.router, dependencies=[Depends(require_platform_admin)])
 # Hirvello's careers site and its website's contact form: public, no sign-in.
 api_router.include_router(careers.router)
 # Hirvello Gigs' public discovery; everything else about gigs is a signed-in candidate's (gigs.router above).

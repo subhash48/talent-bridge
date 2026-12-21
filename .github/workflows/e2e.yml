@@ -1,0 +1,161 @@
+# Sanity and E2E Tests: the whole product on one runner (a fresh Postgres with every migration and the demo seed, a
+# stand-in for Supabase Auth, a stand-in for Sanity, the API on the mock AI provider and a production build of the
+# website), driven in real browsers. e2e/README.md has the journeys; e2e/run.sh starts the stack.
+#
+#   critical  the journeys in e2e/critical-journeys.txt: every pull request (ci.yml)
+#   full      every journey: staging deployments (staging.yml) and every night (nightly.yml)
+#
+# No secret and no outside service: nothing here can reach production or send a real email.
+name: Sanity and E2E Tests
+
+on:
+  workflow_call:
+    inputs:
+      suite:
+        description: critical or full
+        type: string
+        default: critical
+      browsers:
+        description: Also smoke-test Firefox and WebKit (Safari's engine)
+        type: boolean
+        default: false
+      repeat:
+        description: Run the journeys twice and fail on a check whose outcome changed (flaky)
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which journeys
+        type: choice
+        options: [critical, full]
+        default: full
+      browsers:
+        description: Also smoke-test Firefox and WebKit
+        type: boolean
+        default: true
+      repeat:
+        description: Run twice to find flaky checks
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  E2E_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
+  E2E_PYTHON: python
+  NEXT_TELEMETRY_DISABLED: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  journeys:
+    name: ${{ inputs.suite == 'full' && 'Full Regression E2E' || 'Critical E2E' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          node-projects: frontend e2e
+          python: "true"
+      # Ubuntu 24.04 restricts the unprivileged user namespaces Chrome's sandbox uses.
+      - name: Let Chrome's sandbox start
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          google-chrome --version
+      - name: Journeys
+        env:
+          SUITE: ${{ inputs.suite }}
+        run: |
+          mkdir -p reports
+          journeys=()
+          if [ "$SUITE" != "full" ]; then
+            while read -r name; do journeys+=("$name"); done < <(grep -v '^#' e2e/critical-journeys.txt | sed '/^\s*$/d')
+          fi
+          E2E_REPORT="$PWD/reports/e2e.json" bash e2e/run.sh "${journeys[@]}"
+      - name: Journeys again (flaky check)
+        if: ${{ inputs.repeat }}
+        env:
+          SUITE: ${{ inputs.suite }}
+          E2E_SKIP_BUILD: "1"
+          E2E_SHOTS: ${{ github.workspace }}/e2e/shots-2
+        run: |
+          mkdir -p reports
+          journeys=()
+          if [ "$SUITE" != "full" ]; then
+            while read -r name; do journeys+=("$name"); done < <(grep -v '^#' e2e/critical-journeys.txt | sed '/^\s*$/d')
+          fi
+          E2E_REPORT="$PWD/reports/e2e-2.json" bash e2e/run.sh "${journeys[@]}" || true
+          python3 scripts/ci/report.py flaky reports/e2e.json reports/e2e-2.json
+      - name: Report
+        if: ${{ !cancelled() }}
+        env:
+          TITLE: ${{ inputs.suite == 'full' && 'Full Regression E2E' || 'Critical E2E' }}
+        run: python3 scripts/ci/report.py e2e "$TITLE" reports/e2e.json
+      - name: Keep the results, screenshots and build log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-${{ inputs.suite }}-${{ github.run_attempt }}
+          path: |
+            reports/
+            e2e/shots/
+            e2e/shots-2/
+            e2e/next-build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  browsers:
+    name: Cross-browser Smoke
+    if: ${{ inputs.browsers }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          node-projects: frontend e2e
+          python: "true"
+      - name: Firefox and WebKit
+        working-directory: e2e
+        run: npx playwright-core install --with-deps firefox webkit
+      # The public pages at phone, tablet and desktop widths, a sign-in and the phone menu, in each engine
+      # (e2e/browsers.mjs). Chrome is covered by the journeys.
+      - name: Smoke test
+        env:
+          E2E_COMMAND: node browsers.mjs
+        run: |
+          mkdir -p reports
+          E2E_REPORT="$PWD/reports/browsers.json" bash e2e/run.sh
+      - name: Report
+        if: ${{ !cancelled() }}
+        run: python3 scripts/ci/report.py e2e "Cross-browser Smoke" reports/browsers.json
+      - name: Keep the results and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-browsers-${{ github.run_attempt }}
+          path: |
+            reports/
+            e2e/shots/
+          if-no-files-found: ignore
+          retention-days: 14

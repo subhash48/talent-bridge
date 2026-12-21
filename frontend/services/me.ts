@@ -1,7 +1,7 @@
 import { USE_MOCK_API, apiFetch } from "@/services/api";
 import { mockApi } from "@/services/mock/api";
-import type { ApiUser } from "@/types/api";
-import type { CurrentUser } from "@/types/workspace";
+import type { ApiUser, ApiWorkspace } from "@/types/api";
+import type { CurrentUser, Workspace } from "@/types/workspace";
 
 const TITLES: Record<ApiUser["role"], string> = { recruiter: "Recruiter", admin: "Admin", candidate: "Candidate" };
 
@@ -21,14 +21,21 @@ export function toCurrentUser(user: ApiUser): CurrentUser {
     organization: user.organization,
     role: user.role,
     candidateId: user.candidate_id,
-    workspace: user.workspace
-      ? {
-          id: user.workspace.id,
-          name: user.workspace.name,
-          mode: user.workspace.mode,
-          location: user.workspace.location,
-          canManage: user.workspace.can_manage,
-        }
-      : null,
+    workspace: user.workspace ? toWorkspace(user.workspace) : null,
+    isPlatformAdmin: user.is_platform_admin ?? false,
+  };
+}
+
+/** The API's description of a workspace (/me, PATCH /workspace). */
+export function toWorkspace(workspace: ApiWorkspace): Workspace {
+  return {
+    id: workspace.id,
+    name: workspace.name,
+    mode: workspace.mode,
+    location: workspace.location,
+    canManage: workspace.can_manage,
+    status: workspace.status ?? "active",
+    verified: workspace.verified ?? true,
+    canInvite: workspace.can_invite ?? false,
   };
 }

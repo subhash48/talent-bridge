@@ -1,0 +1,180 @@
+# Load Test: k6 (loadtest/k6/hirvello.js) once per level of concurrent users, lowest first (loadtest/run.sh). Never
+# against production.
+#
+#   ci-stack  the throwaway stack on the runner (e2e/run.sh: local Postgres, stand-in auth, mock AI). Nothing outside
+#             the runner is touched; nightly.yml runs this weekly at 100 users. It measures the code, not the hosting.
+#   staging   the staging environment, by hand only, with synthetic staging accounts. It refuses production's hosts.
+#             With the staging RAILWAY_TOKEN the report adds the API's CPU and memory from Railway.
+#
+# The report says what was measured; it never claims a supported number of users (docs/CI-CD.md, Load testing).
+name: Load Test
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        default: ci-stack
+      levels:
+        type: string
+        default: "100"
+      duration:
+        type: string
+        default: 2m
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to run
+        type: choice
+        options: [ci-stack, staging]
+        default: ci-stack
+      levels:
+        description: Concurrent users per stage, in order (at most 500 each)
+        type: string
+        default: "10,50,100"
+      duration:
+        description: How long each stage lasts (k6 duration, e.g. 2m)
+        type: string
+        default: 2m
+      include_ai:
+        description: Staging only. Candidates also ask the assistant once each (uses AI credits on staging)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test-${{ inputs.target }}
+  cancel-in-progress: false
+
+env:
+  LEVELS: ${{ inputs.levels }}
+  DURATION: ${{ inputs.duration }}
+  LOADTEST_RESULTS: ${{ github.workspace }}/loadtest/results
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  ci-stack:
+    name: Load Test (CI stack)
+    if: ${{ inputs.target != 'staging' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          node-projects: frontend e2e
+          python: "true"
+      - uses: ./.github/actions/install-tool
+        with:
+          base-url: https://github.com/grafana/k6/releases/download/v2.4.0
+          archive: k6-v2.4.0-linux-amd64.tar.gz
+          checksums: k6-v2.4.0-checksums.txt
+          binary: k6-v2.4.0-linux-amd64/k6
+      # The seeded demo people sign in through the stand-in auth server; the job is one of the seeded open jobs.
+      - name: Run each level
+        env:
+          E2E_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
+          E2E_PYTHON: python
+          LOADTEST_CANDIDATE_EMAILS: sophia.martinez@example.com,rosa.navarro@example.com
+          LOADTEST_RECRUITER_EMAILS: alex.chen@encord.example
+          LOADTEST_PASSWORD: Demo-pass-2026
+          LOADTEST_PAUSE: "20"
+          E2E_COMMAND: bash ../loadtest/run.sh
+        run: bash e2e/run.sh
+      - name: Report
+        if: ${{ !cancelled() }}
+        run: |
+          python3 loadtest/report.py loadtest/results "the CI stack (API, website and Postgres on one runner)" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-test-ci-stack-${{ github.run_id }}
+          path: loadtest/results/
+          retention-days: 30
+
+  staging:
+    name: Load Test (staging)
+    if: ${{ inputs.target == 'staging' && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: staging
+    env:
+      API_URL: ${{ vars.STAGING_API_URL }}
+      SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+      LOADTEST_CANDIDATE_EMAILS: ${{ vars.LOADTEST_CANDIDATE_EMAILS }}
+      LOADTEST_RECRUITER_EMAILS: ${{ vars.LOADTEST_RECRUITER_EMAILS }}
+      LOADTEST_JOB_ID: ${{ vars.LOADTEST_JOB_ID }}
+      LOADTEST_PASSWORD: ${{ secrets.LOADTEST_PASSWORD }}
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID }}
+      INCLUDE_AI: ${{ inputs.include_ai }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Staging only
+        env:
+          PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL }}
+          PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+          PRODUCTION_WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
+        run: |
+          host() { local h="${1#*://}"; h="${h%%/*}"; echo "${h,,}"; }
+          [ -n "$API_URL" ] || { echo "::error::Set STAGING_API_URL."; exit 1; }
+          [ -n "$PRODUCTION_API_URL" ] && [ -n "$PRODUCTION_SUPABASE_URL" ] || {
+            echo "::error::Set PRODUCTION_API_URL and PRODUCTION_SUPABASE_URL, so this can prove it isn't aimed at production."
+            exit 1
+          }
+          for production in "$PRODUCTION_API_URL" "$PRODUCTION_SUPABASE_URL" "$PRODUCTION_WEB_URL"; do
+            [ -n "$production" ] || continue
+            for value in "$API_URL" "$SUPABASE_URL"; do
+              if [ -n "$value" ] && [ "$(host "$value")" = "$(host "$production")" ]; then
+                echo "::error::$value is production's. Load tests never run against production."
+                exit 1
+              fi
+            done
+          done
+          python3 scripts/ci/deploy_check.py backend "$API_URL" --timeout 60 --expect-database postgresql
+      - uses: ./.github/actions/install-tool
+        with:
+          base-url: https://github.com/grafana/k6/releases/download/v2.4.0
+          archive: k6-v2.4.0-linux-amd64.tar.gz
+          checksums: k6-v2.4.0-checksums.txt
+          binary: k6-v2.4.0-linux-amd64/k6
+      - name: Run each level
+        run: bash loadtest/run.sh
+      - name: Railway CPU and memory per level
+        if: ${{ !cancelled() && env.RAILWAY_TOKEN != '' }}
+        run: |
+          sleep 60 # Railway's metrics arrive a little late
+          for window in loadtest/results/window-*.txt; do
+            [ -f "$window" ] || continue
+            n=$(basename "$window" .txt); n=${n#window-}
+            read -r start end < "$window"
+            python3 scripts/ci/platforms.py railway-metrics --start "$start" --end "$end" > "loadtest/results/railway-$n.json" \
+              || echo "::warning::Railway metrics unavailable for $n users"
+          done
+      - name: Report
+        if: ${{ !cancelled() }}
+        run: python3 loadtest/report.py loadtest/results staging | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-test-staging-${{ github.run_id }}
+          path: loadtest/results/
+          retention-days: 90

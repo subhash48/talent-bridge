@@ -1,0 +1,21 @@
+# The critical journeys: the ones every pull request runs (ci.yml, Critical E2E). The full regression (staging and
+# nightly) runs every journey in journeys.mjs. One name per line; journeys.mjs refuses a name it doesn't know.
+#   bash e2e/run.sh $(grep -v '^#' e2e/critical-journeys.txt)
+website
+candidateSignup
+alex
+sam
+employerSignup
+jobBoard
+googleAuth
+passwordReset
+accessControl
+accessibility
+waysIn
+recruiterDoor
+invitations
+escalation
+directAccess
+sessions
+headerDoors
+marketing

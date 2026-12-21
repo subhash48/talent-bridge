@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 import { DEMO_BOOKING_URL } from "./lib/booking";
+import { securityHeaders } from "./lib/security-headers";
 
 // Short aliases for the recruiter workspace, which lives under /recruiter (ARCHITECTURE.md 11). /jobs isn't one:
 // it's the public job board.
@@ -25,6 +26,10 @@ const nextConfig: NextConfig = {
     remotePatterns: SANITY_PROJECT_ID && /^[a-z0-9-]+$/.test(SANITY_PROJECT_ID)
       ? [{ protocol: "https", hostname: "cdn.sanity.io", pathname: `/images/${SANITY_PROJECT_ID}/**` }]
       : [],
+  },
+  // Security headers on every response (lib/security-headers.ts); the production smoke tests check they're served.
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders(process.env) }];
   },
   async redirects() {
     return [

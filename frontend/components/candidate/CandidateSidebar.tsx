@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ChevronsUpDown,
   ClipboardList,
+  CreditCard,
   FileText,
   FolderKanban,
   HandHelping,
@@ -92,6 +93,7 @@ const SECTIONS: { title: string | null; items: NavItem[] }[] = [
     items: [
       { href: "/candidate/profile", label: "Profile", icon: UserRound, matches: [] },
       { href: "/candidate/privacy", label: "Privacy", icon: ShieldCheck, matches: [] },
+      { href: "/candidate/billing", label: "Plan and billing", icon: CreditCard, matches: [] },
     ],
   },
 ];

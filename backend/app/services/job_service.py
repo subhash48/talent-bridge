@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing import limits
 from app.core.enums import JobStatus, Weekday
 from app.core.errors import AppError, NotFoundError
 from app.models import Job
@@ -45,6 +46,7 @@ async def create_job(session: AsyncSession, data: JobCreate) -> JobRead:
     company_id = await workspace_company_id(session)
     if data.status == JobStatus.OPEN:
         await check_can_open(session, company_id, visibility=data.visibility)
+        await limits.check_can_open_job(session, company_id)  # the plan's open jobs, under a lock
     job = Job(
         **values,
         company_id=company_id,
@@ -70,6 +72,8 @@ async def update_job(session: AsyncSession, job_id: uuid.UUID, data: JobUpdate) 
         await check_can_open(
             session, job.company_id, visibility=changes.get("visibility", job.visibility), job_id=job.id
         )
+    if opening and job.status != JobStatus.OPEN:
+        await limits.check_can_open_job(session, job.company_id, job_id=job.id)
     for field, value in changes.items():
         setattr(job, field, _days(value) if field == "work_days" else value)
     job.salary_currency, job.salary_period = salary_terms(

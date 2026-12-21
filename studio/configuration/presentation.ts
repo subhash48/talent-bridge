@@ -13,6 +13,7 @@ const PAGE_ROUTES = [
   { route: "/for-recruiters", id: "recruitersPage", title: "For recruiters" },
   { route: "/for-candidates", id: "candidatesPage", title: "For candidates" },
   { route: "/for-small-businesses", id: "smallBusinessPage", title: "For small businesses" },
+  { route: "/pricing", id: "pricingPage", title: "Pricing" },
 ];
 
 export const presentationOptions: PresentationPluginOptions = {

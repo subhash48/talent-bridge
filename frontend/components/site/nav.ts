@@ -4,8 +4,8 @@ import { loginPath, type Audience } from "@/lib/auth";
 import { DEMO_BOOKING_URL } from "@/lib/booking";
 
 /*
- * The public website's places. The header: Product, How it works, Recruiters, Small Business, Candidates, then
- * My Hirvello, the one way into an account. The phone menu adds the job and gig boards; the footer spells everything
+ * The public website's places. The header: Product, How it works, Recruiters, Small Business, Candidates, Pricing,
+ * then My Hirvello, the one way into an account. The phone menu adds the job and gig boards; the footer spells everything
  * out (product and pricing, hiring and Book a demo, candidates, the company, the policies, and where to follow
  * Hirvello). Careers here is working at Hirvello (/about/careers): the job
  * board, the open roles of every company hiring with Hirvello, is /jobs (the old /careers paths redirect there).
@@ -38,6 +38,7 @@ export function headerPlaces(signedIn: boolean) {
     door(RECRUITERS_LINK, "recruiter"),
     door(SMALL_BUSINESS_LINK, "business"),
     door(CANDIDATES_LINK, "candidate"),
+    PRICING_LINK,
   ];
 }
 

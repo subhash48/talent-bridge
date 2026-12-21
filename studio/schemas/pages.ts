@@ -2,17 +2,20 @@ import { BasketIcon } from "@sanity/icons/Basket";
 import { CogIcon } from "@sanity/icons/Cog";
 import { HomeIcon } from "@sanity/icons/Home";
 import { SearchIcon } from "@sanity/icons/Search";
+import { TagIcon } from "@sanity/icons/Tag";
 import { UserIcon } from "@sanity/icons/User";
 import { UsersIcon } from "@sanity/icons/Users";
-import { defineArrayMember, defineField, defineType, type StringRule } from "sanity";
+import { defineArrayMember, defineField, defineType, type StringRule, type TextRule } from "sanity";
 
 import {
   candidatesPageInitial,
   homePageInitial,
+  pricingPageInitial,
   recruitersPageInitial,
   siteSettingsInitial,
   smallBusinessPageInitial,
 } from "../configuration/initial-content";
+import { PRICE_MESSAGE, statesAPrice } from "../configuration/pricing";
 import { ctaLabelField, faqsField, httpsUrlList, imageField, lineField } from "./fields";
 
 /*
@@ -288,6 +291,67 @@ export const smallBusinessPage = defineType({
     ...common,
   ],
   preview: { prepare: () => ({ title: "For small businesses", subtitle: "/for-small-businesses" }) },
+});
+
+/** Pricing copy: optional (empty shows the built-in words), within the layout's length, and never an amount of money. */
+function pricingCopy(name: string, title: string, max: number, options: { rows?: number; group?: string; description?: string } = {}) {
+  const rules = (rule: StringRule | TextRule) => [
+    rule.max(max).warning(`Over ${max} characters may not fit the layout.`),
+    rule.custom((value: string | undefined) => (statesAPrice(value) ? PRICE_MESSAGE : true)),
+  ];
+  const common = { name, title, group: options.group, description: options.description };
+  return options.rows
+    ? defineField({ ...common, type: "text", rows: options.rows, validation: (rule: TextRule) => rules(rule) })
+    : defineField({ ...common, type: "string", validation: (rule: StringRule) => rules(rule) });
+}
+
+const pricingCategory = (name: string, title: string, plans: string) =>
+  defineField({
+    name,
+    title,
+    type: "object",
+    group: "content",
+    description: `The words for ${plans}. Prices, limits and what each plan includes come from the billing catalog.`,
+    options: { collapsible: true, collapsed: true },
+    fields: [
+      pricingCopy("intro", "Intro", 260, { rows: 3 }),
+      pricingCopy("basic", "Basic: one line", 120),
+      pricingCopy("plus", "Plus: one line", 120),
+      pricingCopy("pro", "Pro: one line", 120),
+      pricingCopy("note", "Note under the plans", 300, { rows: 3 }),
+    ],
+  });
+
+/**
+ * The Pricing page's words. Marketing writes the headline, each plan's line, the notes, the FAQs and the SEO; prices,
+ * limits, features, Stripe's prices and AI credits are Hirvello's billing catalog and can't be edited here.
+ */
+export const pricingPage = defineType({
+  name: "pricingPage",
+  title: "Pricing",
+  type: "document",
+  icon: TagIcon,
+  groups: GROUPS,
+  initialValue: pricingPageInitial,
+  fields: [
+    pricingCopy("eyebrow", "Label", 40, { group: "content" }),
+    pricingCopy("title", "Headline (h1)", 90, { rows: 2, group: "content", description: "Press Enter where the line should break." }),
+    accent(),
+    pricingCopy("intro", "Intro", 420, { rows: 4, group: "content" }),
+    pricingCopy("notice", "Notice above the plans", 300, {
+      rows: 3,
+      group: "content",
+      description: "Optional. While payments aren't open, the page shows its own beta note when this is empty.",
+    }),
+    pricingCategory("candidate", "Candidates", "the candidate plans"),
+    pricingCategory("smallBusiness", "Small businesses", "the small business plans"),
+    pricingCategory("recruiter", "Recruiting teams", "the recruiting team plans"),
+    pricingCopy("comparisonTitle", "Comparison heading", 60, { group: "content" }),
+    pricingCopy("creditsTitle", "AI credits heading", 60, { group: "content" }),
+    pricingCopy("creditsIntro", "AI credits explanation", 300, { rows: 3, group: "content" }),
+    ...common,
+  ],
+  preview: { prepare: () => ({ title: "Pricing", subtitle: "/pricing" }) },
 });
 
 export const siteSettings = defineType({

@@ -21,7 +21,7 @@ import { approvalCheck, contentHash, isPublisher, publishCheck, reviewState, typ
  */
 
 /** Documents that go through review: every type an editor can publish. */
-export const REVIEWED_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "siteSettings", "routeSeo", "post", "faq", "author", "category"];
+export const REVIEWED_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "routeSeo", "post", "faq", "author", "category"];
 
 /** Writes the review record onto the draft (the hash ignores it, so this doesn't count as an edit). */
 function useSetReview(props: DocumentActionProps) {

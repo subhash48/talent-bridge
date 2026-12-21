@@ -49,6 +49,14 @@ export const SMALL_BUSINESS_PAGE_QUERY = `*[_id == "smallBusinessPage"][0]{
   primaryCtaLabel, secondaryCtaLabel, ${FAQS}, ${SEO}
 }`;
 
+// The pricing page's words. Prices, limits and plans come from the billing catalog (lib/billing/catalog.json), never from here.
+const CATEGORY_COPY = `{intro, basic, plus, pro, note}`;
+export const PRICING_PAGE_QUERY = `*[_id == "pricingPage"][0]{
+  eyebrow, title, accent, intro, notice,
+  candidate${CATEGORY_COPY}, smallBusiness${CATEGORY_COPY}, recruiter${CATEGORY_COPY},
+  comparisonTitle, creditsTitle, creditsIntro, ${FAQS}, ${SEO}
+}`;
+
 export const ROUTE_SEO_QUERY = `*[_type == "routeSeo" && route == $route][0]{${SEO}}.seo`;
 
 // A post is public once it's published in the Studio and its publication date has come. Preview mode shows the rest.
@@ -81,5 +89,5 @@ export const POST_SLUGS_QUERY = `*[${LIVE_POST}].slug.current`;
 
 export const SITEMAP_QUERY = `{
   "posts": *[${LIVE_POST} && seo.noIndex != true]{"slug": slug.current, "updatedAt": coalesce(updatedAt, _updatedAt)},
-  "hidden": *[(_id in ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage"] || _type == "routeSeo") && seo.noIndex == true]{_id, route}
+  "hidden": *[(_id in ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage"] || _type == "routeSeo") && seo.noIndex == true]{_id, route}
 }`;

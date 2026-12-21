@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = THEMED_VIEWPORT;
 
-// Hirvello's own admin portal: organizations, their approval, invitations and the audit trail. Only Hirvello's staff
+// Hirvello's own admin portal: organizations, their approval, invitations and the audit trail; and billing. Only Hirvello's staff
 // (users.is_platform_admin, set from the command line) get past requirePlatformAdmin; the API refuses everyone else
 // on every /admin request as well.
 export default async function AdminLayout({ children }: { children: ReactNode }) {
@@ -32,6 +32,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               <HirvelloLogo />
             </Link>
             <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-ink">Admin</span>
+            <nav aria-label="Admin" className="ml-2 flex items-center gap-1 text-sm">
+              <Link href="/admin" className="rounded-md px-2 py-1 font-medium text-charcoal hover:text-ink">
+                Organizations
+              </Link>
+              <Link href="/admin/billing" className="rounded-md px-2 py-1 font-medium text-charcoal hover:text-ink">
+                Billing
+              </Link>
+            </nav>
           </div>
           <div className="flex items-center gap-3 text-sm text-stone">
             <span className="hidden sm:inline">{user.email}</span>

@@ -9,8 +9,10 @@ client.py: the Career Copilot, gig and Simple Hire drafts, and the screening ext
 - A failed, malformed or refused answer is retried once; then the rule-based fallback answers. A timeout counts
   as a failure. The fallback always works with no AI provider at all, so no feature depends on one.
 - Each person has AI_REQUESTS_PER_HOUR across these features; past it they get the fallback, never an error.
-- Only metadata is kept (ai_generations): the feature, provider, model, outcome, attempts and latency. Never the
-  prompt or the answer.
+- Each request spends its scope's AI credits (app/billing/metering.py): a plan without the feature, or a month's
+  credits used up, gets the fallback with a note saying why; a failed request's credits are refunded.
+- Only metadata is kept (ai_generations): the feature, provider, model, outcome, attempts, latency, credits and the
+  tokens the provider reported. Never the prompt or the answer.
 
 Prompts that carry user or third-party text fence it with untrusted.fence(), and every system prompt here ends
 with untrusted.UNTRUSTED_RULE.
@@ -27,9 +29,11 @@ from typing import Literal
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing import metering
 from app.core.config import settings
 from app.core.rate_limit import RateLimiter
 from app.models import AIGeneration
+from app.services.ai import usage as ai_usage
 from app.services.ai.client import AIProvider, AIProviderError
 from app.services.ai.untrusted import UNTRUSTED_RULE
 
@@ -81,6 +85,13 @@ async def generate[Result: BaseModel](
         await _record(session, user_id, feature, provider, "fallback", 0, started)
         return _fallback(fallback, f"rules (AI limit reached for {provider.name})", ("ai_limit_reached",))
 
+    meter = await metering.start(session, user=user_id, action=feature, provider=provider)
+    if meter.denied is not None:
+        meter.outcome = "fallback"
+        await metering.finish(session, meter)
+        return _fallback(fallback, metering.RULES_BECAUSE[meter.denied], (metering.NOTE[meter.denied],))
+    meter.usage = ai_usage.start()
+
     unsupported = 0
     outcome = "error"
     for attempt in range(1, ATTEMPTS + 1):
@@ -98,11 +109,30 @@ async def generate[Result: BaseModel](
             outcome = "error"
             logger.warning("ai.%s failed on attempt %d: %s", feature, attempt, exc.__class__.__name__)
             continue
-        await _record(session, user_id, feature, provider, "ok", attempt, started, unsupported)
+        await _finish(session, meter, user_id, feature, provider, "ok", attempt, started, unsupported)
         return Generated(value=value, source="ai", model=provider.model)
 
-    await _record(session, user_id, feature, provider, outcome, ATTEMPTS, started, unsupported)
+    await _finish(session, meter, user_id, feature, provider, outcome, ATTEMPTS, started, unsupported)
     return _fallback(fallback, f"rules (fallback from {provider.name})", ("ai_unavailable",))
+
+
+async def _finish(
+    session: AsyncSession | None,
+    meter: metering.Meter,
+    user_id: uuid.UUID | None,
+    feature: str,
+    provider: AIProvider,
+    outcome: str,
+    attempts: int,
+    started: float,
+    unsupported: int,
+) -> None:
+    """Keep or refund the request's credits and record it; a request no scope pays for is only recorded."""
+    if not meter.tracked:
+        await _record(session, user_id, feature, provider, outcome, attempts, started, unsupported)
+        return
+    meter.outcome, meter.attempts, meter.unsupported_claims = outcome, attempts, unsupported
+    await metering.finish(session, meter)
 
 
 def _fallback[Result](fallback: Callable[[], Result], model: str, notes: tuple[str, ...]) -> Generated[Result]:

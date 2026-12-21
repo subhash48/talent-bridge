@@ -37,6 +37,8 @@ SERVER_ONLY_NAMES = [
     "ASHBY_WEBHOOK_SECRET",
     "SANITY_API_READ_TOKEN",
     "SANITY_REVALIDATE_SECRET",
+    "STRIPE_SECRET_KEY",
+    "STRIPE_WEBHOOK_SECRET",
 ]
 SECRET_NAME = re.compile(r"SECRET|SERVICE_ROLE|PRIVATE|PASSWORD|TOKEN|DATABASE|API_KEY|WEBHOOK|CREDENTIAL")
 PUBLIC_NAME = re.compile(r"\b(?:NEXT_PUBLIC|SANITY_STUDIO)_[A-Z0-9_]+")
@@ -50,6 +52,8 @@ LEAK_PATTERNS = [
     # A token in JavaScript is a quoted string; unquoted runs like this turn up inside base64 blobs (wasm).
     ("a Sanity API token", re.compile(r"[\"'`]sk[A-Za-z0-9]{80,}[\"'`]")),
     ("a Resend API key", re.compile(r"\bre_[A-Za-z0-9]{8}_[A-Za-z0-9]{16,}")),
+    ("a Stripe secret or restricted key", re.compile(r"\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{20,}")),
+    ("a Stripe webhook signing secret", re.compile(r"\bwhsec_[A-Za-z0-9]{20,}")),
 ]
 SOURCE_SUFFIXES = {".ts", ".tsx", ".js", ".mjs", ".cjs", ".jsx", ".json", ".example", ".yml", ".yaml", ".toml"}
 

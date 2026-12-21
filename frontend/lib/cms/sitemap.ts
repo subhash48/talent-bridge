@@ -30,6 +30,7 @@ const PAGE_DOCUMENTS: Record<string, string> = {
   recruitersPage: "/for-recruiters",
   candidatesPage: "/for-candidates",
   smallBusinessPage: "/for-small-businesses",
+  pricingPage: "/pricing",
 };
 
 /** Signed-in areas, sign-in itself, the API and the development-only demo: never crawled, never in the sitemap. */

@@ -22,7 +22,7 @@ import { API_VERSION } from "./env";
  */
 
 /** Every type the marketing team edits (lists across types use it). */
-const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "siteSettings", "routeSeo", "post", "author", "category", "faq"];
+const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "routeSeo", "post", "author", "category", "faq"];
 const TYPES = JSON.stringify(MARKETING_TYPES);
 
 export const SINGLETONS = [
@@ -30,6 +30,7 @@ export const SINGLETONS = [
   { id: "recruitersPage", title: "For recruiters" },
   { id: "candidatesPage", title: "For candidates" },
   { id: "smallBusinessPage", title: "For small businesses" },
+  { id: "pricingPage", title: "Pricing" },
   { id: "siteSettings", title: "Site settings" },
 ];
 
@@ -68,7 +69,7 @@ export const structure: StructureResolver = (S) => {
               filtered(
                 "seo-missing",
                 "Missing a search description",
-                `_type in ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "post", "routeSeo"] && !defined(seo.description) && !(_type == "post" && defined(excerpt))`,
+                `_type in ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "post", "routeSeo"] && !defined(seo.description) && !(_type == "post" && defined(excerpt))`,
                 WarningOutlineIcon,
               ),
               filtered("seo-hidden", "Hidden from search engines", `_type in ${TYPES} && seo.noIndex == true`, WarningOutlineIcon),

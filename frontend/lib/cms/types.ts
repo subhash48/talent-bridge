@@ -70,6 +70,25 @@ export type RecruitersPageContent = {
   seo?: CmsSeo;
 };
 
+/** One category's words on the pricing page. Never a price: those come from the billing catalog. */
+export type PricingCategoryCopy = { intro?: string; basic?: string; plus?: string; pro?: string; note?: string };
+
+export type PricingPageContent = {
+  eyebrow?: string;
+  title?: string;
+  accent?: string;
+  intro?: string;
+  notice?: string;
+  candidate?: PricingCategoryCopy;
+  smallBusiness?: PricingCategoryCopy;
+  recruiter?: PricingCategoryCopy;
+  comparisonTitle?: string;
+  creditsTitle?: string;
+  creditsIntro?: string;
+  faqs?: CmsFaq[];
+  seo?: CmsSeo;
+};
+
 export type CandidatesPageContent = {
   eyebrow?: string;
   title?: string;

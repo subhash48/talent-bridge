@@ -137,28 +137,34 @@ export function Ecosystem({ content }: { content?: HomePageContent["audiences"] 
                     >
                       <span className="flex gap-4 sm:gap-6">
                         <span className="pt-2 text-[12px] whitespace-nowrap text-brand-ink tabular-nums">{pad(position + 1)} /</span>
-                        <span className="flex min-w-0 flex-1 gap-6">
-                          <span className="min-w-0 flex-1">
-                            <span
-                              className={cn(
-                                "block text-[clamp(1.5rem,2.2vw,1.875rem)] leading-tight tracking-[-0.03em] transition-colors",
-                                selected ? "text-brand-ink" : "text-ink group-hover:text-brand-ink",
-                              )}
-                            >
-                              {audience.name}
+                        {/* The words and the photograph side by side when the row has room for both (a container query, so it
+                            follows the row's own width); on a phone, and in the narrow two columns just above lg, the
+                            photograph goes under the words instead of shrinking to a thumbnail. */}
+                        <span className="@container min-w-0 flex-1">
+                          <span className="flex flex-col gap-4 @[26rem]:flex-row @[26rem]:gap-6">
+                            <span className="min-w-0 @[26rem]:flex-1">
+                              <span
+                                className={cn(
+                                  "block text-[clamp(1.5rem,2.2vw,1.875rem)] leading-tight tracking-[-0.03em] transition-colors",
+                                  selected ? "text-brand-ink" : "text-ink group-hover:text-brand-ink",
+                                )}
+                              >
+                                {audience.name}
+                              </span>
+                              <span className="mt-2 block max-w-[42ch] text-[0.9375rem] leading-relaxed text-stone">{audience.line}</span>
                             </span>
-                            <span className="mt-2 block max-w-[42ch] text-[0.9375rem] leading-relaxed text-stone">{audience.line}</span>
+                            {/* Lazy, sized from its 16:9 box before it loads, and served at the width it's shown (at most
+                                270px, under the words). Beside the words, its margin leaves the same 1.5rem before the
+                                round arrow as after the words. */}
+                            <Image
+                              src={audience.photo.src}
+                              alt={audience.photo.alt}
+                              width={audience.photo.width}
+                              height={audience.photo.height}
+                              sizes="270px"
+                              className="aspect-video h-auto w-full max-w-[18rem] shrink-0 self-start rounded-[10px] object-cover @[26rem]:mr-2 @[26rem]:w-[40%] @[26rem]:max-w-[15rem]"
+                            />
                           </span>
-                          {/* Lazy, sized from its 16:9 box before it loads, and served at the width it's shown. Its margin
-                              leaves the same 1.5rem before the round arrow as after the words. */}
-                          <Image
-                            src={audience.photo.src}
-                            alt={audience.photo.alt}
-                            width={audience.photo.width}
-                            height={audience.photo.height}
-                            sizes="225px"
-                            className="mr-2 aspect-video h-auto w-[40%] max-w-[15rem] shrink-0 self-start rounded-[10px] object-cover"
-                          />
                         </span>
                       </span>
                     </button>

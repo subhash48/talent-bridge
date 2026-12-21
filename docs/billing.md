@@ -320,6 +320,11 @@ Postgres. No test talks to Stripe: `FakeStripe` (`backend/tests/stripe_support.p
 
 ## Validating on staging
 
+> **While CI/CD and staging are paused** ([ci-cd-paused.md](ci-cd-paused.md)), validation is local: the tests above,
+> the billing journey (`npm run test:e2e`, against the fake Stripe) and the full regression. Production stays in
+> Stripe test mode (and without a key, payments are simply off); live payments need the owner's explicit approval.
+> Do the purchases below with test cards once a staging environment exists.
+
 Once staging exists, with Stripe in test mode:
 1. Run `stripe-setup` against staging's API URL, then set the key, the webhook secret and the portal configurations.
 2. Check each case below with synthetic accounts:

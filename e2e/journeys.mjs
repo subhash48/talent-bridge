@@ -176,6 +176,34 @@ async function website(browser) {
   const audiences = page.getByRole("tablist", { name: "Who Hirvello is for" }).getByRole("tab");
   const audienceNames = (await audiences.allInnerTexts()).map((t) => t.split("\n").map((line) => line.trim()).filter(Boolean)[1]);
   check("three audiences", audienceNames.join("|") === "Recruiters|Small Business|Candidates", audienceNames.join("|"));
+  // Each row's photograph: between its words and its round arrow, one of the site's own files (through Next's image
+  // optimiser), described, loaded and 16:9.
+  const photos = page.getByRole("tablist", { name: "Who Hirvello is for" }).locator("img");
+  await photos.last().scrollIntoViewIfNeeded();
+  const photosLoaded = await page
+    .waitForFunction(() => [...document.querySelectorAll("#who-its-for [role=tab] img")].every((img) => img.complete && img.naturalWidth > 0), null, { timeout: 10000 })
+    .then(() => true, () => false);
+  const photoFacts = await photos.evaluateAll((imgs) =>
+    imgs.map((img) => {
+      const url = new URL(img.currentSrc || img.src);
+      return { alt: img.alt, own: url.origin === location.origin, file: url.searchParams.get("url") ?? url.pathname, ratio: img.naturalWidth / img.naturalHeight };
+    }),
+  );
+  check(
+    "a photograph in each audience row, from the site's own files, described and 16:9",
+    photosLoaded && photoFacts.length === 3 && photoFacts.every((photo) => photo.own && /^\/images\/who-its-for\/[a-z-]+\.jpg$/.test(photo.file) && photo.alt.length >= 30 && Math.abs(photo.ratio - 16 / 9) < 0.02),
+    JSON.stringify(photoFacts),
+  );
+  const between = [];
+  for (const [position, who] of ["Recruiters", "Small Business", "Candidates"].entries()) {
+    const [words, photo, arrow] = await Promise.all([
+      audiences.nth(position).getByText(who, { exact: true }).boundingBox(),
+      photos.nth(position).boundingBox(),
+      ecosystem.getByRole("link", { name: `Hirvello for ${who.toLowerCase()}` }).boundingBox(),
+    ]);
+    between.push(photo.x >= words.x + words.width && photo.x + photo.width <= arrow.x && photo.y < words.y + words.height);
+  }
+  check("each photograph sits between its row's words and its arrow", between.every(Boolean), JSON.stringify(between));
   await audiences.nth(2).click();
   check("candidates: their workspace", (await audiences.nth(2).getAttribute("aria-selected")) === "true" && (await ecosystem.getByText("Career workspace").isVisible()));
   check("the chosen audience links to its page", (await ecosystem.getByRole("link", { name: /Explore candidates/ }).getAttribute("href")) === "/for-candidates");
@@ -415,6 +443,14 @@ async function website(browser) {
   await small.goto(WEB);
   const overflow = await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check("no sideways scroll on a phone", overflow <= 1, `overflow ${overflow}px`);
+  // On a phone an audience row's photograph goes under its words, its space kept before it loads (it loads lazily).
+  const phoneRow = small.getByRole("tablist", { name: "Who Hirvello is for" }).getByRole("tab").first();
+  const [phoneWords, phonePhoto] = await Promise.all([phoneRow.getByText("Recruiters", { exact: true }).boundingBox(), phoneRow.locator("img").boundingBox()]);
+  check(
+    "on a phone the photograph sits under its row's words, its space kept",
+    phonePhoto.y >= phoneWords.y + phoneWords.height && phonePhoto.width >= 200 && Math.abs(phonePhoto.width / phonePhoto.height - 16 / 9) < 0.02,
+    JSON.stringify({ phoneWords, phonePhoto }),
+  );
   await small.getByRole("button", { name: "Open menu" }).click();
   check("phone menu opens", await small.locator("#site-menu").isVisible());
   const menuLinks = (await small.locator("#site-menu a").allInnerTexts()).map((text) => text.replace(/\s*\(opens in a new tab\)/, "").trim());

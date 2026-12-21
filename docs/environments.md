@@ -17,7 +17,10 @@ Supabase Auth and Sanity, the mock AI provider). The test harnesses refuse any d
 
 ## Setting up staging
 
-Staging must never read or modify production's customer data, so it gets its own services. In this order:
+Staging must never read or modify production's customer data, so it gets its own services. Until it has them (no
+`STAGING_*` variable, `STAGING_DEPLOYER` or staging `DATABASE_URL` at all), `staging.yml` deploys nothing and
+validates releases with CI and the full regression only. Once any one of them is set, the preflight requires all of
+them, and the deploy and live checks are part of every validation. In this order:
 
 1. **Supabase**: create a project `hirvello-staging` (same region as production). In *Authentication*, enable email
    and Google sign-in, set the Site URL to `https://staging.hirvello.com` and add

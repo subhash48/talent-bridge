@@ -18,7 +18,9 @@ up the environments and every variable and secret: [environments.md](environment
 - A feature branch never deploys anything. Production deploys only from `main`; staging only from `staging`.
 - A **release** is a pull request from `staging` into `main`. CI's *Release Validation* requires that its code is
   code staging validated (the commit status `release/staging-validated`, which `staging.yml` sets after a full
-  deploy and live check).
+  deploy and live check). Until a staging environment exists (no `STAGING_*` setting at all), nothing is deployed
+  or checked live and CI plus the full regression validate the commit; the status's description says so. The first
+  staging setting makes the deploy and live checks required again ([environments.md](environments.md#setting-up-staging)).
 - A **hotfix** branches from `main`, merges into `main` with the full CI (journeys included), and `production.yml`
   opens a pull request from `main` into `staging` afterwards, so the next release contains it.
 - Keep branches short-lived; delete a branch after its pull request merges. Don't create long-lived extra
@@ -88,7 +90,8 @@ weaken a security check. If a test is wrong, fix the test in its own commit and 
 1. Changes merge into `staging` through pull requests (Required Quality Gate).
 2. `staging.yml` runs CI, the full regression in Chrome, Firefox and WebKit, applies staging's migrations, deploys
    (or waits for the platforms' deploy of that commit), checks staging live, and sets `release/staging-validated`
-   on the commit: `success`, or `failure` with what didn't pass.
+   on the commit: `success`, or `failure` with what didn't pass. Before staging exists, the deploy and live checks
+   are skipped and `success` means CI and the full regression passed.
 3. Do the manual QA pass on staging ([testing.md](testing.md#manual-qa-checklist)) for anything a person should see.
 4. Open a pull request from `staging` into `main`. *Release Validation* passes only if the pull request's code has
    the same tree as a staging commit with `release/staging-validated: success`. Approve and merge.

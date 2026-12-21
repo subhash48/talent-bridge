@@ -11,6 +11,10 @@
 #   github-actions  this workflow builds and deploys with the Vercel and Railway CLIs (turn the platforms' own
 #                   staging-branch builds off first, so there is one deployer).
 # Migrations are applied here in both cases, before the deploy is checked.
+#
+# Before staging exists (no STAGING_* setting at all, docs/environments.md), nothing is deployed or checked live: CI
+# and the full regression alone validate the commit, and the status says so. Once any staging setting exists, the
+# preflight requires all of them and the deploy and live checks are part of the validation again.
 name: Staging Deployment
 
 on:
@@ -64,8 +68,11 @@ jobs:
     permissions:
       contents: read
       statuses: write # deploy/staging/{frontend,backend}, which rollback.yml reads
+    outputs:
+      configured: ${{ steps.preflight.outputs.configured }}
     env:
       DEPLOYER: ${{ vars.STAGING_DEPLOYER || 'platform-git' }}
+      DEPLOYER_SETTING: ${{ vars.STAGING_DEPLOYER }}
       WEB_URL: ${{ vars.STAGING_WEB_URL }}
       API_URL: ${{ vars.STAGING_API_URL }}
       DB_HOST: ${{ vars.STAGING_DB_HOST }}
@@ -90,7 +97,19 @@ jobs:
 
       # Every setting staging needs is there, and none of it is production's (docs/environments.md).
       - name: Preflight (configured, and isolated from production)
+        id: preflight
         run: |
+          # No staging setting at all: staging doesn't exist yet, so there is nothing to deploy or check live.
+          configured=false
+          for name in DEPLOYER_SETTING WEB_URL API_URL DB_HOST SUPABASE_URL DATABASE_URL; do
+            if [ -n "${!name}" ]; then configured=true; fi
+          done
+          echo "configured=$configured" >> "$GITHUB_OUTPUT"
+          if [ "$configured" = false ]; then
+            echo "::notice::No staging environment yet (no STAGING_* setting): nothing is deployed or checked live. Until staging exists, CI and the full regression validate a release (docs/environments.md, Setting up staging)."
+            echo "No staging environment yet: nothing deployed or checked live. CI and the full regression validate this commit." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           missing=()
           for name in WEB_URL API_URL DB_HOST SUPABASE_URL DATABASE_URL; do
             [ -n "${!name}" ] || missing+=("$name")
@@ -130,18 +149,20 @@ jobs:
           echo "Staging is configured and separate from production (deployer: $DEPLOYER)." >> "$GITHUB_STEP_SUMMARY"
 
       - uses: ./.github/actions/setup
+        if: ${{ steps.preflight.outputs.configured == 'true' }}
         with:
           python: "true"
 
       # The ledger (supabase_migrations.schema_migrations) says what has run; --expect-host refuses any other database.
       - name: Apply migrations
+        if: ${{ steps.preflight.outputs.configured == 'true' }}
         run: |
           python3 scripts/db/migrate.py apply --expect-host "$DB_HOST"
           python3 scripts/db/migrate.py status --fail-on-pending
           python3 scripts/db/migrate.py integrity
 
       - name: Deploy the API (Railway)
-        if: ${{ env.DEPLOYER == 'github-actions' }}
+        if: ${{ steps.preflight.outputs.configured == 'true' && env.DEPLOYER == 'github-actions' }}
         run: |
           echo "$GITHUB_SHA" > backend/app/BUILD_COMMIT
           # A fresh checkout: the only ignored file is BUILD_COMMIT, which the upload must include.
@@ -150,12 +171,13 @@ jobs:
             --message "staging $GITHUB_SHA"
 
       - name: The API runs this commit
+        if: ${{ steps.preflight.outputs.configured == 'true' }}
         run: |
           python3 scripts/ci/deploy_check.py backend "$API_URL" --sha "$GITHUB_SHA" --expect-database postgresql \
             --timeout 900
 
       - name: Deploy the website (Vercel)
-        if: ${{ env.DEPLOYER == 'github-actions' }}
+        if: ${{ steps.preflight.outputs.configured == 'true' && env.DEPLOYER == 'github-actions' }}
         env:
           NEXT_PUBLIC_COMMIT_SHA: ${{ github.sha }}
           NEXT_TELEMETRY_DISABLED: "1"
@@ -166,9 +188,11 @@ jobs:
           npx --yes "$VERCEL_CLI" alias set "$url" "${WEB_URL#*://}" --token "$VERCEL_TOKEN"
 
       - name: The website runs this commit
+        if: ${{ steps.preflight.outputs.configured == 'true' }}
         run: python3 scripts/ci/deploy_check.py frontend "$WEB_URL" --sha "$GITHUB_SHA" --timeout 900
 
       - name: Record the verified deployment
+        if: ${{ steps.preflight.outputs.configured == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -181,6 +205,7 @@ jobs:
   live:
     name: Live Staging Checks
     needs: deploy
+    if: ${{ needs.deploy.outputs.configured == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -239,6 +264,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           if echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null; then
             state=success description="Passed CI, the full regression, the staging deploy and the live checks"
+          elif echo "$RESULTS" | jq -e '.ci.result == "success" and .regression.result == "success"
+              and .deploy.result == "success" and .deploy.outputs.configured == "false" and .live.result == "skipped"' > /dev/null; then
+            state=success description="Passed CI and the full regression. No staging environment yet: nothing was deployed or checked live"
           else
             state=failure description="Not validated: $(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result != "success") | "\(.key) \(.value.result)"] | join(", ")')"
           fi

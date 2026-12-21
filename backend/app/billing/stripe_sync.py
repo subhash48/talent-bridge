@@ -453,7 +453,8 @@ async def _process(
     customer_id = _id(obj.get("customer"))
     account = await account_for_customer(session, customer_id)
     if account is None:
-        logger.warning("billing.unknown_customer event=%s type=%s", event_id, kind)
+        safe_kind = kind.replace("\r", "").replace("\n", "")
+        logger.warning("billing.unknown_customer event=%s type=%s", event_id, safe_kind)
         return None
     if kind == "checkout.session.expired":
         if account.checkout_session_id == obj.get("id"):

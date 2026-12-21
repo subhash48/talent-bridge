@@ -18,6 +18,7 @@ reaching a test-mode deployment or the reverse.
 """
 
 import logging
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -37,6 +38,15 @@ from app.models.base import utcnow
 from app.services import audit
 
 logger = logging.getLogger(__name__)
+
+_LOG_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _log_safe(value: Any) -> str:
+    """Return a single-line, control-character-safe representation for logs."""
+    text = str(value)
+    text = text.replace("\r", "").replace("\n", "")
+    return _LOG_CONTROL_CHARS.sub("", text)
 
 HANDLED = frozenset(
     {
@@ -464,7 +474,12 @@ async def _process(
     owned = await stripe.list_subscriptions(account.stripe_customer_id or "")
     data = next((item for item in owned if item.get("id") == subscription_id), None)
     if data is None:
-        logger.warning("billing.subscription_not_owned event=%s type=%s account=%s", event_id, kind, account.id)
+        logger.warning(
+            "billing.subscription_not_owned event=%s type=%s account=%s",
+            _log_safe(event_id),
+            _log_safe(kind),
+            account.id,
+        )
         return account.id
     applied = await apply_subscription(session, stripe, account, data, event_id=event_id)
     if kind == "customer.subscription.trial_will_end":

@@ -112,6 +112,20 @@ Short and purposeful: 180–300ms for UI, up to 650ms for the walkthrough's slid
 Bobby floats and blinks; the hero's cards drift a few pixels. `prefers-reduced-motion` stops every loop and turns
 transitions into cuts (global rule in `globals.css`); Meet Bobby skips its typing.
 
+## Photography
+
+Real photographs, never generated people, and only where the approved design has them. Today that's the three audience
+rows of "Different needs. One connected platform." (`components/site/home/audience-photos.ts`).
+
+- Licensed for commercial use (the Pexels License; the Unsplash License, never Unsplash+), saved under
+  `frontend/public/images/`, never hot-linked. Record each one's source page and photographer beside where it's used.
+- Natural light and colour: no filters, overlays, borders or shadows. Cropped to the frame the design gives (16:9 in the
+  audience rows) with `object-cover` and a small radius (10px).
+- `next/image` with its width and height, so its box is reserved before it loads; `sizes` as wide as it's shown; lazy
+  below the fold.
+- Alt text says what the photograph shows. The people in stock photographs are models or strangers: never present them
+  as customers, users or staff, or as endorsing Hirvello (the licences forbid it, and so does Honesty below).
+
 ## Honesty
 
 - Demos are labelled illustrative. Sample people are "Applicant A" or role-only, never invented customers.

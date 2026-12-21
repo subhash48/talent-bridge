@@ -93,8 +93,18 @@ async function website(browser) {
   check("hero: Get started", (await hero.getByRole("link", { name: "Get started" }).getAttribute("href")) === "/start");
   check("hero: See how it works", (await hero.getByRole("link", { name: "See how it works" }).getAttribute("href")) === "#how-it-works");
   check("no early-access waitlist", (await page.getByText(/waitlist|early access/i).count()) === 0);
-  // Pictures only of Bobby: every product screen on the page is drawn in code, not a screenshot.
-  check("no pictures but Bobby", (await page.evaluate(() => [...document.images].filter((img) => !img.src.includes("/bobby/")).length)) === 0);
+  // Pictures only of Bobby, and the photographs in the audience rows of "Different needs. One connected platform.": every
+  // product screen on the page is drawn in code, not a screenshot.
+  const pictures = await page.evaluate(() =>
+    [...document.images]
+      .filter((img) => !img.src.includes("/bobby/"))
+      .map((img) => ({ file: decodeURIComponent(img.src), inAudienceRow: Boolean(img.closest("#who-its-for [role=tab]")) })),
+  );
+  check(
+    "no pictures but Bobby and the audience photographs",
+    pictures.every((picture) => picture.inAudienceRow && picture.file.includes("/images/who-its-for/")),
+    JSON.stringify(pictures),
+  );
 
   // The header: the logo; Product, How it works, Recruiters, Small Business, Candidates; then My Hirvello.
   const banner = page.getByRole("banner");

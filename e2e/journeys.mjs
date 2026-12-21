@@ -929,10 +929,14 @@ async function passwordReset(browser) {
   await page.fill("#confirm-password", "Changed-pass-2026");
   await page.getByRole("button", { name: "Set new password" }).click();
   await page.waitForURL("**/candidate", { timeout: 15000 });
+  // Off the portal before its cookies go: an open page (and a request it still has in flight, whose answer can set the
+  // session cookie again) races the next page, which then opens signed in (as access-journeys.mjs does too).
+  await page.goto("about:blank");
   await context.clearCookies();
   await signIn(page, "sophia.martinez@example.com", "candidate", "Changed-pass-2026");
   await page.waitForURL("**/candidate", { timeout: 15000 });
   check("reset password works at next sign-in", true);
+  await page.goto("about:blank");
   await context.clearCookies();
   await page.goto(`${WEB}/auth/confirm?code=expired`);
   check("invalid confirmation link is explained", page.url().includes("reason=link_invalid"));

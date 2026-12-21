@@ -18,6 +18,14 @@ const PAGES = ["/", "/product", "/for-recruiters", "/for-small-businesses", "/fo
 const SIZES = { phone: { width: 390, height: 844 }, tablet: { width: 820, height: 1180 }, desktop: { width: 1440, height: 900 } };
 const results = [];
 
+// WebKit rejects a fetch the page cancels by moving on with "Fetch API cannot load <url> due to access control checks.",
+// and this journey moves on as soon as a page has loaded, while Next is still prefetching its links (the site's own
+// ?_rsc= requests). A same-origin request has no access control to fail, so only that case is ignored; any other
+// script error, a cross-origin one included (the API is another origin), still fails the check.
+const SITE_HOST = new URL(WEB).host;
+const cancelledPrefetch = (message) =>
+  message.includes(SITE_HOST) && message.includes("_rsc=") && /due to access control checks\.?$/.test(message);
+
 function check(journey, name, ok, detail = "") {
   results.push({ journey, name, ok: Boolean(ok), detail });
   console.log(`${ok ? "PASS" : "FAIL"}  [${journey}] ${name}${ok || !detail ? "" : `  -- ${detail}`}`);
@@ -36,7 +44,7 @@ for (const engine of ENGINES) {
     const context = await browser.newContext({ viewport });
     const page = await context.newPage();
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", (error) => cancelledPrefetch(error.message) || errors.push(error.message));
     for (const path of PAGES) {
       const response = await page.goto(WEB + path, { waitUntil: "load" }).catch((error) => ({ status: () => 0, error }));
       const status = response.status();

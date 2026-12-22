@@ -94,8 +94,8 @@ async function website(browser) {
   check("hero: Get started", (await hero.getByRole("link", { name: "Get started" }).getAttribute("href")) === "/start");
   check("hero: See how it works", (await hero.getByRole("link", { name: "See how it works" }).getAttribute("href")) === "#how-it-works");
   // The laptop: its picture (the demo's first frame on the display) comes first; once the page has loaded, the demo plays
-  // on the display itself, silent and looping, in a box the size and shape of the video (components/site/home/HeroLaptop.tsx,
-  // media/hero-demo).
+  // on the display itself, silent and looping, in a box the size and shape of the video, and the button under the
+  // laptop pauses it (components/site/home/HeroLaptop.tsx, media/hero-demo).
   const laptop = hero.getByRole("img", { name: /^Hirvello’s recruiter workspace on a laptop/ });
   check("hero: the laptop, described for screen readers", await laptop.isVisible());
   const demo = hero.locator("video");
@@ -119,6 +119,12 @@ async function website(browser) {
     ["x", "y", "width", "height"].every((key) => Math.abs(demoBox[key] - screen[key]) < 1) && Math.abs(demoBox.width / demoBox.height - video?.size[0] / video?.size[1]) < 0.005,
     JSON.stringify({ demoBox, screen, size: video?.size }),
   );
+  await hero.getByRole("button", { name: "Pause the product demo" }).click();
+  await page.waitForTimeout(300);
+  check("hero: the button pauses the demo", await demo.evaluate((element) => element.paused));
+  await hero.getByRole("button", { name: "Play the product demo" }).click();
+  await page.waitForTimeout(600);
+  check("hero: and plays it again", await demoRuns());
   check("no early-access waitlist", (await page.getByText(/waitlist|early access/i).count()) === 0);
   // Pictures only of Bobby, the hero's laptop and the photographs in the audience rows of "Different needs. One connected
   // platform.": every product screen on the page is drawn in code, not a screenshot (the hero's demo too: it is rendered

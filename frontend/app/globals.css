@@ -336,8 +336,11 @@
   background-repeat: no-repeat;
 }
 
-/* The home page: the same mist, plainly (each section carries its own light). */
+/* The home page: the ice, plainly (each section carries its own light). Inside it the ice stands in for the mist, so
+   the header's bar, filled with the mist once the page scrolls under it, is the page's own colour. At night both are
+   the same deep teal-black. */
 @utility home-sky {
+  --color-mist: var(--color-ice);
   background-color: var(--color-mist);
 }
 

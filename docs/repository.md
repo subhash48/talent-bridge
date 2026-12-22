@@ -12,6 +12,7 @@ What lives where, what is kept out of Git and why, and what to watch when mergin
 | `studio/` | The Marketing Studio (Sanity): `schemas/`, `components/`, `configuration/`, `tests/`, `static/` (its favicon), `sanity.config.ts`, `vercel.json` ([marketing-studio.md](marketing-studio.md)) | Its own Vercel project, root `studio` (not set up yet) |
 | `supabase/` | `migrations/` (`001`–`028`, applied in order, never edited once applied) and `seed.sql` | By hand or the Supabase CLI |
 | `e2e/` | The end-to-end journeys in a real browser, with stand-ins for Supabase Auth and Sanity ([e2e/README.md](../e2e/README.md)) | Run locally |
+| `media/` | Sources of the website's made media: `hero-demo/` renders the home page hero's product demo and its laptop picture ([media/hero-demo/README.md](../media/hero-demo/README.md)); its renders (`out/`) and `node_modules/` stay out of Git | Not deployed: the outputs are copied into `frontend/public/` |
 | `docs/` | `ARCHITECTURE.md`, `platform-v2.md`, `marketing-studio.md`, this file | |
 | root | `README.md`, `docker-compose.yml` (the backend in Docker), `package.json` (the Supabase CLI) | |
 

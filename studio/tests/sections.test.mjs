@@ -1,0 +1,37 @@
+// The page builder (schemas/sections.ts): predefined sections only, each hideable, buttons to approved pages only.
+import assert from "node:assert/strict";
+import test from "node:test";
+
+const { SECTION_TYPES, sectionsField, ctaLink } = await import("../schemas/sections.ts");
+const { APPROVED_DESTINATIONS, isApprovedDestination } = await import("../configuration/destinations.ts");
+const { schemaTypes } = await import("../schemas/index.ts");
+
+const byName = new Map(schemaTypes.map((type) => [type.name, type]));
+
+test("every section is a registered type with Hide and Appearance", () => {
+  for (const name of SECTION_TYPES) {
+    const type = byName.get(name);
+    assert.ok(type, `${name} is registered`);
+    const fields = type.fields.map((field) => field.name);
+    assert.ok(fields.includes("hidden") && fields.includes("appearance"), `${name} can be hidden and styled`);
+  }
+});
+
+test("a page builder field offers the sections and reusable blocks, nothing else", () => {
+  const field = sectionsField("sections", "Sections");
+  assert.deepEqual(field.of.map((member) => member.type), [...SECTION_TYPES, "reusableSection"]);
+});
+
+test("the appearance choices are fixed lists", () => {
+  for (const field of byName.get("sectionAppearance").fields) assert.ok(field.options?.list?.length, `${field.name} is a fixed choice`);
+});
+
+test("buttons lead to approved pages only: no address can be typed", () => {
+  const page = ctaLink.fields.find((field) => field.name === "page");
+  assert.equal(page.type, "string");
+  assert.deepEqual(page.options.list.map((option) => option.value), APPROVED_DESTINATIONS.map((destination) => destination.value));
+  assert.ok(!ctaLink.fields.some((field) => field.type === "url"), "no URL field");
+  assert.equal(isApprovedDestination("https://evil.example"), false);
+  assert.equal(isApprovedDestination("/pricing"), true);
+  for (const { value } of APPROVED_DESTINATIONS) assert.ok(value === "demo" || (value.startsWith("/") && !value.startsWith("//")), value);
+});

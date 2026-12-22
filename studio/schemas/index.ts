@@ -1,5 +1,19 @@
 import { author, category, faq, post } from "./content";
 import { designSettings } from "./design";
+import {
+  ctaLink,
+  ctaSection,
+  faqSection,
+  featuresSection,
+  gallerySection,
+  heroSection,
+  mediaSection,
+  pricingSection,
+  reusableSection,
+  sectionAppearance,
+  sectionBlock,
+  textSection,
+} from "./sections";
 import { review, richText, seo } from "./objects";
 import { candidatesPage, homePage, pricingPage, recruitersPage, routeSeo, siteSettings, smallBusinessPage } from "./pages";
 
@@ -17,7 +31,19 @@ export const schemaTypes = [
   author,
   category,
   faq,
+  sectionBlock,
   seo,
   review,
   richText,
+  sectionAppearance,
+  ctaLink,
+  heroSection,
+  featuresSection,
+  mediaSection,
+  textSection,
+  gallerySection,
+  faqSection,
+  pricingSection,
+  ctaSection,
+  reusableSection,
 ];

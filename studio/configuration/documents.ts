@@ -13,6 +13,7 @@ import {
   siteSettingsInitial,
   smallBusinessPageInitial,
 } from "./initial-content";
+import { DEFAULT_DESIGN } from "./design";
 
 export type Singleton = { id: string; title: string; route?: string; initial: Record<string, unknown> };
 
@@ -24,6 +25,7 @@ export const SINGLETONS: Singleton[] = [
   { id: "smallBusinessPage", title: "For small businesses", route: "/for-small-businesses", initial: smallBusinessPageInitial },
   { id: "pricingPage", title: "Pricing", route: "/pricing", initial: pricingPageInitial },
   { id: "siteSettings", title: "Site settings", initial: siteSettingsInitial },
+  { id: "designSettings", title: "Design & Branding", initial: { ...DEFAULT_DESIGN } },
 ];
 
 /** The page documents: singletons that write one page each. */

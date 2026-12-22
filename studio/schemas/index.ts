@@ -1,4 +1,5 @@
 import { author, category, faq, post } from "./content";
+import { designSettings } from "./design";
 import { review, richText, seo } from "./objects";
 import { candidatesPage, homePage, pricingPage, recruitersPage, routeSeo, siteSettings, smallBusinessPage } from "./pages";
 
@@ -10,6 +11,7 @@ export const schemaTypes = [
   smallBusinessPage,
   pricingPage,
   siteSettings,
+  designSettings,
   routeSeo,
   post,
   author,

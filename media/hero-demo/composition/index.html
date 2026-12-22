@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hirvello hero demo</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!--
+      The laptop's display, flat: 616 by 400, the screen's own proportions. render.mjs films it frame by frame and
+      warps each frame onto the display in the laptop picture. Every frame is window.renderAt(seconds): see timeline.js.
+      What it shows is the recruiter workspace as it is in frontend/ (see README.md, "What the demo shows").
+    -->
+    <div id="screen">
+      <header id="topbar">
+        <svg class="mark" viewBox="0 0 40 34" aria-hidden="true">
+          <path d="M8 2H17L14.5 13.2 25 10.4 27 2H36L29 32H20L23.8 15.8Q11 21 9.8 28L9 32H1Z" />
+          <path d="M0 2H6L5 6Z" />
+        </svg>
+        <span class="wordmark">Hirvello</span>
+        <i class="top-icon" data-icon="bell"></i>
+        <span class="avatar initials me">AK</span>
+      </header>
+
+      <!-- The sidebar as an icon rail: the recruiter workspace's items, icons and order. -->
+      <nav id="rail">
+        <span id="railPill"></span>
+        <i class="rail-icon" data-nav="today" data-icon="inbox"></i>
+        <i class="rail-icon" data-nav="candidates" data-icon="users-round"></i>
+        <i class="rail-icon" data-nav="screening" data-icon="scan-search"></i>
+        <i class="rail-icon" data-nav="jobs" data-icon="briefcase-business"></i>
+        <i class="rail-icon" data-nav="interviews" data-icon="calendar-days"></i>
+        <i class="rail-icon" data-nav="messages" data-icon="message-square-text"></i>
+        <i class="rail-icon" data-nav="analytics" data-icon="chart-column"></i>
+        <i class="rail-icon" data-nav="bobby" data-icon="sparkles"></i>
+        <i class="rail-icon" data-nav="settings" data-icon="settings"></i>
+      </nav>
+
+      <div id="view">
+        <!-- Jobs (JobsBoard): the roles, and Create job. -->
+        <section class="page" id="pageJobs">
+          <h1 class="title">Jobs</h1>
+          <p class="sub"><span id="jobsOpen">2</span> open roles · 9 candidates in the pipeline</p>
+          <span class="btn primary md" id="btnCreate"><i data-icon="plus"></i>Create job</span>
+          <div class="chips">
+            <span class="chip on">All <span id="chipAll">(2)</span></span><span class="chip">Open <span id="chipOpen">(2)</span></span><span class="chip">Draft (0)</span><span class="chip">Closed (0)</span>
+          </div>
+          <a class="job" id="jobNew">
+            <span class="job-dept">Design</span>
+            <span class="job-title">Product Designer</span>
+            <span class="badge open">Open</span>
+            <span class="job-summary">Shape how hiring teams and candidates use Hirvello.</span>
+            <span class="job-meta"><i data-icon="map-pin"></i>London, UK<i data-icon="user-round"></i>Alex Kim</span>
+            <span class="stages"></span>
+            <span class="job-foot"><span><b>0</b> candidates</span><span>Opened just now</span></span>
+          </a>
+          <a class="job" id="jobCs">
+            <span class="job-dept">Customer Success</span>
+            <span class="job-title">Customer Success Lead</span>
+            <span class="badge open">Open</span>
+            <span class="job-summary">Help new customers hire well from their first week.</span>
+            <span class="job-meta"><i data-icon="map-pin"></i>London, UK<i data-icon="user-round"></i>Priya Shah</span>
+            <span class="stages"><i class="st-sourced" style="flex: 2"></i><i class="st-screening" style="flex: 1"></i><i class="st-interview" style="flex: 1"></i><i class="st-offer" style="flex: 1"></i></span>
+            <span class="job-foot"><span><b>5</b> candidates</span><span>Opened 2 weeks ago</span></span>
+          </a>
+          <a class="job" id="jobData">
+            <span class="job-dept">Operations</span>
+            <span class="job-title">Data Analyst</span>
+            <span class="badge open">Open</span>
+            <span class="job-summary">Turn pipeline data into clear, fair hiring decisions.</span>
+            <span class="job-meta"><i data-icon="map-pin"></i>Remote<i data-icon="user-round"></i>Sam Rivera</span>
+            <span class="stages"><i class="st-sourced" style="flex: 2"></i><i class="st-screening" style="flex: 1"></i><i class="st-interview" style="flex: 1"></i></span>
+            <span class="job-foot"><span><b>4</b> candidates</span><span>Opened 5 days ago</span></span>
+          </a>
+        </section>
+
+        <!-- The job's board (JobPipeline): its applicants by stage. Cards are placed by timeline.js. -->
+        <section class="page" id="pageBoard">
+          <span class="back"><i data-icon="arrow-left"></i>Jobs</span>
+          <h1 class="board-title">Product Designer <span class="badge open">Open</span></h1>
+          <p class="board-meta"><i data-icon="map-pin"></i>London, UK · Full-time<i data-icon="user-round"></i>Hiring manager: Alex Kim<span class="sep">·</span>Opened just now</p>
+          <div id="columns">
+            <div class="column" style="left: 0"><h2><i class="dot st-sourced"></i>Sourced<span class="count" id="countSourced">0</span></h2><p class="empty" id="emptySourced">No one here yet</p></div>
+            <div class="column" style="left: 176px"><h2><i class="dot st-screening"></i>Screening<span class="count">0</span></h2><p class="empty">No one here yet</p></div>
+            <div class="column" style="left: 352px"><h2><i class="dot st-interview"></i>Interview<span class="count">0</span></h2><p class="empty">No one here yet</p></div>
+            <div class="column" style="left: 528px"><h2><i class="dot st-offer"></i>Offer<span class="count">0</span></h2><p class="empty">No one here yet</p></div>
+            <div class="card" data-applicant="0"><img class="avatar" src="avatars/maya-chen.jpg" alt="" /><b>Maya Chen</b><span>Applied on the Hirvello job board</span></div>
+            <div class="card" data-applicant="1"><img class="avatar" src="avatars/ethan-brooks.jpg" alt="" /><b>Ethan Brooks</b><span>Applied on the Hirvello job board</span></div>
+            <div class="card" data-applicant="2"><img class="avatar" src="avatars/laura-park.jpg" alt="" /><b>Laura Park</b><span>Applied on the Hirvello job board</span></div>
+            <div class="card" data-applicant="3"><img class="avatar" src="avatars/jordan-mills.jpg" alt="" /><b>Jordan Mills</b><span>Applied on the Hirvello job board</span></div>
+            <div class="card" data-applicant="4"><img class="avatar" src="avatars/sofia-reyes.jpg" alt="" /><b>Sofia Reyes</b><span>Applied on the Hirvello job board</span></div>
+          </div>
+        </section>
+
+        <!-- Screening (ScreeningWorkspace): evidence against the job's approved criteria. People decide. -->
+        <section class="page" id="pageScreen">
+          <h1 class="title">Screening</h1>
+          <p class="sub wrap">Evidence from each applicant's own material against the job's approved criteria. People decide.</p>
+          <div class="actions-right">
+            <span class="btn secondary sm" id="btnCriteria"><i data-icon="list-checks"></i>Criteria</span>
+            <span class="btn primary sm" id="btnScreen"><i data-icon="circle-play" id="screenIcon"></i><i data-icon="loader-circle" id="screenSpin"></i>Screen all</span>
+          </div>
+
+          <div id="queue">
+            <div class="row" data-row="0"><b>Maya Chen</b><span class="meta">Sourced · Applied Jan 5</span><span class="tag">Advance</span><span class="dots" data-dots="shown partly shown"></span><span class="wait">Not screened yet</span><span class="shine"></span></div>
+            <div class="row" data-row="1"><b>Ethan Brooks</b><span class="meta">Sourced · Applied Jan 5</span><span class="tag">Advance</span><span class="dots" data-dots="partly related none"></span><span class="wait">Not screened yet</span><span class="shine"></span></div>
+            <div class="row" data-row="2"><b>Laura Park</b><span class="meta">Sourced · Applied Jan 5</span><span class="tag">Advance</span><span class="dots" data-dots="shown shown shown"></span><span class="wait">Not screened yet</span><span class="shine"></span></div>
+            <div class="row" data-row="3"><b>Jordan Mills</b><span class="meta">Sourced · Applied Jan 5</span><span class="tag">Advance</span><span class="dots" data-dots="shown clarify partly"></span><span class="wait">Not screened yet</span><span class="shine"></span></div>
+            <div class="row" data-row="4"><b>Sofia Reyes</b><span class="meta">Sourced · Applied Jan 5</span><span class="tag">Advance</span><span class="dots" data-dots="shown shown related"></span><span class="wait">Not screened yet</span><span class="shine"></span></div>
+          </div>
+
+          <div id="choose" class="panel-box">
+            <span class="choose-icon"><i data-icon="scan-search"></i></span>
+            <b>Choose an applicant</b>
+            <span>Their material, the evidence for each criterion, and your notes, questions and decision appear here.</span>
+          </div>
+
+          <div id="evidence">
+            <div class="who"><img class="avatar" src="avatars/laura-park.jpg" alt="" /><b>Laura Park</b><span>Product Designer · Sourced</span></div>
+            <div class="box" id="criteria">
+              <h3>Criteria (version 1)</h3>
+              <ul>
+                <li><span class="crit">Figma prototyping</span><span class="status shown">Shown</span><q>“Prototyped the booking flow in Figma, tested weekly”</q></li>
+                <li><span class="crit">Design systems</span><span class="status shown">Shown</span><q>“Led our design system across web and mobile”</q></li>
+                <li><span class="crit">User research <em>· preferred</em></span><span class="status shown">Shown</span><q>“Ran twelve usability studies with customers”</q></li>
+              </ul>
+            </div>
+            <div class="box" id="decision">
+              <h3>Your decision</h3>
+              <div class="choices"><span class="choice" id="chAdvance">Advance</span><span class="choice">Hold</span><span class="choice">Decline</span></div>
+              <label id="noteLabel">Note</label>
+              <span class="input area" id="note"><span class="val"></span><span class="caret"></span></span>
+              <span class="btn primary sm" id="btnRecord"><i data-icon="pen-line"></i><span id="recordLabel">Add note</span></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Candidates (CandidatesWorkspace): the pipeline's people. Laura's panel opens from here as a sheet. -->
+        <section class="page" id="pageCands">
+          <h1 class="greet"><span>Good morning,</span>Alex</h1>
+          <p class="sub" id="candsSub">Here’s what’s happening with your hiring pipeline.</p>
+          <span class="search"><i data-icon="search"></i>Search candidates</span>
+          <span class="btn primary md" id="btnAdd"><i data-icon="plus"></i>Add candidate</span>
+          <div id="table">
+            <div class="thead"><span>Name</span><span>Stage</span><span>Last activity</span></div>
+            <div class="trow" id="rowLaura"><span class="check"></span><img class="avatar" src="avatars/laura-park.jpg" alt="" /><span class="who"><b>Laura Park</b><span>Product Designer</span></span><span class="badge stage sourced" id="lauraStage">Sourced</span><span class="last">Applied on the Hirvello job board</span><i data-icon="ellipsis-vertical"></i></div>
+            <div class="trow"><span class="check"></span><img class="avatar" src="avatars/sofia-reyes.jpg" alt="" /><span class="who"><b>Sofia Reyes</b><span>Product Designer</span></span><span class="badge stage sourced">Sourced</span><span class="last">Applied on the Hirvello job board</span><i data-icon="ellipsis-vertical"></i></div>
+            <div class="trow"><span class="check"></span><img class="avatar" src="avatars/jordan-mills.jpg" alt="" /><span class="who"><b>Jordan Mills</b><span>Product Designer</span></span><span class="badge stage sourced">Sourced</span><span class="last">Applied on the Hirvello job board</span><i data-icon="ellipsis-vertical"></i></div>
+            <div class="trow"><span class="check"></span><img class="avatar" src="avatars/ethan-brooks.jpg" alt="" /><span class="who"><b>Ethan Brooks</b><span>Product Designer</span></span><span class="badge stage sourced">Sourced</span><span class="last">Applied on the Hirvello job board</span><i data-icon="ellipsis-vertical"></i></div>
+            <div class="trow"><span class="check"></span><img class="avatar" src="avatars/maya-chen.jpg" alt="" /><span class="who"><b>Maya Chen</b><span>Product Designer</span></span><span class="badge stage sourced">Sourced</span><span class="last">Applied on the Hirvello job board</span><i data-icon="ellipsis-vertical"></i></div>
+            <div class="trow"><span class="check"></span><span class="avatar initials">NP</span><span class="who"><b>Noah Patel</b><span>Data Analyst</span></span><span class="badge stage interview">Interview</span><span class="last">Moved to Interview</span><i data-icon="ellipsis-vertical"></i></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="scrim" id="scrim"></div>
+
+      <!-- Laura's panel (CandidateDetail as a sheet). -->
+      <aside id="sheet">
+        <span class="icon-btn" id="sheetClose"><i data-icon="x"></i></span>
+        <img class="avatar" id="sheetAvatar" src="avatars/laura-park.jpg" alt="" />
+        <b id="sheetName">Laura Park</b>
+        <span id="sheetRole">Product Designer · London, UK</span>
+        <span class="icon-btn boxed" id="btnMore"><i data-icon="ellipsis-vertical"></i></span>
+        <div id="steps">
+          <span class="track"><span class="fill" id="stepFill"></span></span>
+          <span class="step" data-step="0"><span class="mark"><i data-icon="check"></i></span><span class="label">Sourced</span></span>
+          <span class="step" data-step="1"><span class="mark"><i data-icon="check"></i></span><span class="label">Screening</span></span>
+          <span class="step" data-step="2"><span class="mark"><i data-icon="check"></i></span><span class="label">Interview</span></span>
+          <span class="step" data-step="3"><span class="mark"><i data-icon="check"></i></span><span class="label">Offer</span></span>
+        </div>
+        <div id="actions">
+          <span class="btn secondary sm"><i data-icon="message-square-text"></i>Message</span>
+          <span class="btn secondary sm ai"><i data-icon="sparkles"></i>Draft with AI</span>
+          <span class="btn secondary sm" id="btnSchedule"><i data-icon="calendar-plus"></i>Schedule interview</span>
+        </div>
+        <div id="tabs"><span class="tab on">Application</span><span class="tab">Interviews</span><span class="tab">Messages</span><span class="tab">Activity</span></div>
+        <p id="appLine"><b>Product Designer</b> · <span id="appStage">Sourced</span> · applied Jan 5<span class="badge ok">On track</span></p>
+        <div class="stat" id="statNext">
+          <i data-icon="calendar-clock"></i><span class="stat-label">Next step</span>
+          <b class="stat-value" id="nextValue">Nothing scheduled</b><span class="stat-hint" id="nextHint">Plan the next touchpoint</span>
+        </div>
+        <div class="stat" id="statSource">
+          <i data-icon="link-2"></i><span class="stat-label">Source</span>
+          <b class="stat-value">Careers site</b><span class="stat-hint">Added in Hirvello</span>
+        </div>
+        <h3 id="recent">Recent activity <span>View all</span></h3>
+      </aside>
+
+      <!-- The ⋮ menu (CandidateActionsMenu) and its Move to stage submenu. -->
+      <div class="menu" id="menu">
+        <span class="item"><i data-icon="user-round"></i>View full profile</span>
+        <span class="item"><i data-icon="message-square-text"></i>Message Laura</span>
+        <span class="item"><i data-icon="message-square-reply"></i>Enable candidate messaging</span>
+        <span class="separator"></span>
+        <span class="item" id="itemMove"><i data-icon="arrow-right-left"></i>Move to stage<i class="chev" data-icon="chevron-right"></i></span>
+        <span class="item"><i data-icon="copy"></i>Copy email</span>
+        <span class="separator"></span>
+        <span class="item danger"><i data-icon="archive"></i>Archive candidate</span>
+      </div>
+      <div class="menu" id="submenu">
+        <span class="item radio" data-stage="sourced">Sourced<i class="tick" data-icon="check"></i></span>
+        <span class="item radio" data-stage="screening">Screening<i class="tick" data-icon="check"></i></span>
+        <span class="item radio" data-stage="interview">Interview<i class="tick" data-icon="check"></i></span>
+        <span class="item radio" data-stage="offer">Offer<i class="tick" data-icon="check"></i></span>
+        <span class="item radio" data-stage="hired">Hired<i class="tick" data-icon="check"></i></span>
+      </div>
+
+      <div class="scrim" id="scrimModal"></div>
+
+      <!-- Create a job (CreateJobDialog with JobForm). -->
+      <div class="dialog" id="dlgCreate">
+        <h2>Create a job</h2>
+        <span class="icon-btn close"><i data-icon="x"></i></span>
+        <p class="desc">It opens straight away. Candidates find it on the Hirvello job board and apply with their résumé.</p>
+        <div class="field full"><label>Job title <em>*</em></label><span class="input" id="inTitle"><span class="val"></span><span class="caret"></span></span></div>
+        <div class="field"><label>Department</label><span class="input" id="inDept"><span class="val"></span><span class="caret"></span></span></div>
+        <div class="field"><label>Location</label><span class="input" id="inLocation"><span class="ph">London, UK</span><span class="val"></span><span class="caret"></span></span></div>
+        <div class="field"><label>Employment type</label><span class="input select">Full-time<i data-icon="chevron-down"></i></span></div>
+        <div class="field"><label>Work arrangement</label><span class="input select">Not specified<i data-icon="chevron-down"></i></span></div>
+        <div class="foot"><span class="btn ghost sm">Cancel</span><span class="btn primary sm" id="btnCreateSubmit">Create job</span></div>
+      </div>
+
+      <!-- Schedule an interview (ScheduleInterviewDialog). -->
+      <div class="dialog" id="dlgSchedule">
+        <h2>Schedule an interview with Laura</h2>
+        <span class="icon-btn close"><i data-icon="x"></i></span>
+        <p class="desc">For their Product Designer application. It's added to their timeline and their portal; no calendar invitation is sent. Send the details from Messages: nothing goes out automatically.</p>
+        <div class="field full"><label>Title <em>*</em></label><span class="input" id="inInterview"><span class="ph">Technical interview</span><span class="val"></span><span class="caret"></span></span></div>
+        <div class="field"><label>Date and time <em>*</em></label><span class="input">01/12/2027, 10:00 AM</span></div>
+        <div class="field"><label>Length</label><span class="input select">60 minutes<i data-icon="chevron-down"></i></span></div>
+        <div class="field"><label>Format</label><span class="input select">Video call<i data-icon="chevron-down"></i></span></div>
+        <div class="field"><label>Interviewers</label><span class="input"><span class="ph">Maya Okafor, Leo Brandt</span></span></div>
+        <div class="foot ruled"><span class="btn secondary sm">Cancel</span><span class="btn primary sm" id="btnScheduleSubmit">Schedule interview</span></div>
+      </div>
+
+      <!-- Toasts (Toaster), bottom right. -->
+      <div class="toast" id="toast0"><i data-icon="circle-check"></i><span class="t"><b>Product Designer is open</b><span>It's on the Hirvello job board now.</span></span><span class="action">View</span><i class="x" data-icon="x"></i></div>
+      <div class="toast" id="toast1"><i data-icon="circle-check"></i><span class="t"><b>Screened 5 applications</b><span>Evidence only: nobody was moved or rejected.</span></span><i class="x" data-icon="x"></i></div>
+      <div class="toast" id="toast2"><i data-icon="circle-check"></i><span class="t"><b>Laura moved to Interview</b></span><i class="x" data-icon="x"></i></div>
+      <div class="toast" id="toast3"><i data-icon="circle-check"></i><span class="t"><b>Portfolio review scheduled</b><span>Tomorrow · 10:00 AM</span></span><i class="x" data-icon="x"></i></div>
+      <div class="toast" id="toast4"><i data-icon="circle-check"></i><span class="t"><b>Laura moved to Hired</b></span><i class="x" data-icon="x"></i></div>
+
+      <span id="ripple"></span>
+      <div id="cursor">
+        <svg viewBox="0 0 16 22" aria-hidden="true">
+          <path d="M1.2 1.2V17.6L5.3 13.9 8.2 20.4 11 19.1 8.2 12.8H13.8Z" fill="#0b1519" stroke="#fdfefe" stroke-width="1.3" stroke-linejoin="round" />
+        </svg>
+      </div>
+    </div>
+
+    <script src="icons.js"></script>
+    <script src="timeline.js"></script>
+  </body>
+</html>

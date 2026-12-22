@@ -146,5 +146,6 @@ export const POST_SLUGS_QUERY = `*[${LIVE_POST}].slug.current`;
 
 export const SITEMAP_QUERY = `{
   "posts": *[${LIVE_POST} && seo.noIndex != true]{"slug": slug.current, "updatedAt": coalesce(updatedAt, _updatedAt)},
+  "landings": *[_type == "landingPage" && defined(slug.current) && seo.noIndex != true]{"slug": slug.current, "updatedAt": _updatedAt},
   "hidden": *[(_id in ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage"] || _type == "routeSeo") && seo.noIndex == true]{_id, route}
 }`;

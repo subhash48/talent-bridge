@@ -3,7 +3,8 @@ import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/lib/cms/metadata";
 
 /*
- * What goes in /sitemap.xml and what robots.txt keeps crawlers out of. Pure, so tests/cms.test.mjs can check both.
+ * What goes in /sitemap.xml (the website's pages, its landing pages and its live articles, less anything hidden from
+ * search engines) and what robots.txt keeps crawlers out of. Pure, so tests/cms.test.mjs can check both.
  */
 
 /** The public website's pages, in the order a visitor meets them. */
@@ -54,18 +55,30 @@ export const PRIVATE_PATHS = [
   "/demo/",
 ];
 
-type SitemapContent = { posts?: { slug?: string; updatedAt?: string }[]; hidden?: { _id?: string; route?: string }[] } | null;
+type Dated = { slug?: string; updatedAt?: string };
+type SitemapContent = { posts?: Dated[]; landings?: Dated[]; hidden?: { _id?: string; route?: string }[] } | null;
+
+const SLUG = /^[a-z0-9-]{1,120}$/;
+const usable = (items: Dated[] | undefined) => (items ?? []).filter((item): item is { slug: string; updatedAt?: string } => Boolean(item.slug && SLUG.test(item.slug)));
+// A landing page's address can't be one of the website's own (the Studio refuses those); checked again here.
+const OWN_FIRST_SEGMENTS = new Set([...PUBLIC_PAGES, "/blog", ...PRIVATE_PATHS].map((path) => path.split("/")[1]).filter(Boolean));
 
 export function sitemapEntries(content: SitemapContent, base: string): MetadataRoute.Sitemap {
   const hidden = new Set(
     (content?.hidden ?? []).map((doc) => (doc.route ? doc.route : doc._id ? PAGE_DOCUMENTS[doc._id.replace(/^drafts\./, "")] : undefined)).filter(Boolean),
   );
-  const posts = (content?.posts ?? []).filter((post): post is { slug: string; updatedAt?: string } => Boolean(post.slug && /^[a-z0-9-]{1,120}$/.test(post.slug)));
-  const pages: MetadataRoute.Sitemap = PUBLIC_PAGES.filter((path) => !hidden.has(path)).map((path) => ({
-    url: absoluteUrl(path, base),
-    changeFrequency: path === "/" || path === "/jobs" ? "daily" : "monthly",
-    priority: path === "/" ? 1 : 0.7,
-  }));
+  const posts = usable(content?.posts);
+  const landings: MetadataRoute.Sitemap = usable(content?.landings)
+    .filter((landing) => !OWN_FIRST_SEGMENTS.has(landing.slug))
+    .map((landing) => ({ url: absoluteUrl(`/${landing.slug}`, base), changeFrequency: "monthly" as const, priority: 0.6, ...(landing.updatedAt ? { lastModified: landing.updatedAt } : {}) }));
+  const pages: MetadataRoute.Sitemap = [
+    ...PUBLIC_PAGES.filter((path) => !hidden.has(path)).map((path) => ({
+      url: absoluteUrl(path, base),
+      changeFrequency: path === "/" || path === "/jobs" ? ("daily" as const) : ("monthly" as const),
+      priority: path === "/" ? 1 : 0.7,
+    })),
+    ...landings,
+  ];
   if (!posts.length || hidden.has("/blog")) return pages;
   const newest = posts.map((post) => post.updatedAt).filter(Boolean).sort().at(-1);
   return [

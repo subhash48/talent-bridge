@@ -140,6 +140,15 @@ test("the sitemap lists public pages and published articles, never hidden pages 
   assert.ok(!urls.includes("https://www.hirvello.com/for-candidates") && !urls.includes("https://www.hirvello.com/pricing"));
 });
 
+test("the sitemap lists published landing pages, never a hidden one or one at a reserved address", () => {
+  const base = "https://www.hirvello.com";
+  const urls = sitemapEntries({ landings: [{ slug: "spring-hiring", updatedAt: "2026-12-20T00:00:00Z" }, { slug: "pricing" }, { slug: "recruiter" }, { slug: "Bad Slug" }] }, base).map((entry) => entry.url);
+  assert.ok(urls.includes("https://www.hirvello.com/spring-hiring"));
+  assert.equal(urls.filter((url) => url === "https://www.hirvello.com/pricing").length, 1, "the real Pricing page, once");
+  assert.ok(!urls.some((url) => /\/recruiter$|Bad/.test(url)));
+  assert.equal(sitemapEntries({ landings: [{ slug: "spring-hiring", updatedAt: "2026-12-20T00:00:00Z" }] }, base).at(-1).lastModified, "2026-12-20T00:00:00Z");
+});
+
 test("robots.txt opens the website, closes private areas, and closes preview deployments entirely", () => {
   const production = robotsRules("https://www.hirvello.com", "production");
   assert.equal(production.sitemap, "https://www.hirvello.com/sitemap.xml");

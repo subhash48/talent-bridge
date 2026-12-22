@@ -84,5 +84,9 @@ export async function routeMetadata(path: string, fallback: { title: string; des
 }
 
 export const getSitemapContent = cache(() =>
-  cmsFetch<{ posts: { slug: string; updatedAt?: string }[]; hidden: { _id: string; route?: string }[] }>(SITEMAP_QUERY, {}, "sitemap"),
+  cmsFetch<{ posts: { slug: string; updatedAt?: string }[]; landings: { slug: string; updatedAt?: string }[]; hidden: { _id: string; route?: string }[] }>(
+    SITEMAP_QUERY,
+    {},
+    "sitemap",
+  ),
 );

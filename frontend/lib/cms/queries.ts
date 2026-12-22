@@ -89,6 +89,13 @@ export const PRICING_PAGE_QUERY = `*[_id == "pricingPage"][0]{
   comparisonTitle, creditsTitle, creditsIntro, ${FAQS}, ${SEO}
 }`;
 
+// A landing page (hirvello.com/<slug>): built entirely from page builder sections.
+export const LANDING_PAGE_QUERY = `*[_type == "landingPage" && slug.current == $slug][0]{
+  _id, title, "slug": slug.current, ${sectionsProjection("sections")}, ${SEO}
+}`;
+
+export const LANDING_SLUGS_QUERY = `*[_type == "landingPage" && defined(slug.current)].slug.current`;
+
 export const ROUTE_SEO_QUERY = `*[_type == "routeSeo" && route == $route][0]{${SEO}}.seo`;
 
 // A post is public once it's published in the Studio and its publication date has come. Preview mode shows the rest.

@@ -26,7 +26,7 @@ import { API_VERSION } from "./env";
  */
 
 /** Every type the marketing team edits (lists across types use it). */
-const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "designSettings", "routeSeo", "post", "author", "category", "faq", "sectionBlock"];
+const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "designSettings", "routeSeo", "post", "author", "category", "faq", "sectionBlock", "landingPage"];
 const TYPES = JSON.stringify(MARKETING_TYPES);
 
 
@@ -51,6 +51,7 @@ export const structure: StructureResolver = (S) => {
             .items(PAGE_SINGLETONS.map((singleton) => singletonItem(S, singleton))),
         ),
 
+      S.documentTypeListItem("landingPage").title("Landing pages"),
       S.documentTypeListItem("sectionBlock").title("Reusable sections"),
       singletonItem(S, { id: "designSettings", title: "Design & Branding" }).icon(ColorWheelIcon),
 

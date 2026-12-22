@@ -69,7 +69,7 @@ function Headline({ section, level, appearance }: { section: CmsSection; level: 
     <div className={cn(appearance.align === "center" && "mx-auto flex flex-col items-center")}>
       {eyebrow && <Eyebrow tone={appearance.background === "brand" ? "dark" : "light"}>{eyebrow}</Eyebrow>}
       {title && (
-        <Heading className={cn(eyebrow && "mt-6", sectionTitle, level === "h1" ? "text-[clamp(2.5rem,5vw,4.5rem)]" : "text-[clamp(2rem,3.6vw,3.25rem)]", appearance.align === "center" && "max-w-[20ch]")}>
+        <Heading className={cn(eyebrow && "mt-6", sectionTitle, level === "h1" ? "text-[clamp(2.5rem,5vw,4.5rem)]" : "text-[clamp(2rem,3.6vw,3.25rem)]", "leading-[1.04]", appearance.align === "center" && "max-w-[20ch]")}>
           <AccentText text={title} accent={section.accent} />
         </Heading>
       )}

@@ -9,6 +9,8 @@ import {
   CANDIDATES_PAGE_QUERY,
   DESIGN_QUERY,
   HOME_PAGE_QUERY,
+  LANDING_PAGE_QUERY,
+  LANDING_SLUGS_QUERY,
   POST_QUERY,
   POST_SLUGS_QUERY,
   POSTS_QUERY,
@@ -24,6 +26,7 @@ import type {
   CandidatesPageContent,
   CmsSeo,
   HomePageContent,
+  LandingPageContent,
   Post,
   PostSummary,
   PricingPageContent,
@@ -45,6 +48,13 @@ export const getCandidatesPage = cache(() => cmsFetch<CandidatesPageContent>(CAN
 export const getSmallBusinessPage = cache(() => cmsFetch<SmallBusinessPageContent>(SMALL_BUSINESS_PAGE_QUERY, {}, "small business page"));
 export const getPricingPage = cache(() => cmsFetch<PricingPageContent>(PRICING_PAGE_QUERY, {}, "pricing page"));
 export const getRouteSeo = cache((route: string) => cmsFetch<CmsSeo>(ROUTE_SEO_QUERY, { route }, `SEO for ${route}`));
+
+/** A landing page's address: lowercase words and hyphens only, so nothing else is ever asked for. */
+export const LANDING_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const getLandingPage = cache((slug: string) =>
+  LANDING_SLUG.test(slug) && slug.length <= 60 ? cmsFetch<LandingPageContent>(LANDING_PAGE_QUERY, { slug }, `landing page ${slug}`) : Promise.resolve(null),
+);
+export const getLandingSlugs = cache(async () => ((await cmsFetch<string[]>(LANDING_SLUGS_QUERY, {}, "landing page addresses")) ?? []).filter((slug) => LANDING_SLUG.test(slug)));
 
 export const getPosts = cache(async () => (await cmsFetch<PostSummary[]>(POSTS_QUERY, {}, "articles")) ?? []);
 export const getPost = cache((slug: string) =>

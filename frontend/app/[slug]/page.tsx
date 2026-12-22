@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { Sections } from "@/components/cms/sections/Sections";
+import { SitePage } from "@/components/site/SitePage";
+import { getLandingPage, getLandingSlugs, getSiteSettings } from "@/lib/cms/content";
+import { buildMetadata } from "@/lib/cms/metadata";
+import { lines } from "@/lib/cms/shape";
+
+/*
+ * A landing page from the Marketing Studio (hirvello.com/<address>): page builder sections, top to bottom, the first
+ * one's headline the page's h1. Only addresses no other page has reach this route (Next.js matches its own pages and
+ * redirects first, and the Studio refuses reserved addresses). No published page at the address: the usual 404.
+ */
+
+type Props = { params: Promise<{ slug: string }> };
+
+export async function generateStaticParams() {
+  return (await getLandingSlugs()).map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const [page, settings] = await Promise.all([getLandingPage(slug), getSiteSettings()]);
+  if (!page) return {};
+  const firstTitle = page.sections?.find((section) => !section.hidden && section.title)?.title;
+  return buildMetadata({
+    path: `/${slug}`,
+    fallback: { title: page.title?.trim() || (firstTitle ? lines(firstTitle).join(" ") : "Hirvello"), description: page.seo?.description ?? "" },
+    seo: page.seo,
+    settings,
+  });
+}
+
+export default async function LandingPage({ params }: Props) {
+  const { slug } = await params;
+  const page = await getLandingPage(slug);
+  if (!page) notFound();
+  return (
+    <SitePage previewPath={`/${slug}`}>
+      <Sections sections={page.sections} document={{ id: page._id, type: "landingPage", field: "sections" }} h1First />
+    </SitePage>
+  );
+}

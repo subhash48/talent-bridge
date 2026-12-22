@@ -24,6 +24,7 @@ export const presentationOptions: PresentationPluginOptions = {
     mainDocuments: defineDocuments([
       ...PAGE_ROUTES.map(({ route, id }) => ({ route, filter: `_id == "${id}"` })),
       { route: "/blog/:slug", filter: `_type == "post" && slug.current == $slug` },
+      { route: "/:slug", filter: `_type == "landingPage" && slug.current == $slug` },
     ]),
     locations: {
       ...Object.fromEntries(PAGE_ROUTES.map(({ route, id, title }) => [id, defineLocations({ locations: [{ title, href: route }] })])),
@@ -37,6 +38,10 @@ export const presentationOptions: PresentationPluginOptions = {
             { title: "Blog", href: "/blog" },
           ],
         }),
+      }),
+      landingPage: defineLocations({
+        select: { title: "title", slug: "slug.current" },
+        resolve: (doc) => ({ locations: doc?.slug ? [{ title: doc.title || "Landing page", href: `/${doc.slug}` }] : [] }),
       }),
       faq: defineLocations({ message: "Shown at the foot of each page or article it's added to." }),
       siteSettings: defineLocations({ message: "Used by every page without its own SEO." }),

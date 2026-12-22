@@ -98,20 +98,36 @@ export const ctaLink = defineType({
       title: "Leads to",
       type: "string",
       initialValue: "page",
-      options: { list: [{ title: "A page of the website", value: "page" }, { title: "An article", value: "post" }], layout: "radio", direction: "horizontal" },
+      options: {
+        list: [
+          { title: "A page of the website", value: "page" },
+          { title: "A landing page", value: "landing" },
+          { title: "An article", value: "post" },
+        ],
+        layout: "radio",
+        direction: "horizontal",
+      },
     }),
     defineField({
       name: "page",
       title: "Page",
       type: "string",
       options: { list: APPROVED_DESTINATIONS.map(({ title, value }) => ({ title, value })) },
-      hidden: ({ parent }) => (parent as { kind?: string } | undefined)?.kind === "post",
+      hidden: ({ parent }) => ["post", "landing"].includes((parent as { kind?: string } | undefined)?.kind ?? ""),
       validation: (rule) =>
         rule.custom((value: string | undefined, context) => {
-          if ((context.parent as { kind?: string } | undefined)?.kind === "post") return true;
+          if (["post", "landing"].includes((context.parent as { kind?: string } | undefined)?.kind ?? "")) return true;
           if (!value) return "Choose where the button leads.";
           return isApprovedDestination(value) ? true : "Choose one of the website's pages.";
         }),
+    }),
+    defineField({
+      name: "landing",
+      title: "Landing page",
+      type: "reference",
+      to: [{ type: "landingPage" }],
+      hidden: ({ parent }) => (parent as { kind?: string } | undefined)?.kind !== "landing",
+      validation: (rule) => rule.custom((value, context) => ((context.parent as { kind?: string } | undefined)?.kind === "landing" && !value ? "Choose the landing page." : true)),
     }),
     defineField({
       name: "post",
@@ -122,7 +138,10 @@ export const ctaLink = defineType({
       validation: (rule) => rule.custom((value, context) => ((context.parent as { kind?: string } | undefined)?.kind === "post" && !value ? "Choose the article." : true)),
     }),
   ],
-  preview: { select: { title: "label", page: "page", post: "post.title" }, prepare: ({ title, page, post }) => ({ title: title || "Button", subtitle: post ?? page ?? "" }) },
+  preview: {
+    select: { title: "label", page: "page", post: "post.title", landing: "landing.slug.current" },
+    prepare: ({ title, page, post, landing }) => ({ title: title || "Button", subtitle: post ?? (landing ? `/${landing}` : page) ?? "" }),
+  },
 });
 
 const accentField = defineField({

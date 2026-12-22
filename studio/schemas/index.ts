@@ -1,5 +1,6 @@
 import { author, category, faq, post } from "./content";
 import { designSettings } from "./design";
+import { landingPage } from "./landing";
 import {
   ctaLink,
   ctaSection,
@@ -26,6 +27,7 @@ export const schemaTypes = [
   pricingPage,
   siteSettings,
   designSettings,
+  landingPage,
   routeSeo,
   post,
   author,

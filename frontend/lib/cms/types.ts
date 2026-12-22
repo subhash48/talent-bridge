@@ -171,4 +171,6 @@ export type CmsSection = {
   block?: { _id?: string; title?: string; section?: CmsSection | null } | null;
 };
 
+export type LandingPageContent = { _id: string; title?: string; slug?: string; sections?: CmsSection[]; seo?: CmsSeo };
+
 export type SitemapEntry = { path: string; updatedAt?: string; noIndex?: boolean };

@@ -112,13 +112,21 @@ Inside panels and windows, labels use `panelLabel` (11px capitals, tracked).
 ## Motion
 
 Short and purposeful: 180–300ms for UI, up to 650ms for the walkthrough's slide, ease-out (`cubic-bezier(0.22,1,0.36,1)`).
-Bobby floats and blinks; the hero's cards drift a few pixels. `prefers-reduced-motion` stops every loop and turns
-transitions into cuts (global rule in `globals.css`); Meet Bobby skips its typing.
+Bobby floats and blinks. `prefers-reduced-motion` stops every loop and turns transitions into cuts (global rule in
+`globals.css`); Meet Bobby skips its typing.
+
+The home page hero's laptop plays a 20-second product demo on its display, and only the display moves: the laptop,
+the cup and the page stay still, and nothing in the hero animates in. The demo shows the recruiter workspace as it is
+(each step is mapped to its code in `media/hero-demo/README.md`, which also says how to render it). It is silent and
+looping, fetched only after the page has loaded and when the laptop is in view, paused off screen, and the button
+under the laptop pauses it until it's played again (WCAG 2.2.2). With reduced motion or Save-Data there is no video at
+all: the picture of its first frame stays.
 
 ## Photography
 
 Real photographs, never generated people, and only where the approved design has them. Today that's the three audience
-rows of "Different needs. One connected platform." (`components/site/home/audience-photos.ts`).
+rows of "Different needs. One connected platform." (`components/site/home/audience-photos.ts`) and the five applicants'
+portraits in the hero's product demo, as sample people with invented names (`media/hero-demo/README.md`).
 
 - Licensed for commercial use (the Pexels License; the Unsplash License, never Unsplash+), saved under
   `frontend/public/images/`, never hot-linked. Record each one's source page and photographer beside where it's used.
@@ -138,5 +146,5 @@ rows of "Different needs. One connected platform." (`components/site/home/audien
 ## Bobby
 
 The glossy teal orb (`public/bobby/bobby-{96,160,480}.webp`, recoloured from the original orb) with two glowing eyes
-drawn in CSS. `Bobby` for a large Bobby (the hero, the closing panel), `BobbyAvatar` beside his words. States: idle,
+drawn in CSS. `Bobby` for a large Bobby (the closing panel), `BobbyAvatar` beside his words. States: idle,
 thinking, speaking. Decorative unless given a `label`.

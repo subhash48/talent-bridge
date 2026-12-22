@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { SmallBusinessSection } from "@/components/site/SmallBusinessSection";
+import { Sections } from "@/components/cms/sections/Sections";
 import { FaqSection } from "@/components/site/FaqSection";
 import { SitePage } from "@/components/site/SitePage";
 import { getSmallBusinessPage, getSiteSettings } from "@/lib/cms/content";
@@ -22,6 +23,7 @@ export default async function ForSmallBusinessesPage() {
   return (
     <SitePage previewPath="/for-small-businesses">
       <SmallBusinessSection content={page} />
+      <Sections sections={page?.sections} document={{ id: "smallBusinessPage", type: "smallBusinessPage", field: "sections" }} />
       <FaqSection faqs={page?.faqs} />
     </SitePage>
   );

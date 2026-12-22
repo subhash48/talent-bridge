@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { CandidatesSection } from "@/components/site/CandidatesSection";
+import { Sections } from "@/components/cms/sections/Sections";
 import { FaqSection } from "@/components/site/FaqSection";
 import { SitePage } from "@/components/site/SitePage";
 import { getCandidatesPage, getSiteSettings } from "@/lib/cms/content";
@@ -22,6 +23,7 @@ export default async function ForCandidatesPage() {
   return (
     <SitePage previewPath="/for-candidates">
       <CandidatesSection content={page} />
+      <Sections sections={page?.sections} document={{ id: "candidatesPage", type: "candidatesPage", field: "sections" }} />
       <FaqSection faqs={page?.faqs} />
     </SitePage>
   );

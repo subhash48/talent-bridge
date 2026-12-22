@@ -2,6 +2,7 @@ import { Info } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Sections } from "@/components/cms/sections/Sections";
 import { FaqSection } from "@/components/site/FaqSection";
 import { PricingPlans } from "@/components/site/pricing/PricingPlans";
 import { Section } from "@/components/site/Section";
@@ -115,6 +116,7 @@ export default async function PricingPage({ searchParams }: Props) {
           .
         </p>
       </Section>
+      <Sections sections={page?.sections} document={{ id: "pricingPage", type: "pricingPage", field: "sections" }} />
       <FaqSection faqs={page?.faqs} fallback={FAQS} />
     </SitePage>
   );

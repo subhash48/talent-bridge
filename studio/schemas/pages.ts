@@ -33,6 +33,11 @@ const GROUPS = [
   { name: "publishing", title: "Publishing" },
 ];
 
+const moreSections = sectionsField("sections", "More sections", {
+  group: "layout",
+  description: "Page builder sections shown after the page's own content and before its questions and answers. Add, reorder, hide or remove them.",
+});
+
 const common = [
   faqsField("faq"),
   defineField({ name: "seo", title: "SEO and sharing", type: "seo", group: "seo" }),
@@ -222,6 +227,7 @@ export const recruitersPage = defineType({
     }),
     ctaLabelField("primaryCtaLabel", "Main button (Book a demo)", "content"),
     ctaLabelField("secondaryCtaLabel", "Second button (existing customers sign in)", "content"),
+    moreSections,
     ...common,
   ],
   preview: { prepare: () => ({ title: "For recruiters", subtitle: "/for-recruiters" }) },
@@ -269,6 +275,7 @@ export const candidatesPage = defineType({
     ctaLabelField("primaryCtaLabel", "Main button (create an account)", "content"),
     ctaLabelField("secondaryCtaLabel", "Second button (the job board)", "content"),
     ctaLabelField("tertiaryCtaLabel", "Link (candidate sign in)", "content"),
+    moreSections,
     ...common,
   ],
   preview: { prepare: () => ({ title: "For candidates", subtitle: "/for-candidates" }) },
@@ -311,6 +318,7 @@ export const smallBusinessPage = defineType({
     }),
     ctaLabelField("primaryCtaLabel", "Main button (start Simple Hire)", "content"),
     ctaLabelField("secondaryCtaLabel", "Link (sign in)", "content"),
+    moreSections,
     ...common,
   ],
   preview: { prepare: () => ({ title: "For small businesses", subtitle: "/for-small-businesses" }) },
@@ -372,6 +380,7 @@ export const pricingPage = defineType({
     pricingCopy("comparisonTitle", "Comparison heading", 60, { group: "content" }),
     pricingCopy("creditsTitle", "AI credits heading", 60, { group: "content" }),
     pricingCopy("creditsIntro", "AI credits explanation", 300, { rows: 3, group: "content" }),
+    moreSections,
     ...common,
   ],
   preview: { prepare: () => ({ title: "Pricing", subtitle: "/pricing" }) },

@@ -68,6 +68,8 @@ export type RecruitersPageContent = {
   groups?: { title?: string; items?: { name?: string; text?: string }[] }[];
   primaryCtaLabel?: string;
   secondaryCtaLabel?: string;
+  /** Page builder sections after the page's own content. */
+  sections?: CmsSection[];
   faqs?: CmsFaq[];
   seo?: CmsSeo;
 };
@@ -87,6 +89,8 @@ export type PricingPageContent = {
   comparisonTitle?: string;
   creditsTitle?: string;
   creditsIntro?: string;
+  /** Page builder sections after the page's own content. */
+  sections?: CmsSection[];
   faqs?: CmsFaq[];
   seo?: CmsSeo;
 };
@@ -100,6 +104,8 @@ export type CandidatesPageContent = {
   primaryCtaLabel?: string;
   secondaryCtaLabel?: string;
   tertiaryCtaLabel?: string;
+  /** Page builder sections after the page's own content. */
+  sections?: CmsSection[];
   faqs?: CmsFaq[];
   seo?: CmsSeo;
 };
@@ -112,6 +118,8 @@ export type SmallBusinessPageContent = {
   example?: { quote?: string; draftLabel?: string; jobTitle?: string; facts?: string[]; caption?: string };
   primaryCtaLabel?: string;
   secondaryCtaLabel?: string;
+  /** Page builder sections after the page's own content. */
+  sections?: CmsSection[];
   faqs?: CmsFaq[];
   seo?: CmsSeo;
 };

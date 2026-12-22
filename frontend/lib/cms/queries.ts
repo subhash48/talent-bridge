@@ -69,17 +69,17 @@ export const HOME_PAGE_QUERY = `*[_id == "homePage"][0]{
 }`;
 
 export const RECRUITERS_PAGE_QUERY = `*[_id == "recruitersPage"][0]{
-  eyebrow, title, intro, groups[]{title, items[]{name, text}}, primaryCtaLabel, secondaryCtaLabel, ${FAQS}, ${SEO}
+  eyebrow, title, intro, groups[]{title, items[]{name, text}}, primaryCtaLabel, secondaryCtaLabel, ${sectionsProjection("sections")}, ${FAQS}, ${SEO}
 }`;
 
 export const CANDIDATES_PAGE_QUERY = `*[_id == "candidatesPage"][0]{
   eyebrow, title, intro, features, example{title, applications[]{company, role, stage}, caption},
-  primaryCtaLabel, secondaryCtaLabel, tertiaryCtaLabel, ${FAQS}, ${SEO}
+  primaryCtaLabel, secondaryCtaLabel, tertiaryCtaLabel, ${sectionsProjection("sections")}, ${FAQS}, ${SEO}
 }`;
 
 export const SMALL_BUSINESS_PAGE_QUERY = `*[_id == "smallBusinessPage"][0]{
   eyebrow, title, intro, steps[]{label, text}, example{quote, draftLabel, jobTitle, facts, caption},
-  primaryCtaLabel, secondaryCtaLabel, ${FAQS}, ${SEO}
+  primaryCtaLabel, secondaryCtaLabel, ${sectionsProjection("sections")}, ${FAQS}, ${SEO}
 }`;
 
 // The pricing page's words. Prices, limits and plans come from the billing catalog (lib/billing/catalog.json), never from here.
@@ -87,7 +87,7 @@ const CATEGORY_COPY = `{intro, basic, plus, pro, note}`;
 export const PRICING_PAGE_QUERY = `*[_id == "pricingPage"][0]{
   eyebrow, title, accent, intro, notice,
   candidate${CATEGORY_COPY}, smallBusiness${CATEGORY_COPY}, recruiter${CATEGORY_COPY},
-  comparisonTitle, creditsTitle, creditsIntro, ${FAQS}, ${SEO}
+  comparisonTitle, creditsTitle, creditsIntro, ${sectionsProjection("sections")}, ${FAQS}, ${SEO}
 }`;
 
 // A landing page (hirvello.com/<slug>): built entirely from page builder sections.

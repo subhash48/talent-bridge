@@ -1,3 +1,4 @@
+import { stegaClean } from "@sanity/client/stega";
 import type { Metadata } from "next";
 
 import { siteUrl } from "@/lib/cms/config";
@@ -40,7 +41,9 @@ type BuildOptions = {
   base?: string;
 };
 
-export function buildMetadata({ path, fallback, seo, settings, article, base = siteUrl() }: BuildOptions): Metadata {
+export function buildMetadata(options: BuildOptions): Metadata {
+  // A preview's invisible markers belong in the page, not in its title, description or cards.
+  const { path, fallback, seo, settings, article, base = siteUrl() } = stegaClean(options);
   // The Studio's SEO title is the whole title (its preview shows exactly this), so it isn't put in the template.
   const cmsTitle = seo?.title?.trim();
   const title: Metadata["title"] = cmsTitle ? { absolute: cmsTitle } : fallback.absoluteTitle ? { absolute: fallback.absoluteTitle } : fallback.title;

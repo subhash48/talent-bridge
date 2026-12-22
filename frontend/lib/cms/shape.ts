@@ -1,14 +1,38 @@
 /*
  * Small, pure helpers that turn whatever the Marketing Studio returned into what a page can render, falling back to
  * the page's built-in copy field by field. No fetching here, so tests/cms.test.mjs covers it all.
+ *
+ * In preview, strings carry invisible markers at their end (Sanity's "stega" encoding), which is how the Studio's
+ * Preview knows which field a piece of text came from and opens it on click. Helpers that compare, trim or split text
+ * work on the visible part and keep the marker on the result, so a click still finds its field. Published content has
+ * no markers; for it these helpers behave exactly as before.
  */
+import { stegaClean } from "@sanity/client/stega";
+
 import { safeExternalUrl } from "@/lib/external-url";
 
 import type { CmsFaq } from "@/lib/cms/types";
 
+/** A string's visible text and its preview marker (empty outside preview). */
+export function splitMarker(value: string): { visible: string; marker: string } {
+  const visible = stegaClean(value);
+  return value.startsWith(visible) ? { visible, marker: value.slice(visible.length) } : { visible, marker: "" };
+}
+
+/** A value with any preview markers removed, for comparisons, settings and anything that isn't shown as text. */
+export function clean<T>(value: T): T {
+  return stegaClean(value) as T;
+}
+
+/** Trimmed, keeping the preview marker (trim alone would cut part of it: the markers include U+FEFF). */
+function trimKeep(value: string): string {
+  const { visible, marker } = splitMarker(value);
+  return visible.trim() ? visible.trim() + marker : "";
+}
+
 /** The editor's text when it has any, else the built-in copy. Whitespace-only counts as empty. */
 export function text(value: string | null | undefined, fallback: string): string {
-  return typeof value === "string" && value.trim() ? value.trim() : fallback;
+  return typeof value === "string" && trimKeep(value) ? trimKeep(value) : fallback;
 }
 
 /**
@@ -34,10 +58,11 @@ export function usableFaqs(faqs: readonly (CmsFaq | null | undefined)[] | null |
   const seen = new Set<string>();
   const out: { id: string; question: string; answer: string }[] = [];
   for (const faq of faqs ?? []) {
-    const question = faq?.question?.trim();
-    const answer = faq?.answer?.trim();
-    if (!faq || !question || !answer || seen.has(question.toLowerCase())) continue;
-    seen.add(question.toLowerCase());
+    const question = faq?.question ? trimKeep(faq.question) : "";
+    const answer = faq?.answer ? trimKeep(faq.answer) : "";
+    const key = stegaClean(question).toLowerCase();
+    if (!faq || !question || !answer || seen.has(key)) continue;
+    seen.add(key);
     out.push({ id: faq._id, question, answer });
     if (out.length === 12) break;
   }
@@ -88,7 +113,10 @@ export function safeRedirectPath(value: string | null | undefined): string {
 
 /** Splits text on line breaks the editor typed, for headings and lines that break where they asked. */
 export function lines(value: string): string[] {
-  return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const { visible, marker } = splitMarker(value);
+  const rows = visible.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (marker && rows.length) rows[rows.length - 1] += marker;
+  return rows;
 }
 
 /**
@@ -96,19 +124,26 @@ export function lines(value: string): string[] {
  * accent, or one the text doesn't contain, nothing is blue.
  */
 export function accentLines(value: string, accent?: string | null): { before: string; accent: string; after: string }[] {
-  const rows = lines(value);
-  const mark = accent?.trim();
+  const { visible, marker } = splitMarker(value);
+  const rows = lines(visible);
+  const mark = accent ? stegaClean(accent).trim() : "";
   const at = mark ? rows.findLastIndex((row) => row.includes(mark)) : -1;
-  return rows.map((row, index) => {
+  const out = rows.map((row, index) => {
     if (index !== at || !mark) return { before: row, accent: "", after: "" };
     const start = row.lastIndexOf(mark);
     return { before: row.slice(0, start), accent: mark, after: row.slice(start + mark.length) };
   });
+  // The headline's marker rides on its first piece of text, so a click anywhere on it opens the headline field.
+  if (marker && out.length) out[0] = { ...out[0], before: out[0].before + marker };
+  return out;
 }
 
 /** Paragraphs of a plain-text answer: separated by a blank line. */
 export function paragraphs(value: string): string[] {
-  return value.split(/\r?\n\s*\r?\n/).map((part) => part.replace(/\s*\r?\n\s*/g, " ").trim()).filter(Boolean);
+  const { visible, marker } = splitMarker(value);
+  const parts = visible.split(/\r?\n\s*\r?\n/).map((part) => part.replace(/\s*\r?\n\s*/g, " ").trim()).filter(Boolean);
+  if (marker && parts.length) parts[parts.length - 1] += marker;
+  return parts;
 }
 
 /** A date as "19 December 2026" (UTC, so the server and the browser agree), or null if it isn't a date. */

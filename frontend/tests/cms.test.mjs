@@ -162,3 +162,32 @@ test("the publish webhook needs a fresh, correct signature", async () => {
   assert.deepEqual(await checkWebhook(body, old, secret, now), { ok: false, status: 401, reason: "stale signature" });
   assert.equal((await checkWebhook("x".repeat(70 * 1024), good, secret, now)).status, 413);
 });
+
+test("in preview, text keeps the invisible marker that makes it clickable, and comparisons ignore it", async () => {
+  const { vercelStegaCombine } = await import("@vercel/stega");
+  const mark = (value, path) => vercelStegaCombine(value, { origin: "sanity.io", href: `/intent/edit/id=homePage;path=${path}` });
+  const title = mark("  The hiring agent that finds the\nreal ones.  ", "hero.title");
+  const accent = mark("real ones.", "hero.accent");
+  const marker = title.slice(shape.splitMarker(title).visible.length);
+  assert.ok(marker.length > 10, "the test string carries a marker");
+
+  // The accent is found despite both carrying markers, and the headline's marker survives on its first piece.
+  const rows = shape.accentLines(title, accent);
+  assert.deepEqual(rows.map((row) => [shape.clean(row.before), row.accent, row.after]), [["The hiring agent that finds the", "", ""], ["", "real ones.", ""]]);
+  assert.ok(rows[0].before.endsWith(marker));
+
+  // Trimming keeps the marker whole (it contains U+FEFF, which trim() would cut).
+  assert.equal(shape.text(title, "fallback"), "The hiring agent that finds the\nreal ones." + marker);
+  assert.equal(shape.text(mark("   ", "hero.title"), "fallback"), "fallback");
+  assert.deepEqual(shape.lines(title).map(shape.clean), ["The hiring agent that finds the", "real ones."]);
+  assert.ok(shape.lines(title).at(-1).endsWith(marker));
+  assert.ok(shape.paragraphs(mark("One.\n\nTwo.", "answer")).at(-1).length > "Two.".length);
+
+  // Duplicate questions are still caught, and structured data never carries a marker.
+  const faqs = shape.usableFaqs([{ _id: "a", question: mark("Is it free?", "q1"), answer: "Yes." }, { _id: "b", question: mark("is it free?", "q2"), answer: "Yes." }]);
+  assert.equal(faqs.length, 1);
+  assert.equal(serializeJsonLd(faqJsonLd(faqs)).includes(marker.slice(0, 4)), false);
+  assert.equal(JSON.parse(serializeJsonLd(faqJsonLd(faqs))).mainEntity[0].name, "Is it free?");
+  const meta = buildMetadata({ path: "/", fallback: { title: "T", description: "D" }, seo: { title: mark("Hirvello", "seo.title") } });
+  assert.equal(meta.title.absolute, "Hirvello");
+});

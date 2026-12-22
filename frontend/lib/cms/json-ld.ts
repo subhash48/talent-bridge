@@ -3,6 +3,8 @@
  * company: no ratings, reviews or claims the page doesn't make. FAQ data is built from exactly the questions and
  * answers rendered on the same page (components/site/FaqSection.tsx), so the two can't drift apart.
  */
+import { stegaClean } from "@sanity/client/stega";
+
 import { absoluteUrl, SITE_NAME } from "@/lib/cms/metadata";
 import { safeExternalUrl } from "@/lib/external-url";
 
@@ -15,7 +17,8 @@ const BACKSLASH = String.fromCharCode(92);
 
 /** JSON for a <script type="application/ld+json">, with UNSAFE_IN_SCRIPT written as JSON unicode escapes. */
 export function serializeJsonLd(data: JsonLd | JsonLd[]): string {
-  return JSON.stringify(data).replace(UNSAFE_IN_SCRIPT, (char) => `${BACKSLASH}u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  // A preview's invisible markers (lib/cms/shape.ts) have no place in structured data.
+  return JSON.stringify(stegaClean(data)).replace(UNSAFE_IN_SCRIPT, (char) => `${BACKSLASH}u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
 }
 
 export function organizationJsonLd({ base, sameAs, email }: { base: string; sameAs?: (string | null | undefined)[]; email?: string }): JsonLd {

@@ -6,6 +6,7 @@
     "test": "bash run.sh"
   },
   "dependencies": {
+    "@sanity/mutator": "^7.1.0",
     "@sanity/webhook": "^4.0.4",
     "axe-core": "4.10.3",
     "groq-js": "^2.0.4",

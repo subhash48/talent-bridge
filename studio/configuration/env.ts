@@ -10,8 +10,11 @@
 export const projectId = process.env.SANITY_STUDIO_PROJECT_ID?.trim() || "unconfigured";
 export const dataset = process.env.SANITY_STUDIO_DATASET?.trim() || "production";
 
-/** The public website that previews open (its /api/draft-mode/enable route checks the preview secret). */
-export const previewOrigin = (process.env.SANITY_STUDIO_PREVIEW_ORIGIN?.trim() || "https://hirvello.com").replace(/\/+$/, "");
+/**
+ * The public website that previews open (its /api/draft-mode/enable route checks the preview secret). www.hirvello.com
+ * serves it; hirvello.com only redirects there, and a redirect inside the preview frame loses draft mode's cookie.
+ */
+export const previewOrigin = (process.env.SANITY_STUDIO_PREVIEW_ORIGIN?.trim() || "https://www.hirvello.com").replace(/\/+$/, "");
 
 /**
  * Whoever asks for a review can't also approve it. On by default; a one-person team can turn it off with

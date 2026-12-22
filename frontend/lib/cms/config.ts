@@ -20,15 +20,21 @@ export const CMS_CACHE_TAG = "cms";
 const PROJECT_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 const DATASET_PATTERN = /^[a-z0-9_-]{1,64}$/;
 
+/**
+ * Where the website is served: www.hirvello.com (hirvello.com redirects there with a 308). Canonical URLs, the sitemap,
+ * robots.txt and structured data all name this host, so search engines index the address visitors end up on.
+ */
+export const DEFAULT_SITE_URL = "https://www.hirvello.com";
+
 /** The website's own address, for canonical URLs, the sitemap and structured data. No trailing slash. */
 export function siteUrl(env: Record<string, string | undefined> = process.env): string {
-  const raw = env.NEXT_PUBLIC_SITE_URL?.trim() || "https://hirvello.com";
+  const raw = env.NEXT_PUBLIC_SITE_URL?.trim() || DEFAULT_SITE_URL;
   try {
     const url = new URL(raw);
-    if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") return "https://hirvello.com";
+    if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") return DEFAULT_SITE_URL;
     return url.origin;
   } catch {
-    return "https://hirvello.com";
+    return DEFAULT_SITE_URL;
   }
 }
 

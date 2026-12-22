@@ -8,7 +8,7 @@ import { encodeSignatureHeader } from "@sanity/webhook";
 // A configured CMS, as a deployment would have it, before the modules read the environment.
 process.env.NEXT_PUBLIC_SANITY_PROJECT_ID = "abc123";
 process.env.NEXT_PUBLIC_SANITY_DATASET = "production";
-process.env.NEXT_PUBLIC_SITE_URL = "https://hirvello.com";
+process.env.NEXT_PUBLIC_SITE_URL = "https://www.hirvello.com";
 
 const { readCmsConfig, siteUrl } = await import("../lib/cms/config.ts");
 const shape = await import("../lib/cms/shape.ts");
@@ -26,9 +26,9 @@ test("the CMS is off until a valid project id is set, and the site URL is always
   assert.equal(readCmsConfig({ NEXT_PUBLIC_SANITY_PROJECT_ID: "abc123", NEXT_PUBLIC_SANITY_DATASET: "../x" }).configured, false);
   assert.equal(readCmsConfig({ NEXT_PUBLIC_SANITY_PROJECT_ID: "abc123", SANITY_API_HOST: "javascript:x" }).apiHost, undefined);
   assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: "https://www.hirvello.com/some/path/" }), "https://www.hirvello.com");
-  assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: "http://evil.example" }), "https://hirvello.com");
+  assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: "http://evil.example" }), "https://www.hirvello.com");
   assert.equal(siteUrl({ NEXT_PUBLIC_SITE_URL: "http://localhost:3100" }), "http://localhost:3100");
-  assert.equal(siteUrl({}), "https://hirvello.com");
+  assert.equal(siteUrl({}), "https://www.hirvello.com");
 });
 
 test("an editor's words replace the built-in copy only when they're usable", () => {
@@ -86,26 +86,26 @@ test("metadata falls back to the page's own words and takes the Studio's when it
   const fallback = buildMetadata({ path: "/pricing", fallback: { title: "Pricing", description: "Free in beta." } });
   assert.equal(fallback.title, "Pricing");
   assert.equal(fallback.description, "Free in beta.");
-  assert.equal(fallback.alternates.canonical, "https://hirvello.com/pricing");
-  assert.equal(fallback.openGraph.images[0].url, "https://hirvello.com/opengraph-image");
+  assert.equal(fallback.alternates.canonical, "https://www.hirvello.com/pricing");
+  assert.equal(fallback.openGraph.images[0].url, "https://www.hirvello.com/opengraph-image");
   assert.equal(fallback.robots, undefined);
 
   const cms = buildMetadata({
     path: "/pricing",
     fallback: { title: "Pricing", description: "Free in beta." },
-    seo: { title: "Hirvello pricing", description: "What it costs.", noIndex: true, socialImage: IMAGE, canonicalUrl: "https://hirvello.com/pricing-2" },
+    seo: { title: "Hirvello pricing", description: "What it costs.", noIndex: true, socialImage: IMAGE, canonicalUrl: "https://www.hirvello.com/pricing-2" },
   });
   assert.deepEqual(cms.title, { absolute: "Hirvello pricing" });
   assert.equal(cms.description, "What it costs.");
-  assert.equal(cms.alternates.canonical, "https://hirvello.com/pricing-2");
+  assert.equal(cms.alternates.canonical, "https://www.hirvello.com/pricing-2");
   assert.deepEqual(cms.robots, { index: false, follow: true });
   assert.match(cms.openGraph.images[0].url, /^https:\/\/cdn\.sanity\.io\/images\/abc123\/production\/Tb9Ew8CXIwaY6R1kjMvI0uRR-2000x1200\.jpg\?/);
   assert.equal(cms.openGraph.images[0].alt, "A team at a table");
   assert.equal(cms.twitter.card, "summary_large_image");
 
   // An unsafe canonical override is ignored: the page's own address stays canonical.
-  assert.equal(canonicalUrl("/a", "javascript:alert(1)"), "https://hirvello.com/a");
-  assert.equal(canonicalUrl("/", null), "https://hirvello.com/");
+  assert.equal(canonicalUrl("/a", "javascript:alert(1)"), "https://www.hirvello.com/a");
+  assert.equal(canonicalUrl("/", null), "https://www.hirvello.com/");
 });
 
 test("structured data can't break out of its script tag and only says what's true", () => {
@@ -114,17 +114,17 @@ test("structured data can't break out of its script tag and only says what's tru
   assert.deepEqual(JSON.parse(json), { name: "</script><script>alert(1)</script>" });
   assert.equal(faqJsonLd([]), null);
   assert.equal(faqJsonLd([{ question: "Q?", answer: "A." }]).mainEntity[0].acceptedAnswer.text, "A.");
-  const org = organizationJsonLd({ base: "https://hirvello.com", sameAs: ["https://linkedin.com/company/x", "javascript:x", null, "https://linkedin.com/company/x"] });
+  const org = organizationJsonLd({ base: "https://www.hirvello.com", sameAs: ["https://linkedin.com/company/x", "javascript:x", null, "https://linkedin.com/company/x"] });
   assert.deepEqual(org.sameAs, ["https://linkedin.com/company/x"]);
   assert.ok(!("aggregateRating" in org) && !("review" in org));
-  const article = articleJsonLd({ title: "T", description: "D", url: "https://hirvello.com/blog/t", base: "https://hirvello.com", publishedAt: "2026-12-01" });
+  const article = articleJsonLd({ title: "T", description: "D", url: "https://www.hirvello.com/blog/t", base: "https://www.hirvello.com", publishedAt: "2026-12-01" });
   assert.equal(article["@type"], "BlogPosting");
   assert.equal(article.dateModified, "2026-12-01");
   assert.equal(article.author[0]["@type"], "Organization");
 });
 
 test("the sitemap lists public pages and published articles, never hidden pages or an empty blog", () => {
-  const base = "https://hirvello.com";
+  const base = "https://www.hirvello.com";
   const empty = sitemapEntries(null, base);
   assert.equal(empty.length, PUBLIC_PAGES.length);
   assert.ok(!empty.some((entry) => entry.url.includes("/blog")));
@@ -135,17 +135,17 @@ test("the sitemap lists public pages and published articles, never hidden pages 
     base,
   );
   const urls = full.map((entry) => entry.url);
-  assert.ok(urls.includes("https://hirvello.com/blog") && urls.includes("https://hirvello.com/blog/first-post"));
+  assert.ok(urls.includes("https://www.hirvello.com/blog") && urls.includes("https://www.hirvello.com/blog/first-post"));
   assert.ok(!urls.some((url) => url.includes("bad")));
-  assert.ok(!urls.includes("https://hirvello.com/for-candidates") && !urls.includes("https://hirvello.com/pricing"));
+  assert.ok(!urls.includes("https://www.hirvello.com/for-candidates") && !urls.includes("https://www.hirvello.com/pricing"));
 });
 
 test("robots.txt opens the website, closes private areas, and closes preview deployments entirely", () => {
-  const production = robotsRules("https://hirvello.com", "production");
-  assert.equal(production.sitemap, "https://hirvello.com/sitemap.xml");
+  const production = robotsRules("https://www.hirvello.com", "production");
+  assert.equal(production.sitemap, "https://www.hirvello.com/sitemap.xml");
   for (const path of ["/api/", "/recruiter", "/candidate", "/hire", "/login"]) assert.ok(production.rules[0].disallow.includes(path), path);
-  assert.deepEqual(robotsRules("https://hirvello.com", "preview").rules, [{ userAgent: "*", disallow: "/" }]);
-  assert.ok(robotsRules("https://hirvello.com", undefined).rules[0].allow === "/");
+  assert.deepEqual(robotsRules("https://www.hirvello.com", "preview").rules, [{ userAgent: "*", disallow: "/" }]);
+  assert.ok(robotsRules("https://www.hirvello.com", undefined).rules[0].allow === "/");
 });
 
 test("the publish webhook needs a fresh, correct signature", async () => {

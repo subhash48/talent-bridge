@@ -10,6 +10,7 @@
  *   #08636C deep teal (actions and emphasis)          #0B1519 ink (primary text)
  *   #384E57 charcoal (secondary text)                 #98ADB5 line (fine rules, inactive dashes; never text)
  *   #657E95 slate (icons and large type only: 3.7:1 on the mist, too faint for small text)
+ *   #EAF4F7 ice (the home page's lighter mist)
  *
  * The website sits on the mist. Product screens (portals, workspaces, dashboards) sit on a neutral canvas a step
  * cooler than white, with near-white surfaces: dense work reads better without a coloured page. Cards are calm and
@@ -35,6 +36,7 @@
   /* Pages and surfaces. */
   --color-mist: #e2f2f8;
   --color-mist-deep: #d3eaf3;
+  --color-ice: #eaf4f7;
   --color-canvas: #f3f7f8;
   --color-surface: #fbfdfd;
   --color-surface-raised: #fdfefe;
@@ -192,6 +194,7 @@
 
   --color-mist: #0c191d;
   --color-mist-deep: #102227;
+  --color-ice: #0c191d;
   --color-canvas: #0a1417;
   --color-surface: #0f1d21;
   --color-surface-raised: #142730;

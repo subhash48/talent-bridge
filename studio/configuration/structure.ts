@@ -27,7 +27,7 @@ import { API_VERSION } from "./env";
  */
 
 /** Every type the marketing team edits (lists across types use it). */
-const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "designSettings", "navigation", "routeSeo", "post", "author", "category", "faq", "sectionBlock", "landingPage", "testimonial"];
+const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "designSettings", "navigation", "routeSeo", "post", "author", "category", "faq", "sectionBlock", "landingPage", "testimonial", "redirect"];
 const TYPES = JSON.stringify(MARKETING_TYPES);
 
 
@@ -67,6 +67,7 @@ export const structure: StructureResolver = (S) => {
             .items([
               singletonItem(S, { id: "siteSettings", title: "Site settings and default SEO" }).icon(CogIcon),
               S.documentTypeListItem("routeSeo").title("SEO for other pages"),
+              S.documentTypeListItem("redirect").title("Redirects"),
               S.divider(),
               filtered(
                 "seo-missing",

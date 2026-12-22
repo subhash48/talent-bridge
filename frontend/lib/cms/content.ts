@@ -17,6 +17,7 @@ import {
   POSTS_QUERY,
   PRICING_PAGE_QUERY,
   RECRUITERS_PAGE_QUERY,
+  REDIRECT_QUERY,
   ROUTE_SEO_QUERY,
   SITE_SETTINGS_QUERY,
   SITEMAP_QUERY,
@@ -24,6 +25,7 @@ import {
 } from "@/lib/cms/queries";
 import type { DesignSettings } from "@/lib/cms/design";
 import type { CmsNavigation } from "@/lib/cms/navigation";
+import { isRedirectSource, redirectTarget, type CmsRedirect } from "@/lib/cms/redirects";
 import type {
   CandidatesPageContent,
   CmsSeo,
@@ -58,6 +60,11 @@ export const getLandingPage = cache((slug: string) =>
   LANDING_SLUG.test(slug) && slug.length <= 60 ? cmsFetch<LandingPageContent>(LANDING_PAGE_QUERY, { slug }, `landing page ${slug}`) : Promise.resolve(null),
 );
 export const getLandingSlugs = cache(async () => ((await cmsFetch<string[]>(LANDING_SLUGS_QUERY, {}, "landing page addresses")) ?? []).filter((slug) => LANDING_SLUG.test(slug)));
+
+/** Where an old landing page or article address goes now, or null. */
+export const getRedirect = cache(async (from: string) =>
+  isRedirectSource(from) ? redirectTarget(await cmsFetch<NonNullable<CmsRedirect>>(REDIRECT_QUERY, { from }, `redirect ${from}`), from) : null,
+);
 
 export const getPosts = cache(async () => (await cmsFetch<PostSummary[]>(POSTS_QUERY, {}, "articles")) ?? []);
 export const getPost = cache((slug: string) =>

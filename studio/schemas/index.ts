@@ -2,6 +2,7 @@ import { author, category, faq, post } from "./content";
 import { designSettings } from "./design";
 import { landingPage } from "./landing";
 import { navigation } from "./navigation";
+import { redirect } from "./redirect";
 import { testimonial } from "./testimonial";
 import {
   builtInSection,
@@ -33,6 +34,7 @@ export const schemaTypes = [
   designSettings,
   landingPage,
   navigation,
+  redirect,
   testimonial,
   routeSeo,
   post,

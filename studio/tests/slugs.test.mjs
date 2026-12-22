@@ -17,3 +17,12 @@ test("titles become addresses", () => {
   assert.equal(slugify("Hiring in Zürich: a guide!"), "hiring-in-zurich-a-guide");
   assert.equal(slugify("  --Spring  Hiring-- "), "spring-hiring");
 });
+
+test("redirects start only at landing page or article addresses, never at the website's own pages", async () => {
+  const { redirectFromProblem } = await import("../schemas/redirect.ts");
+  assert.equal(redirectFromProblem("/spring-hiring"), null);
+  assert.equal(redirectFromProblem("/blog/old-title"), null);
+  assert.match(redirectFromProblem("/pricing"), /website's own pages/);
+  assert.match(redirectFromProblem("/recruiter/today"), /lowercase/);
+  assert.match(redirectFromProblem("https://evil.example"), /lowercase/);
+});

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 
 import { JsonLd } from "@/components/cms/JsonLd";
 import { PortableText } from "@/components/cms/PortableText";
 import { FaqSection } from "@/components/site/FaqSection";
 import { SitePage } from "@/components/site/SitePage";
 import { siteUrl } from "@/lib/cms/config";
-import { getPost, getPostSlugs, getSiteSettings } from "@/lib/cms/content";
+import { getPost, getPostSlugs, getRedirect, getSiteSettings } from "@/lib/cms/content";
 import { hasImage, imageUrl } from "@/lib/cms/image";
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/cms/json-ld";
 import { absoluteUrl, buildMetadata, canonicalUrl } from "@/lib/cms/metadata";
@@ -38,7 +38,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArticlePage({ params }: Props) {
   const { slug } = await params;
   const post = await getPost(slug);
-  if (!post?.title) notFound();
+  if (!post?.title) {
+    // An article that moved: the Studio's redirect for its old address, else the usual 404.
+    const moved = await getRedirect(`/blog/${slug}`);
+    if (moved) (moved.permanent ? permanentRedirect : redirect)(moved.href);
+    notFound();
+  }
 
   const base = siteUrl();
   const url = canonicalUrl(`/blog/${slug}`, post.seo?.canonicalUrl, base);

@@ -105,6 +105,12 @@ export const LANDING_PAGE_QUERY = `*[_type == "landingPage" && slug.current == $
 
 export const LANDING_SLUGS_QUERY = `*[_type == "landingPage" && defined(slug.current)].slug.current`;
 
+// An old address's redirect (lib/cms/redirects.ts): where it goes now, an article only once it's live.
+export const REDIRECT_QUERY = `*[_type == "redirect" && from == $from][0]{
+  permanent, toKind, toPage, "toLanding": toLanding->slug.current,
+  "toPost": toPost->{"slug": slug.current, "live": defined(publishedAt) && publishedAt <= now()}
+}`;
+
 export const ROUTE_SEO_QUERY = `*[_type == "routeSeo" && route == $route][0]{${SEO}}.seo`;
 
 // A post is public once it's published in the Studio and its publication date has come. Preview mode shows the rest.

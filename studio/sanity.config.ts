@@ -11,7 +11,7 @@ import { resolveActions, ReviewBadge, REVIEWED_TYPES } from "./configuration/act
 import { API_VERSION, apiHost, dataset, projectId } from "./configuration/env";
 import { presentationOptions } from "./configuration/presentation";
 import { SINGLETONS } from "./configuration/documents";
-import { structure } from "./configuration/structure";
+import { defaultDocumentNode, structure } from "./configuration/structure";
 import { hirvelloTheme } from "./configuration/theme";
 import { isAdministrator } from "./configuration/workflow";
 import { schemaTypes } from "./schemas";
@@ -33,7 +33,7 @@ export default defineConfig({
   studio: { components: { logo: StudioLogo } },
 
   plugins: [
-    structureTool({ title: "Content", structure }),
+    structureTool({ title: "Content", structure, defaultDocumentNode }),
     presentationTool(presentationOptions),
     media(),
     // The query playground reads the raw dataset: engineering only (see tools below).

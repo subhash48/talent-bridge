@@ -11,9 +11,11 @@ import { SearchIcon } from "@sanity/icons/Search";
 import { TagIcon } from "@sanity/icons/Tag";
 import { UserIcon } from "@sanity/icons/User";
 import { WarningOutlineIcon } from "@sanity/icons/WarningOutline";
-import type { StructureResolver } from "sanity/structure";
+import type { DefaultDocumentNodeResolver, StructureResolver } from "sanity/structure";
 
-import { SINGLETONS } from "./documents";
+import { DevicePreview } from "../components/DevicePreview";
+
+import { PAGE_SINGLETONS } from "./documents";
 import { API_VERSION } from "./env";
 
 /*
@@ -45,7 +47,7 @@ export const structure: StructureResolver = (S) => {
         .child(
           S.list()
             .title("Website pages")
-            .items(SINGLETONS.filter((singleton) => singleton.id !== "siteSettings").map((singleton) => S.listItem().singleton(singleton.id).title(singleton.title))),
+            .items(PAGE_SINGLETONS.map((singleton) => singletonItem(S, singleton))),
         ),
 
       S.listItem()
@@ -56,7 +58,7 @@ export const structure: StructureResolver = (S) => {
           S.list()
             .title("SEO manager")
             .items([
-              S.listItem().singleton("siteSettings").title("Site settings and default SEO").icon(CogIcon),
+              singletonItem(S, { id: "siteSettings", title: "Site settings and default SEO" }).icon(CogIcon),
               S.documentTypeListItem("routeSeo").title("SEO for other pages"),
               S.divider(),
               filtered(
@@ -121,3 +123,23 @@ export const structure: StructureResolver = (S) => {
       filtered("history", "Content history (recently changed)", `_type in ${TYPES}`, RestoreIcon),
     ]);
 };
+
+/** Documents that are a page of their own get a Devices tab: the page at desktop, tablet and phone widths. */
+const PREVIEWABLE = [...PAGE_SINGLETONS.map((page) => page.id), "post", "landingPage", "routeSeo"];
+
+type Builder = Parameters<StructureResolver>[0];
+
+function documentViews(S: Builder, schemaType: string) {
+  return PREVIEWABLE.includes(schemaType) ? [S.view.form(), S.view.component(DevicePreview).id("devices").title("Devices")] : [S.view.form()];
+}
+
+export const defaultDocumentNode: DefaultDocumentNodeResolver = (S, { schemaType }) => S.document().views(documentViews(S, schemaType));
+
+/** A singleton's list item: its one document, by its fixed id, with the views its type gets. */
+function singletonItem(S: Builder, singleton: { id: string; title: string }) {
+  return S.listItem()
+    .id(singleton.id)
+    .title(singleton.title)
+    .schemaType(singleton.id)
+    .child(S.document().id(singleton.id).documentId(singleton.id).schemaType(singleton.id).title(singleton.title).views(documentViews(S, singleton.id)));
+}

@@ -68,12 +68,15 @@ export const homePage = defineType({
     defineField({
       name: "hero",
       title: "Opening (hero)",
-      description: "The home page (/): the pill above the headline, the headline beside Bobby's orbit, a line under it and two buttons.",
+      description: "The home page (/): the headline beside the laptop playing the product demo, a line under it and two buttons.",
       type: "object",
       group: "content",
       options: { collapsible: true },
       fields: [
-        lineField("eyebrow", "The pill above the headline", 40),
+        lineField("eyebrow", "Pill above the headline (optional)", 40, {
+          required: false,
+          description: "Leave it empty for the approved hero, which has none. Words here appear in a small pill, after “New”.",
+        }),
         headline("title", "Headline", 70),
         accent(),
         lineField("description", "Lines under the headline", 140, { rows: 2, description: "Press Enter where the line should break." }),

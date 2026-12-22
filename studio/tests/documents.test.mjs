@@ -32,7 +32,7 @@ test("only singletons with no document at all are created: a draft is someone's 
   assert.equal(singletonStatus("pricingPage", existing), "draftOnly");
   assert.equal(singletonStatus("recruitersPage", existing), "published");
   assert.equal(singletonStatus("siteSettings", existing), "missing");
-  assert.deepEqual(missingSingletons(existing).map((singleton) => singleton.id), ["candidatesPage", "smallBusinessPage", "siteSettings", "designSettings"]);
+  assert.deepEqual(missingSingletons(existing).map((singleton) => singleton.id), ["candidatesPage", "smallBusinessPage", "siteSettings", "designSettings", "navigation"]);
 });
 
 test("the created document is a copy: editing it can't change the built-in copy", () => {

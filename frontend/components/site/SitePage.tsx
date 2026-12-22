@@ -4,6 +4,8 @@ import { DesignTokens } from "@/components/cms/DesignTokens";
 import { PreviewBar } from "@/components/cms/PreviewBar";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { getNavigation } from "@/lib/cms/content";
+import { footerColumnsFrom, headerLinksFrom } from "@/lib/cms/navigation";
 
 /** The first stop for a keyboard: hidden until focused, then a pill at the top left that jumps past the header. */
 export function SkipLink() {
@@ -21,14 +23,15 @@ export function SkipLink() {
  * A page of the public website: the floating header, the page (clear of the header) on the sky, the footer, and (for
  * an editor in preview mode only) the preview bar. previewPath is where Exit preview returns to.
  */
-export function SitePage({ children, previewPath }: { children: ReactNode; previewPath?: string }) {
+export async function SitePage({ children, previewPath }: { children: ReactNode; previewPath?: string }) {
+  const navigation = await getNavigation();
   return (
     <div className="cms-site sky-backdrop flex min-h-dvh flex-col">
       <DesignTokens />
       <SkipLink />
-      <SiteHeader />
+      <SiteHeader links={headerLinksFrom(navigation)} />
       <main id="main" className="flex-1 pt-24 sm:pt-28">{children}</main>
-      <SiteFooter />
+      <SiteFooter columns={footerColumnsFrom(navigation)} tagline={navigation?.footerTagline} />
       <PreviewBar path={previewPath} />
     </div>
   );

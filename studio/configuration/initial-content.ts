@@ -172,6 +172,26 @@ export const pricingPageInitial = {
   creditsTitle: "What AI credits pay for",
 };
 
+// The header and footer as they are (frontend/components/site/nav.ts, SiteHeader.tsx, SiteFooter.tsx).
+const link = (_key: string, label: string, page: string) => ({ _key, _type: "ctaLink", label, kind: "page", page });
+export const navigationInitial = {
+  headerLinks: [
+    link("product", "Product", "/product"),
+    link("how", "How it works", "/#how-it-works"),
+    link("recruiters", "Recruiters", "/for-recruiters"),
+    link("business", "Small Business", "/for-small-businesses"),
+    link("candidates", "Candidates", "/for-candidates"),
+    link("pricing", "Pricing", "/pricing"),
+  ],
+  footerTagline: "The hiring agent that finds the real ones.",
+  footerColumns: [
+    { _key: "product", _type: "footerColumn", title: "Product", links: [link("product", "Product", "/product"), link("how", "How it works", "/#how-it-works"), link("pricing", "Pricing", "/pricing")] },
+    { _key: "hiring", _type: "footerColumn", title: "Hiring", links: [link("recruiters", "Recruiters", "/for-recruiters"), link("business", "Small Business", "/for-small-businesses"), link("demo", "Book a demo", "demo")] },
+    { _key: "candidates", _type: "footerColumn", title: "Candidates", links: [link("jobs", "Find jobs", "/jobs"), link("gigs", "Find gigs", "/gigs"), link("candidates", "For candidates", "/for-candidates")] },
+    { _key: "company", _type: "footerColumn", title: "Company", links: [link("about", "About", "/about"), link("careers", "Careers", "/about/careers"), link("contact", "Contact", "/contact")] },
+  ],
+};
+
 export const siteSettingsInitial = {
   organizationName: "Hirvello",
   defaultSeo: {

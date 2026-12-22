@@ -53,6 +53,13 @@ export const DESIGN_QUERY = `*[_id == "designSettings"][0]{
   baseSize, headingWeight, buttonRadius, sectionSpacing, defaultTheme
 }`;
 
+// Navigation and footer: links only, each resolved to an approved destination by lib/cms/navigation.ts.
+export const NAVIGATION_QUERY = `*[_id == "navigation"][0]{
+  "headerLinks": headerLinks[]${CTA},
+  footerTagline,
+  "footerColumns": footerColumns[]{title, "links": links[]${CTA}}
+}`;
+
 export const HOME_PAGE_QUERY = `*[_id == "homePage"][0]{
   hero{eyebrow, title, accent, description, primaryCtaLabel, secondaryCtaLabel},
   howItWorks{eyebrow, title, intro, steps[]{title, text}},

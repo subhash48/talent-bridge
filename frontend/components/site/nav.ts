@@ -43,6 +43,15 @@ export function headerPlaces(signedIn: boolean) {
 }
 
 /**
+ * The header's places from the Studio's Navigation (already resolved), with the same rule: signed in, the three
+ * audience pages lead to their side's sign-in.
+ */
+export function withDoors(links: readonly { href: string; label: string; external?: boolean }[], signedIn: boolean) {
+  const doors: Record<string, Audience> = { [RECRUITERS_LINK.href]: "recruiter", [SMALL_BUSINESS_LINK.href]: "business", [CANDIDATES_LINK.href]: "candidate" };
+  return links.map((link) => (signedIn && doors[link.href] ? { ...link, href: loginPath({ audience: doors[link.href] }) } : link));
+}
+
+/**
  * Business HQ (/business): the overview page for anyone hiring. It's no longer in the header or footer, but the page,
  * its CMS content and the links to it from other pages stay.
  */

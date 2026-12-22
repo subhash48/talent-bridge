@@ -8,6 +8,7 @@
 import {
   candidatesPageInitial,
   homePageInitial,
+  navigationInitial,
   pricingPageInitial,
   recruitersPageInitial,
   siteSettingsInitial,
@@ -26,6 +27,7 @@ export const SINGLETONS: Singleton[] = [
   { id: "pricingPage", title: "Pricing", route: "/pricing", initial: pricingPageInitial },
   { id: "siteSettings", title: "Site settings", initial: siteSettingsInitial },
   { id: "designSettings", title: "Design & Branding", initial: { ...DEFAULT_DESIGN } },
+  { id: "navigation", title: "Navigation and footer", initial: navigationInitial },
 ];
 
 /** The page documents: singletons that write one page each. */

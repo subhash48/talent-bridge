@@ -67,8 +67,20 @@ function SocialIcon({ network, ...props }: ComponentProps<"svg"> & { network: So
  * Candidates, Company); the business and support addresses; and a last row with the year, the policies and the
  * light or dark switch.
  */
-export function SiteFooter({ className, invitation = true }: { className?: string; invitation?: boolean }) {
+export function SiteFooter({
+  className,
+  invitation = true,
+  columns,
+  tagline,
+}: {
+  className?: string;
+  invitation?: boolean;
+  /** The Studio's footer columns (Navigation and footer), already resolved; without them, the built-in ones. */
+  columns?: readonly { title: string; links: readonly FooterLink[] }[] | null;
+  tagline?: string | null;
+}) {
   const social = socialLinks();
+  const shown = columns?.length ? columns : COLUMNS;
   return (
     <footer className={cn("border-t border-line/50 px-5 pb-8 sm:px-8 sm:pb-10 lg:px-16", invitation ? "pt-12 sm:pt-16" : "pt-14 sm:pt-16 lg:pt-20", className)}>
       <div className="mx-auto w-full max-w-[1320px]">
@@ -92,7 +104,7 @@ export function SiteFooter({ className, invitation = true }: { className?: strin
             <Link href="/" aria-label="Hirvello home" className="inline-flex rounded-md">
               <HirvelloLogo />
             </Link>
-            <p className="mt-4 max-w-[28ch] text-[0.9375rem] leading-relaxed text-stone">The hiring agent that finds the real ones.</p>
+            <p className="mt-4 max-w-[28ch] text-[0.9375rem] leading-relaxed text-stone">{tagline?.trim() || "The hiring agent that finds the real ones."}</p>
             <p className={cn("mt-8", headingStyles)}>Follow Hirvello</p>
             <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
               {social.map(({ network, href }) => (
@@ -121,7 +133,7 @@ export function SiteFooter({ className, invitation = true }: { className?: strin
           </div>
           <div>
             <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 sm:gap-x-8">
-              {COLUMNS.map((column) => (
+              {shown.map((column) => (
                 <div key={column.title}>
                   <p className={headingStyles}>{column.title}</p>
                   <ul className="mt-4 flex flex-col gap-3">

@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type
 
 import { HirvelloLogo } from "@/components/shared/HirvelloLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import { GIGS_LINK, JOBS_LINK, headerPlaces, myHirvelloLink } from "@/components/site/nav";
+import { GIGS_LINK, JOBS_LINK, NEW_TAB, NEW_TAB_NOTE, headerPlaces, myHirvelloLink, withDoors } from "@/components/site/nav";
 import { buttonStyles } from "@/components/ui/Button";
 import { useSignedIn } from "@/lib/signed-in";
 import { cn } from "@/lib/utils";
@@ -59,7 +59,24 @@ function useDismiss(open: boolean, root: RefObject<HTMLElement | null>, close: (
  * and My Hirvello folds into one menu, which also carries the job and gig boards and the light or dark switch.
  * Book a demo lives in the footer and on the Recruiters page.
  */
-export function SiteHeader() {
+type Place = { href: string; label: string; external?: boolean };
+
+/** One of the header's places: a page of the site, or (Book a demo) another site in a new tab. */
+function PlaceLink({ place, className, current, onClick }: { place: Place; className: string; current?: "page" | "true"; onClick?: () => void }) {
+  return place.external ? (
+    <a href={place.href} {...NEW_TAB} onClick={onClick} className={className}>
+      {place.label}
+      <span className="sr-only">{NEW_TAB_NOTE}</span>
+    </a>
+  ) : (
+    <Link href={place.href} onClick={onClick} aria-current={current} className={className}>
+      {place.label}
+    </Link>
+  );
+}
+
+/** `links`: the Studio's header links (Navigation and footer), already resolved; without them, the built-in places. */
+export function SiteHeader({ links }: { links?: Place[] | null } = {}) {
   const pathname = usePathname();
   const signedIn = useSignedIn();
   const account = myHirvelloLink(signedIn);
@@ -80,7 +97,7 @@ export function SiteHeader() {
     if (byKey) menuButton.current?.focus();
   });
 
-  const places = headerPlaces(signedIn);
+  const places: Place[] = links?.length ? withDoors(links, signedIn) : headerPlaces(signedIn);
 
   return (
     <header
@@ -98,9 +115,7 @@ export function SiteHeader() {
 
         <nav aria-label="Website" className="hidden items-center gap-6 lg:flex xl:gap-11">
           {places.map((place) => (
-            <Link key={place.href} href={place.href} aria-current={current(place.href)} className={linkStyles}>
-              {place.label}
-            </Link>
+            <PlaceLink key={place.href} place={place} current={current(place.href)} className={linkStyles} />
           ))}
         </nav>
 
@@ -133,9 +148,7 @@ export function SiteHeader() {
               <ul className="flex flex-col">
                 {places.map((place) => (
                   <li key={place.href}>
-                    <Link href={place.href} onClick={close} aria-current={current(place.href)} className={menuLinkStyles}>
-                      {place.label}
-                    </Link>
+                    <PlaceLink place={place} onClick={close} current={current(place.href)} className={menuLinkStyles} />
                   </li>
                 ))}
               </ul>

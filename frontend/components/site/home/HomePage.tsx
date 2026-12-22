@@ -19,7 +19,9 @@ import { SkipLink } from "@/components/site/SitePage";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { socialLinks } from "@/components/site/social";
 import { cmsConfig, siteUrl } from "@/lib/cms/config";
+import { getNavigation } from "@/lib/cms/content";
 import { isPreview } from "@/lib/cms/fetch";
+import { footerColumnsFrom, headerLinksFrom } from "@/lib/cms/navigation";
 import { homeLayout, type HomeBuiltIn } from "@/lib/cms/sections";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/cms/json-ld";
 import type { HomePageContent, SiteSettings } from "@/lib/cms/types";
@@ -52,6 +54,7 @@ export async function HomePage({
   const base = siteUrl();
   const profiles = [...(settings?.sameAs ?? []), ...socialLinks().map((link) => link.href)];
   const preview = main && (await isPreview());
+  const navigation = await getNavigation();
   const layoutAttribute = (key: string) =>
     createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: "homePage", type: "homePage", path: `layout[_key=="${key}"]` }).toString();
   return (
@@ -59,7 +62,7 @@ export async function HomePage({
       <DesignTokens />
       <SkipLink />
       <div className="hero-tone contents">
-        <SiteHeader />
+        <SiteHeader links={headerLinksFrom(navigation)} />
       </div>
       <main id="main" className="flex-1">
         <Hero experience={EXPERIENCES[experience]} content={content?.hero} />
@@ -85,7 +88,7 @@ export async function HomePage({
           );
         })}
       </main>
-      <SiteFooter invitation={false} />
+      <SiteFooter invitation={false} columns={footerColumnsFrom(navigation)} tagline={navigation?.footerTagline} />
       <JsonLd data={[organizationJsonLd({ base, sameAs: profiles, email: BUSINESS_EMAIL }), websiteJsonLd(base)]} />
       <PreviewBar path={EXPERIENCES[experience].path} />
     </div>

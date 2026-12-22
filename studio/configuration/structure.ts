@@ -6,6 +6,7 @@ import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { DocumentsIcon } from "@sanity/icons/Documents";
 import { EditIcon } from "@sanity/icons/Edit";
 import { HelpCircleIcon } from "@sanity/icons/HelpCircle";
+import { MenuIcon } from "@sanity/icons/Menu";
 import { PublishIcon } from "@sanity/icons/Publish";
 import { RestoreIcon } from "@sanity/icons/Restore";
 import { SearchIcon } from "@sanity/icons/Search";
@@ -26,7 +27,7 @@ import { API_VERSION } from "./env";
  */
 
 /** Every type the marketing team edits (lists across types use it). */
-const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "designSettings", "routeSeo", "post", "author", "category", "faq", "sectionBlock", "landingPage", "testimonial"];
+const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "designSettings", "navigation", "routeSeo", "post", "author", "category", "faq", "sectionBlock", "landingPage", "testimonial"];
 const TYPES = JSON.stringify(MARKETING_TYPES);
 
 
@@ -53,6 +54,7 @@ export const structure: StructureResolver = (S) => {
 
       S.documentTypeListItem("landingPage").title("Landing pages"),
       S.documentTypeListItem("sectionBlock").title("Reusable sections"),
+      singletonItem(S, { id: "navigation", title: "Navigation and footer" }).icon(MenuIcon),
       singletonItem(S, { id: "designSettings", title: "Design & Branding" }).icon(ColorWheelIcon),
 
       S.listItem()

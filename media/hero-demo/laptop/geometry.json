@@ -1,0 +1,8 @@
+{
+  "note": "The laptop picture (laptop.png) and its display, in that picture's pixels: extract_laptop.py's display_quad, and the bezel's colour sampled beside the display. warp.py reads it.",
+  "size": [2024, 1490],
+  "display": [[94.628, 102.829], [1127.427, 51.889], [1257.852, 787.045], [221.132, 915.164]],
+  "display_order": "top-left, top-right, bottom-right, bottom-left",
+  "bezel": "#0E0E0D",
+  "background": "#E6F2F7"
+}

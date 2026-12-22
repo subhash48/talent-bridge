@@ -37,13 +37,16 @@ const common = [
   defineField({ name: "review", title: "Review", type: "review", group: "publishing" }),
 ];
 
-const headline = (name: string, title: string, max: number, group = "content") =>
+// A field's group must be one its own type declares: only a document's top-level fields take one. A group on a field
+// inside an object (the hero, How it works...) crashes the Studio's form ("Field group 'content' is not defined").
+const headline = (name: string, title: string, max: number, group?: string) =>
   lineField(name, title, max, { rows: 2, group, description: "Press Enter where the line should break." });
 
-const accent = (name = "accent") =>
+const accent = (group?: string) =>
   defineField({
-    name,
+    name: "accent",
     title: "Words in teal",
+    group,
     type: "string",
     description: "Copy the words from the headline that should be teal (they must appear in it exactly).",
     validation: (rule: StringRule) =>
@@ -339,7 +342,7 @@ export const pricingPage = defineType({
   fields: [
     pricingCopy("eyebrow", "Label", 40, { group: "content" }),
     pricingCopy("title", "Headline (h1)", 90, { rows: 2, group: "content", description: "Press Enter where the line should break." }),
-    accent(),
+    accent("content"),
     pricingCopy("intro", "Intro", 420, { rows: 4, group: "content" }),
     pricingCopy("notice", "Notice above the plans", 300, {
       rows: 3,

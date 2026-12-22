@@ -1,0 +1,303 @@
+import { createDataAttribute } from "@sanity/visual-editing/create-data-attribute";
+import { ArrowUpRight } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { PortableText } from "@/components/cms/PortableText";
+import { AutoplayVideo } from "@/components/cms/sections/AutoplayVideo";
+import { AccentText } from "@/components/site/AccentText";
+import { FaqSection } from "@/components/site/FaqSection";
+import { NEW_TAB, NEW_TAB_NOTE } from "@/components/site/nav";
+import { PricingPlans } from "@/components/site/pricing/PricingPlans";
+import { Eyebrow, sectionTitle } from "@/components/site/SectionIntro";
+import { buttonStyles } from "@/components/ui/Button";
+import { cmsConfig } from "@/lib/cms/config";
+import { resolveLink, type ResolvedLink } from "@/lib/cms/destinations";
+import { isPreview } from "@/lib/cms/fetch";
+import { hasImage, imageUrl } from "@/lib/cms/image";
+import { appearanceOf, columnsOf, pricingCategory, visibleSections, type Appearance } from "@/lib/cms/sections";
+import { lines, text as textOr } from "@/lib/cms/shape";
+import type { CmsImage, CmsSection } from "@/lib/cms/types";
+import { cn } from "@/lib/utils";
+
+/*
+ * The page builder's sections on the website (studio/schemas/sections.ts): each predefined kind has one component,
+ * built from the site's own pieces (SectionIntro's headline, the Button styles, FaqSection, PricingPlans), so a page an
+ * editor assembles looks like the rest of the site. Hidden sections, unknown kinds and buttons without an approved
+ * destination render nothing. Pictures are served at fixed sizes with their space reserved (no layout shift); text is
+ * text, never HTML.
+ *
+ * In the Studio's Preview each section carries a data-sanity attribute naming its place in the document, so it can
+ * be selected, and dragged to reorder, on the page itself.
+ */
+
+type Editing = { id: string; type: string; field: string };
+
+const BACKGROUNDS: Record<Appearance["background"], string> = {
+  page: "",
+  surface: "bg-surface",
+  tint: "bg-accent-soft/60",
+  brand: "bg-brand text-on-brand [&_h1]:text-on-brand [&_h2]:text-on-brand [&_h3]:text-on-brand [&_p]:text-on-brand/90",
+};
+const WIDTHS: Record<Appearance["width"], string> = { narrow: "max-w-[52rem]", standard: "max-w-[1320px]", wide: "max-w-[1500px]" };
+
+function Shell({ appearance, label, editing, path, children, id }: { appearance: Appearance; label?: string; editing?: Editing | null; path: string; id: string; children: ReactNode }) {
+  const dataSanity = editing
+    ? createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: editing.id, type: editing.type, path: `${editing.field}[_key=="${path}"]` }).toString()
+    : undefined;
+  const padded = "py-[calc(var(--section-space,5rem)*0.8)] sm:py-[var(--section-space,5rem)]";
+  return (
+    <section
+      id={id}
+      aria-label={label}
+      data-sanity={dataSanity}
+      data-section
+      className={cn("scroll-mt-24", padded, BACKGROUNDS[appearance.background], appearance.motion === "rise" && "reveal", appearance.align === "center" && "text-center")}
+    >
+      <div className={cn("mx-auto w-full px-5 sm:px-8 lg:px-16", WIDTHS[appearance.width])}>{children}</div>
+    </section>
+  );
+}
+
+function Headline({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+  const Heading = level;
+  const eyebrow = section.eyebrow?.trim();
+  const title = section.title?.trim();
+  if (!title && !eyebrow) return null;
+  return (
+    <div className={cn(appearance.align === "center" && "mx-auto flex flex-col items-center")}>
+      {eyebrow && <Eyebrow tone={appearance.background === "brand" ? "dark" : "light"}>{eyebrow}</Eyebrow>}
+      {title && (
+        <Heading className={cn(eyebrow && "mt-6", sectionTitle, level === "h1" ? "text-[clamp(2.5rem,5vw,4.5rem)]" : "text-[clamp(2rem,3.6vw,3.25rem)]", appearance.align === "center" && "max-w-[20ch]")}>
+          <AccentText text={title} accent={section.accent} />
+        </Heading>
+      )}
+    </div>
+  );
+}
+
+function Lede({ value, appearance }: { value?: string; appearance: Appearance }) {
+  if (!value?.trim()) return null;
+  return <p className={cn("mt-5 max-w-[46ch] text-[1.0625rem] leading-relaxed text-pretty text-charcoal", appearance.align === "center" && "mx-auto")}>{textOr(value, "")}</p>;
+}
+
+function CtaButton({ link, primary, onBrand }: { link: ResolvedLink; primary: boolean; onBrand: boolean }) {
+  const className = primary
+    ? buttonStyles({ size: "lg", className: cn("h-12 px-7 text-[1rem]", onBrand && "bg-on-brand bg-none text-brand hover:bg-on-brand/90") })
+    : buttonStyles({ variant: "secondary", size: "lg", className: "h-12 px-7 text-[1rem]" });
+  return link.external ? (
+    <a href={link.href} {...NEW_TAB} className={cn(className, "group")}>
+      {link.label}
+      <span className="sr-only">{NEW_TAB_NOTE}</span>
+      <ArrowUpRight aria-hidden />
+    </a>
+  ) : (
+    <Link href={link.href} className={className}>
+      {link.label}
+    </Link>
+  );
+}
+
+function Buttons({ section, appearance }: { section: CmsSection; appearance: Appearance }) {
+  const links = [resolveLink(section.primaryCta), resolveLink(section.secondaryCta)];
+  if (!links[0] && !links[1]) return null;
+  return (
+    <div className={cn("mt-9 flex flex-wrap items-center gap-3", appearance.align === "center" && "justify-center")}>
+      {links.map((link, index) => link && <CtaButton key={index} link={link} primary={index === 0} onBrand={appearance.background === "brand"} />)}
+    </div>
+  );
+}
+
+function Picture({ image, width, height, sizes, priority = false, className }: { image?: CmsImage; width: number; height: number; sizes: string; priority?: boolean; className?: string }) {
+  if (!hasImage(image)) return null;
+  const src = imageUrl(image, width, height);
+  if (!src) return null;
+  return <Image src={src} alt={image.alt} width={width} height={height} sizes={sizes} priority={priority} className={cn("h-auto w-full rounded-[20px] bg-ink/5 object-cover", className)} />;
+}
+
+function Hero({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+  const picture = hasImage(section.image);
+  return (
+    <div className={cn("grid items-center gap-10", picture && appearance.align !== "center" && "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-14")}>
+      <div>
+        <Headline section={section} level={level} appearance={appearance} />
+        <Lede value={section.text} appearance={appearance} />
+        <Buttons section={section} appearance={appearance} />
+      </div>
+      <Picture image={section.image} width={1200} height={900} sizes="(min-width: 768px) 50vw, 100vw" priority={level === "h1"} />
+    </div>
+  );
+}
+
+function Features({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+  const columns = columnsOf(section.columns, [2, 3, 4], 3);
+  const items = (section.items ?? []).filter((item) => item.title?.trim() && item.text?.trim()).slice(0, 8);
+  const Item = level === "h1" ? "h2" : "h3";
+  return (
+    <>
+      <Headline section={section} level={level} appearance={appearance} />
+      <Lede value={section.intro} appearance={appearance} />
+      <ul className={cn("mt-12 grid gap-5 text-left sm:grid-cols-2", columns === 3 && "lg:grid-cols-3", columns === 4 && "lg:grid-cols-4")}>
+        {items.map((item, index) => (
+          <li key={item._key ?? index} className="sky-card rounded-[20px] p-6">
+            <Item className="text-[1.1875rem] leading-snug font-medium tracking-[-0.02em] text-ink">{item.title}</Item>
+            <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-stone">{item.text}</p>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Media({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+  const image = section.image;
+  const dimensions = image?.asset?.metadata?.dimensions;
+  const width = 1600;
+  const height = dimensions ? Math.round((dimensions.height / dimensions.width) * width) : 900;
+  const video = section.mediaType === "video" || section.mediaType?.startsWith("video") ? section.video : null;
+  const poster = hasImage(image) ? (imageUrl(image, width) ?? undefined) : undefined;
+  return (
+    <>
+      <Headline section={section} level={level} appearance={appearance} />
+      <Lede value={section.text} appearance={appearance} />
+      <figure className={cn((section.title || section.text) && "mt-10")}>
+        {video?.url && poster ? (
+          section.autoplay ? (
+            <AutoplayVideo src={video.url} type={video.mimeType} poster={poster} label={image?.alt ?? section.title ?? "Video"} width={width} height={height} />
+          ) : (
+            <video controls playsInline preload="none" poster={poster} aria-label={image?.alt ?? section.title ?? "Video"} width={width} height={height} className="h-auto w-full rounded-[20px] bg-ink/5">
+              <source src={video.url} type={video.mimeType} />
+            </video>
+          )
+        ) : (
+          <Picture image={image} width={width} height={height} sizes="(min-width: 1320px) 1200px, 100vw" />
+        )}
+        {image?.caption?.trim() && <figcaption className="mt-3 text-[0.875rem] text-stone">{image.caption}</figcaption>}
+      </figure>
+    </>
+  );
+}
+
+function Gallery({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+  const columns = columnsOf(section.columns, [2, 3], 3);
+  const images = (section.images ?? []).filter((image): image is CmsImage & { _key?: string; alt: string } => hasImage(image)).slice(0, 12);
+  return (
+    <>
+      <Headline section={section} level={level} appearance={appearance} />
+      <ul className={cn("grid gap-4 sm:grid-cols-2", section.title && "mt-10", columns === 3 && "lg:grid-cols-3")}>
+        {images.map((image, index) => (
+          <li key={image._key ?? index}>
+            <figure>
+              <Picture image={image} width={900} height={675} sizes={columns === 3 ? "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" : "(min-width: 640px) 50vw, 100vw"} />
+              {image.caption?.trim() && <figcaption className="mt-2 text-[0.875rem] text-stone">{image.caption}</figcaption>}
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function TextBlock({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+  return (
+    <div className={cn(appearance.width !== "narrow" && "max-w-[46rem]", appearance.align === "center" && "mx-auto")}>
+      <Headline section={section} level={level} appearance={appearance} />
+      {section.body?.length ? (
+        <div className={cn("text-left text-[1.0625rem] leading-[1.7] text-charcoal", section.title && "mt-8")}>
+          <PortableText value={section.body} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function CallToAction({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+  return (
+    <div className={cn(appearance.background === "page" && "sky-card rounded-[28px] px-7 py-12 sm:px-12 sm:py-14")}>
+      <Headline section={section} level={level} appearance={appearance} />
+      <Lede value={section.text} appearance={appearance} />
+      <Buttons section={section} appearance={appearance} />
+    </div>
+  );
+}
+
+function Pricing({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+  return (
+    <>
+      <Headline section={section} level={level} appearance={appearance} />
+      <Lede value={section.intro} appearance={appearance} />
+      <div className={cn("text-left", (section.title || section.intro) && "mt-10")}>
+        <PricingPlans initialCategory={pricingCategory(section.audience)} initialInterval="month" />
+      </div>
+    </>
+  );
+}
+
+/** The first heading level a section gets: the page's h1 when it's the page's first section and the page has none. */
+function levelFor(index: number, h1First: boolean): "h1" | "h2" {
+  return index === 0 && h1First ? "h1" : "h2";
+}
+
+export type SectionsProps = {
+  sections: readonly (CmsSection | null | undefined)[] | null | undefined;
+  /** The document holding the sections and the field they're in, for the Studio's Preview. */
+  document: { id: string; type: string; field: string };
+  /** On a page with no headline of its own (a landing page), the first section's headline is the page's h1. */
+  h1First?: boolean;
+  /** Extra kinds (testimonials, definitions, comparisons) rendered by the page. */
+  renderExtra?: (section: CmsSection & { _type: string }, level: "h1" | "h2", appearance: Appearance) => ReactNode;
+};
+
+/** The page builder's sections, in the editor's order. Nothing at all when there are none to show. */
+export async function Sections({ sections, document, h1First = false, renderExtra }: SectionsProps) {
+  const visible = visibleSections(sections);
+  if (!visible.length) return null;
+  const editing = (await isPreview()) ? document : null;
+  return visible.map((section, index) => {
+    const appearance = appearanceOf(section.appearance);
+    const level = levelFor(index, h1First);
+    const props = { section, level, appearance };
+    const id = `section-${section._key ?? index}`.replace(/[^a-zA-Z0-9_-]/g, "");
+    const label = section.title ? lines(section.title).join(" ") : undefined;
+    let body: ReactNode = null;
+    switch (section._type) {
+      case "heroSection":
+        body = <Hero {...props} />;
+        break;
+      case "featuresSection":
+        body = <Features {...props} />;
+        break;
+      case "mediaSection":
+        body = <Media {...props} />;
+        break;
+      case "gallerySection":
+        body = <Gallery {...props} />;
+        break;
+      case "textSection":
+        body = <TextBlock {...props} />;
+        break;
+      case "ctaSection":
+        body = <CallToAction {...props} />;
+        break;
+      case "pricingSection":
+        body = <Pricing {...props} />;
+        break;
+      case "faqSection":
+        // FaqSection is a whole section of its own (heading, questions, FAQPage structured data).
+        return (
+          <div key={section._key ?? index} data-section data-sanity={editing ? createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: editing.id, type: editing.type, path: `${editing.field}[_key=="${section.path}"]` }).toString() : undefined}>
+            <FaqSection faqs={section.faqs} id={id} title={section.title} />
+          </div>
+        );
+      default:
+        body = renderExtra ? renderExtra(section, level, appearance) : null;
+    }
+    if (!body) return null;
+    return (
+      <Shell key={section._key ?? index} appearance={appearance} label={label} editing={editing} path={section.path} id={id}>
+        {body}
+      </Shell>
+    );
+  });
+}

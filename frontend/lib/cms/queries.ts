@@ -8,6 +8,32 @@
 
 const IMAGE = `{alt, caption, crop, hotspot, "asset": asset->{_id, url, mimeType, "metadata": metadata{"dimensions": dimensions{width, height}, lqip}}}`;
 
+// A button: its words and destination, and an article's address only once it's live.
+const CTA = `{label, kind, page, "post": post->{"slug": slug.current, "live": defined(publishedAt) && publishedAt <= now()}, "landing": landing->{"slug": slug.current}}`;
+
+const BODY = `body[]{
+    ...,
+    markDefs[]{..., _type == "internalLink" => {"target": reference->{_type, "slug": slug.current}}},
+    _type == "figure" => ${IMAGE}
+  }`;
+
+// Every page builder section's fields (studio/schemas/sections.ts). Each section only has its own kind's fields.
+const SECTION_FIELDS = `_key, _type, hidden, appearance{background, align, width, motion},
+  eyebrow, title, accent, text, intro, columns, audience, mediaType, autoplay,
+  "image": image${IMAGE},
+  primaryCta${CTA}, secondaryCta${CTA},
+  items[]{_key, title, text},
+  "faqs": (faqs[]->{_id, question, answer, reviewedAt})[defined(question) && defined(answer)],
+  "images": images[]{_key, ${IMAGE.slice(1, -1)}},
+  ${BODY},
+  "video": video.asset->{url, mimeType}`;
+
+/** A page builder field, reusable blocks included (each replaced by the section it holds). */
+export const sectionsProjection = (field: string) => `"${field}": ${field}[]{
+  ${SECTION_FIELDS},
+  _type == "reusableSection" => {"block": block->{_id, title, "section": content[0]{${SECTION_FIELDS}}}}
+}`;
+
 const SEO = `"seo": seo{title, description, canonicalUrl, noIndex, "socialImage": socialImage${IMAGE}}`;
 
 // References to FAQs that aren't published (or were deleted) come back null: drop them here. The parentheses matter:

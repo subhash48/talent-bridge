@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 
 import { JsonLd } from "@/components/cms/JsonLd";
+import { AccentText } from "@/components/site/AccentText";
 import { Eyebrow, sectionTitle } from "@/components/site/SectionIntro";
 import { faqJsonLd } from "@/lib/cms/json-ld";
 import { paragraphs, usableFaqs } from "@/lib/cms/shape";
@@ -20,11 +21,14 @@ export function FaqSection({
   faqs,
   fallback,
   id = "faq",
+  title,
   className,
 }: {
   faqs?: CmsFaq[] | null;
   fallback?: readonly Faq[];
   id?: string;
+  /** A headline of the page's own (a page builder FAQ section); without one, "Questions, answered." */
+  title?: string | null;
   className?: string;
 }) {
   const fromStudio = usableFaqs(faqs);
@@ -36,9 +40,15 @@ export function FaqSection({
         <div>
           <Eyebrow>FAQ</Eyebrow>
           <h2 id={`${id}-title`} className={cn("mt-6", sectionTitle, "text-[clamp(2rem,3.4vw,3rem)]")}>
-            Questions,
-            <br />
-            <span className="text-brand-ink">answered.</span>
+            {title?.trim() ? (
+              <AccentText text={title} />
+            ) : (
+              <>
+                Questions,
+                <br />
+                <span className="text-brand-ink">answered.</span>
+              </>
+            )}
           </h2>
           <p className="mt-5 max-w-[34ch] text-[0.9375rem] leading-relaxed text-stone">
             Something else on your mind?{" "}

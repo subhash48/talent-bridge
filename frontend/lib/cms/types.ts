@@ -137,4 +137,38 @@ export type Post = PostSummary & {
   _updatedAt?: string;
 };
 
+/** A button from the Studio (lib/cms/destinations.ts resolves it). */
+export type CmsCta = { label?: string; kind?: string; page?: string; post?: { slug?: string | null; live?: boolean } | null; landing?: { slug?: string | null } | null };
+
+/** One page builder section (studio/schemas/sections.ts). Which fields it has depends on its _type. */
+export type CmsSection = {
+  _key?: string;
+  _type?: string;
+  hidden?: boolean;
+  appearance?: { background?: string; align?: string; width?: string; motion?: string };
+  eyebrow?: string;
+  title?: string;
+  accent?: string;
+  text?: string;
+  intro?: string;
+  columns?: number;
+  audience?: string;
+  mediaType?: string;
+  autoplay?: boolean;
+  image?: CmsImage;
+  images?: (CmsImage & { _key?: string })[];
+  primaryCta?: CmsCta;
+  secondaryCta?: CmsCta;
+  items?: { _key?: string; title?: string; text?: string }[];
+  faqs?: CmsFaq[];
+  body?: PortableTextBlock[];
+  video?: { url?: string; mimeType?: string } | null;
+  testimonials?: { _id: string; quote?: string; name?: string; role?: string; company?: string; image?: CmsImage }[];
+  definitions?: { _id: string; term?: string; shortDefinition?: string; definition?: string; sources?: string[] }[];
+  columnTitles?: string[];
+  rows?: { _key?: string; criterion?: string; values?: string[] }[];
+  sources?: string[];
+  block?: { _id?: string; title?: string; section?: CmsSection | null } | null;
+};
+
 export type SitemapEntry = { path: string; updatedAt?: string; noIndex?: boolean };

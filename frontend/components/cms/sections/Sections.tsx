@@ -222,6 +222,35 @@ function CallToAction({ section, level, appearance }: { section: CmsSection; lev
   );
 }
 
+/** Real people's words, with their permission on record (the query keeps only those). No stars, no ratings. */
+function Testimonials({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+  const items = (section.testimonials ?? []).filter((item) => item.quote?.trim() && item.name?.trim()).slice(0, 6);
+  if (!items.length) return null;
+  return (
+    <>
+      <Headline section={section} level={level} appearance={appearance} />
+      <ul className={cn("grid gap-5 text-left md:grid-cols-2", items.length >= 3 && "lg:grid-cols-3", (section.title || section.eyebrow) && "mt-12")}>
+        {items.map((item) => (
+          <li key={item._id}>
+            <figure className="sky-card flex h-full flex-col justify-between gap-6 rounded-[20px] p-7">
+              <blockquote className="text-[1.0625rem] leading-relaxed text-pretty text-ink">
+                <p>“{item.quote}”</p>
+              </blockquote>
+              <figcaption className="flex items-center gap-3">
+                {hasImage(item.image) && <Picture image={item.image} width={96} height={96} sizes="48px" className="size-12 shrink-0 rounded-full" />}
+                <span className="text-[0.9375rem] leading-snug">
+                  <span className="block font-medium text-ink">{item.name}</span>
+                  {(item.role || item.company) && <span className="block text-stone">{[item.role, item.company].filter((part) => part?.trim()).join(", ")}</span>}
+                </span>
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function Pricing({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
   return (
     <>
@@ -282,6 +311,9 @@ export async function Sections({ sections, document, h1First = false, renderExtr
         break;
       case "pricingSection":
         body = <Pricing {...props} />;
+        break;
+      case "testimonialsSection":
+        body = <Testimonials {...props} />;
         break;
       case "faqSection":
         // FaqSection is a whole section of its own (heading, questions, FAQPage structured data).

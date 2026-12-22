@@ -35,3 +35,12 @@ test("buttons lead to approved pages only: no address can be typed", () => {
   assert.equal(isApprovedDestination("/pricing"), true);
   for (const { value } of APPROVED_DESTINATIONS) assert.ok(value === "demo" || (value.startsWith("/") && !value.startsWith("//")), value);
 });
+
+test("a testimonial can't be published without the person's recorded permission", async () => {
+  const { testimonial } = await import("../schemas/testimonial.ts");
+  const consent = testimonial.fields.find((field) => field.name === "consent");
+  assert.equal(consent.type, "boolean");
+  assert.ok(testimonial.fields.some((field) => field.name === "consentRecord") && testimonial.fields.some((field) => field.name === "consentDate"));
+  const section = byName.get("testimonialsSection");
+  assert.equal(section.fields.find((field) => field.name === "testimonials").of[0].options.filter, "consent == true");
+});

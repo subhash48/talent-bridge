@@ -1,6 +1,7 @@
 import { BlockContentIcon } from "@sanity/icons/BlockContent";
 import { BlockElementIcon } from "@sanity/icons/BlockElement";
 import { BulbOutlineIcon } from "@sanity/icons/BulbOutline";
+import { CommentIcon } from "@sanity/icons/Comment";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { HelpCircleIcon } from "@sanity/icons/HelpCircle";
 import { ImagesIcon } from "@sanity/icons/Images";
@@ -363,6 +364,28 @@ export const mediaSection = defineType({
   preview: { select: { title: "title", hidden: "hidden", media: "image", mediaType: "mediaType" }, prepare: ({ title, hidden, media, mediaType }) => ({ title: title?.split("\n").join(" ") || (mediaType === "video" ? "Video" : "Picture"), subtitle: `${mediaType === "video" ? "Video" : "Picture"}${hidden ? " · hidden" : ""}`, media }) },
 });
 
+export const testimonialsSection = defineType({
+  name: "testimonialsSection",
+  title: "Testimonials",
+  type: "object",
+  icon: CommentIcon,
+  fieldsets: [LOOK],
+  description: "Only testimonials with their permission recorded appear on the website.",
+  fields: [
+    eyebrowField(),
+    headlineField(90, false),
+    defineField({
+      name: "testimonials",
+      title: "Testimonials",
+      type: "array",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "testimonial" }], options: { filter: "consent == true" } })],
+      validation: (rule) => rule.required().min(1).max(6).unique(),
+    }),
+    ...look,
+  ],
+  preview: preview("Testimonials"),
+});
+
 /** A reusable block placed on a page: written once (Reusable sections), shown wherever it's placed. */
 export const reusableSection = defineType({
   name: "reusableSection",
@@ -403,7 +426,7 @@ export const builtInSection = defineType({
 });
 
 /** Every section a page can hold, in the order the Add menu lists them. */
-export const SECTION_TYPES = ["heroSection", "featuresSection", "mediaSection", "textSection", "gallerySection", "faqSection", "pricingSection", "ctaSection"];
+export const SECTION_TYPES = ["heroSection", "featuresSection", "mediaSection", "textSection", "gallerySection", "testimonialsSection", "faqSection", "pricingSection", "ctaSection"];
 
 export const sectionBlock = defineType({
   name: "sectionBlock",

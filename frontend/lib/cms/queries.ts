@@ -24,6 +24,7 @@ const SECTION_FIELDS = `_key, _type, hidden, section, appearance{background, ali
   primaryCta${CTA}, secondaryCta${CTA},
   items[]{_key, title, text},
   "faqs": (faqs[]->{_id, question, answer, reviewedAt})[defined(question) && defined(answer)],
+  "testimonials": (testimonials[]->{_id, quote, name, role, company, consent, "image": image${IMAGE}})[consent == true && defined(quote) && defined(name)],
   "images": images[]{_key, ${IMAGE.slice(1, -1)}},
   ${BODY},
   "video": video.asset->{url, mimeType}`;

@@ -26,7 +26,7 @@ import { API_VERSION } from "./env";
  */
 
 /** Every type the marketing team edits (lists across types use it). */
-const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "designSettings", "routeSeo", "post", "author", "category", "faq", "sectionBlock", "landingPage"];
+const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "designSettings", "routeSeo", "post", "author", "category", "faq", "sectionBlock", "landingPage", "testimonial"];
 const TYPES = JSON.stringify(MARKETING_TYPES);
 
 
@@ -104,6 +104,7 @@ export const structure: StructureResolver = (S) => {
               S.divider(),
               S.documentTypeListItem("author").title("Authors").icon(UserIcon),
               S.documentTypeListItem("category").title("Categories").icon(TagIcon),
+              S.documentTypeListItem("testimonial").title("Testimonials"),
             ]),
         ),
 

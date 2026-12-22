@@ -1,6 +1,7 @@
 import { author, category, faq, post } from "./content";
 import { designSettings } from "./design";
 import { landingPage } from "./landing";
+import { testimonial } from "./testimonial";
 import {
   builtInSection,
   ctaLink,
@@ -14,6 +15,7 @@ import {
   reusableSection,
   sectionAppearance,
   sectionBlock,
+  testimonialsSection,
   textSection,
 } from "./sections";
 import { review, richText, seo } from "./objects";
@@ -29,6 +31,7 @@ export const schemaTypes = [
   siteSettings,
   designSettings,
   landingPage,
+  testimonial,
   routeSeo,
   post,
   author,
@@ -50,4 +53,5 @@ export const schemaTypes = [
   ctaSection,
   reusableSection,
   builtInSection,
+  testimonialsSection,
 ];

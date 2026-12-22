@@ -55,6 +55,8 @@ export type HomePageContent = {
     ctaLabel?: string;
   };
   closing?: { title?: string; accent?: string; text?: string; primaryCtaLabel?: string; secondaryCtaLabel?: string };
+  /** The order of the sections under the hero: approved ones (builtInSection) and page builder sections. */
+  layout?: CmsSection[];
   faqs?: CmsFaq[];
   seo?: CmsSeo;
 };
@@ -145,6 +147,8 @@ export type CmsSection = {
   _key?: string;
   _type?: string;
   hidden?: boolean;
+  /** A home page layout item's approved section (builtInSection). */
+  section?: string;
   appearance?: { background?: string; align?: string; width?: string; motion?: string };
   eyebrow?: string;
   title?: string;

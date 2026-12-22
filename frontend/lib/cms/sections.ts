@@ -28,6 +28,37 @@ export function visibleSections(sections: readonly (CmsSection | null | undefine
   return out.slice(0, 30);
 }
 
+/** The home page's approved sections under the hero, in their approved order. */
+export const HOME_BUILT_INS = ["howItWorks", "audiences", "product", "why", "faq", "closing"] as const;
+export type HomeBuiltIn = (typeof HOME_BUILT_INS)[number];
+
+export type HomeItem = { kind: "builtIn"; id: HomeBuiltIn; key: string } | { kind: "section"; section: CmsSection; key: string };
+
+/**
+ * The home page under its hero, in the editor's order: approved sections (each at most once) and page builder sections
+ * between them. With no layout (no document yet, or an empty list), the approved order. A hidden item, an approved
+ * section left out of the layout, or anything unknown isn't shown.
+ */
+export function homeLayout(layout: readonly (CmsSection | null | undefined)[] | null | undefined): HomeItem[] {
+  if (!layout?.length) return HOME_BUILT_INS.map((id) => ({ kind: "builtIn", id, key: id }));
+  const seen = new Set<string>();
+  const out: HomeItem[] = [];
+  layout.forEach((item, index) => {
+    if (!item || clean(item.hidden) === true) return;
+    const key = clean(item._key) ?? `item-${index}`;
+    if (clean(item._type) === "builtInSection") {
+      const id = clean(item.section);
+      if (typeof id === "string" && (HOME_BUILT_INS as readonly string[]).includes(id) && !seen.has(id)) {
+        seen.add(id);
+        out.push({ kind: "builtIn", id: id as HomeBuiltIn, key });
+      }
+      return;
+    }
+    if (visibleSections([item]).length) out.push({ kind: "section", section: item, key });
+  });
+  return out;
+}
+
 export type Appearance = { background: "page" | "surface" | "tint" | "brand"; align: "left" | "center"; width: "narrow" | "standard" | "wide"; motion: "none" | "rise" };
 
 const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T => {

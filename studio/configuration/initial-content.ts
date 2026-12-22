@@ -39,6 +39,8 @@ export const homePageInitial = {
     title: "Less busywork.\nMore human decisions.",
     intro: "Tell Bobby what you need in plain language. See the work behind each suggestion, and decide what happens next.",
   },
+  // The approved order under the hero (frontend/components/site/home/HomePage.tsx).
+  layout: ["howItWorks", "audiences", "product", "why", "faq", "closing"].map((section) => ({ _key: section, _type: "builtInSection", section, hidden: false })),
   closing: {
     title: "Ready to hire with\nmore clarity?",
     accent: "more clarity?",

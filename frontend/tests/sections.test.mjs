@@ -49,3 +49,19 @@ test("appearance comes from the fixed choices; anything else is the default", ()
   assert.equal(columnsOf(4, [2, 3, 4], 3), 4);
   assert.equal(columnsOf(9, [2, 3], 3), 3);
 });
+
+test("the home page keeps the approved order until an editor lays it out, then follows the layout", async () => {
+  const { homeLayout, HOME_BUILT_INS } = await import("../lib/cms/sections.ts");
+  assert.deepEqual(homeLayout(undefined).map((item) => item.id), [...HOME_BUILT_INS]);
+  assert.deepEqual(homeLayout([]).map((item) => item.id), [...HOME_BUILT_INS]);
+  const items = homeLayout([
+    { _key: "c", _type: "builtInSection", section: "closing" },
+    { _key: "n", _type: "ctaSection", title: "Spring offer" },
+    { _key: "h", _type: "builtInSection", section: "howItWorks", hidden: true },
+    { _key: "f", _type: "builtInSection", section: "faq" },
+    { _key: "f2", _type: "builtInSection", section: "faq" },
+    { _key: "x", _type: "builtInSection", section: "pricingTable" },
+    { _key: "z", _type: "featuresSection", hidden: true },
+  ]);
+  assert.deepEqual(items.map((item) => (item.kind === "builtIn" ? item.id : item.section.title)), ["closing", "Spring offer", "faq"]);
+});

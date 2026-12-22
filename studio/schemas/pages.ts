@@ -17,6 +17,7 @@ import {
 } from "../configuration/initial-content";
 import { PRICE_MESSAGE, statesAPrice } from "../configuration/pricing";
 import { ctaLabelField, faqsField, httpsUrlList, imageField, lineField } from "./fields";
+import { HOME_BUILT_INS, sectionsField } from "./sections";
 
 /*
  * The website's pages, one document each (singletons, with fixed ids the website asks for). Each field is the words in
@@ -26,6 +27,7 @@ import { ctaLabelField, faqsField, httpsUrlList, imageField, lineField } from ".
 
 const GROUPS = [
   { name: "content", title: "Content", default: true },
+  { name: "layout", title: "Layout" },
   { name: "faq", title: "Q&A" },
   { name: "seo", title: "SEO" },
   { name: "publishing", title: "Publishing" },
@@ -164,6 +166,21 @@ export const homePage = defineType({
         ctaLabelField("secondaryCtaLabel", "Second button (Book a demo)"),
       ],
     }),
+    {
+      ...sectionsField("layout", "Page layout", {
+        group: "layout",
+        extra: ["builtInSection"],
+        description:
+          "The home page under its opening, top to bottom. Drag to reorder, hide a section, or add page builder sections between the approved ones. The opening (hero) always comes first: it holds the page's main heading.",
+      }),
+      validation: (rule) =>
+        rule.max(30).custom((items: { _type?: string; section?: string }[] | undefined) => {
+          const builtIns = (items ?? []).filter((item) => item._type === "builtInSection").map((item) => item.section);
+          const repeated = builtIns.find((section, index) => section && builtIns.indexOf(section) !== index);
+          if (repeated) return `${HOME_BUILT_INS.find((option) => option.value === repeated)?.title ?? repeated} is in the layout twice.`;
+          return true;
+        }),
+    },
     ...common,
   ],
   preview: { prepare: () => ({ title: "Home page", subtitle: "/ (and Business HQ's product and audiences)" }) },

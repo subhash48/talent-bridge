@@ -2,6 +2,7 @@ import { author, category, faq, post } from "./content";
 import { designSettings } from "./design";
 import { landingPage } from "./landing";
 import {
+  builtInSection,
   ctaLink,
   ctaSection,
   faqSection,
@@ -48,4 +49,5 @@ export const schemaTypes = [
   pricingSection,
   ctaSection,
   reusableSection,
+  builtInSection,
 ];

@@ -1,6 +1,10 @@
+import { createDataAttribute } from "@sanity/visual-editing/create-data-attribute";
+import { Fragment, type ReactNode } from "react";
+
 import { DesignTokens } from "@/components/cms/DesignTokens";
 import { JsonLd } from "@/components/cms/JsonLd";
 import { PreviewBar } from "@/components/cms/PreviewBar";
+import { Sections } from "@/components/cms/sections/Sections";
 import { BUSINESS_EMAIL } from "@/components/site/contact";
 import { FaqSection } from "@/components/site/FaqSection";
 import { ClosingCta } from "@/components/site/home/ClosingCta";
@@ -14,7 +18,9 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SkipLink } from "@/components/site/SitePage";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { socialLinks } from "@/components/site/social";
-import { siteUrl } from "@/lib/cms/config";
+import { cmsConfig, siteUrl } from "@/lib/cms/config";
+import { isPreview } from "@/lib/cms/fetch";
+import { homeLayout, type HomeBuiltIn } from "@/lib/cms/sections";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/cms/json-ld";
 import type { HomePageContent, SiteSettings } from "@/lib/cms/types";
 import { EXPERIENCES, type ExperienceId } from "@/lib/experiences";
@@ -29,9 +35,10 @@ import { EXPERIENCES, type ExperienceId } from "@/lib/experiences";
  * The Marketing Studio's Home page document (`home`) writes the home page: hero, How it works, Who it's for, Meet
  * Bobby (its "The product" fields), the closing and the FAQs. Every field left empty there shows the built-in copy;
  * Business HQ always shows its built-in copy. `settings` adds the official profiles to the organisation's structured
- * data.
+ * data. The document's Page layout orders, hides or adds sections under the hero (lib/cms/sections.ts homeLayout);
+ * without one, the approved order. Business HQ always has the approved order.
  */
-export function HomePage({
+export async function HomePage({
   experience,
   home,
   settings,
@@ -44,6 +51,9 @@ export function HomePage({
   const content = main ? home : null;
   const base = siteUrl();
   const profiles = [...(settings?.sameAs ?? []), ...socialLinks().map((link) => link.href)];
+  const preview = main && (await isPreview());
+  const layoutAttribute = (key: string) =>
+    createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: "homePage", type: "homePage", path: `layout[_key=="${key}"]` }).toString();
   return (
     <div className="cms-site home-sky flex min-h-dvh flex-col">
       <DesignTokens />
@@ -53,12 +63,27 @@ export function HomePage({
       </div>
       <main id="main" className="flex-1">
         <Hero experience={EXPERIENCES[experience]} content={content?.hero} />
-        <HowItWorks experience={experience} content={content?.howItWorks} />
-        <Ecosystem content={content?.audiences} />
-        <MeetBobby initial={EXPERIENCES[experience].bobbyScenario} content={content?.product} />
-        <WhyHirvello />
-        <FaqSection faqs={content?.faqs} fallback={HOME_FAQS} />
-        <ClosingCta content={content?.closing} />
+        {homeLayout(content?.layout).map((item) => {
+          if (item.kind === "section") {
+            return <Sections key={item.key} sections={[item.section]} document={{ id: "homePage", type: "homePage", field: "layout" }} />;
+          }
+          const built: Record<HomeBuiltIn, ReactNode> = {
+            howItWorks: <HowItWorks experience={experience} content={content?.howItWorks} />,
+            audiences: <Ecosystem content={content?.audiences} />,
+            product: <MeetBobby initial={EXPERIENCES[experience].bobbyScenario} content={content?.product} />,
+            why: <WhyHirvello />,
+            faq: <FaqSection faqs={content?.faqs} fallback={HOME_FAQS} />,
+            closing: <ClosingCta content={content?.closing} />,
+          };
+          // In the Studio's Preview, each approved section can be selected and dragged too.
+          return preview ? (
+            <div key={item.key} data-sanity={layoutAttribute(item.key)}>
+              {built[item.id]}
+            </div>
+          ) : (
+            <Fragment key={item.key}>{built[item.id]}</Fragment>
+          );
+        })}
       </main>
       <SiteFooter invitation={false} />
       <JsonLd data={[organizationJsonLd({ base, sameAs: profiles, email: BUSINESS_EMAIL }), websiteJsonLd(base)]} />

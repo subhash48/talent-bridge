@@ -18,7 +18,7 @@ const BODY = `body[]{
   }`;
 
 // Every page builder section's fields (studio/schemas/sections.ts). Each section only has its own kind's fields.
-const SECTION_FIELDS = `_key, _type, hidden, appearance{background, align, width, motion},
+const SECTION_FIELDS = `_key, _type, hidden, section, appearance{background, align, width, motion},
   eyebrow, title, accent, text, intro, columns, audience, mediaType, autoplay,
   "image": image${IMAGE},
   primaryCta${CTA}, secondaryCta${CTA},
@@ -63,6 +63,7 @@ export const HOME_PAGE_QUERY = `*[_id == "homePage"][0]{
   },
   product{eyebrow, title, intro, features[]{title, text}, ctaLabel, "image": image${IMAGE}},
   closing{title, accent, text, primaryCtaLabel, secondaryCtaLabel},
+  ${sectionsProjection("layout")},
   ${FAQS},
   ${SEO}
 }`;

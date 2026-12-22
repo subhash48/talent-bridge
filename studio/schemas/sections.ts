@@ -376,6 +376,32 @@ export const reusableSection = defineType({
   preview: { select: { title: "block.title", hidden: "hidden" }, prepare: ({ title, hidden }) => ({ title: title || "Reusable section", subtitle: `Reusable${hidden ? " · hidden" : ""}` }) },
 });
 
+/** The home page's own sections, which stay in code but can be reordered or hidden (frontend/components/site/home). */
+export const HOME_BUILT_INS = [
+  { title: "How it works", value: "howItWorks" },
+  { title: "Who it's built for", value: "audiences" },
+  { title: "Meet Bobby", value: "product" },
+  { title: "Why Hirvello", value: "why" },
+  { title: "Questions and answers", value: "faq" },
+  { title: "Closing invitation", value: "closing" },
+];
+
+export const builtInSection = defineType({
+  name: "builtInSection",
+  title: "Home page section",
+  type: "object",
+  icon: BlockElementIcon,
+  description: "One of the home page's approved sections. Its words are edited above; here you choose where it goes, or hide it.",
+  fields: [
+    defineField({ name: "section", title: "Section", type: "string", options: { list: HOME_BUILT_INS }, validation: (rule) => rule.required() }),
+    defineField({ name: "hidden", title: "Hide this section", type: "boolean", initialValue: false }),
+  ],
+  preview: {
+    select: { section: "section", hidden: "hidden" },
+    prepare: ({ section, hidden }) => ({ title: HOME_BUILT_INS.find((option) => option.value === section)?.title ?? "Home page section", subtitle: `Approved section${hidden ? " · hidden" : ""}` }),
+  },
+});
+
 /** Every section a page can hold, in the order the Add menu lists them. */
 export const SECTION_TYPES = ["heroSection", "featuresSection", "mediaSection", "textSection", "gallerySection", "faqSection", "pricingSection", "ctaSection"];
 

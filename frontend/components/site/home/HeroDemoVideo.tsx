@@ -1,0 +1,136 @@
+"use client";
+
+import { Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { cn } from "@/lib/utils";
+
+/** Calls back once the browser is idle (soon after in Safari, which can't say) and returns how to cancel. */
+function whenIdle(callback: () => void): () => void {
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(callback, { timeout: 2000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(callback, 200);
+  return () => window.clearTimeout(id);
+}
+
+const savesData = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+
+/**
+ * The product demo on the hero laptop's display: 20 seconds of the recruiter workspace, silent and looping, in the
+ * display's own perspective (media/hero-demo renders it). It plays over the picture of its first frame and fades in
+ * once it runs, so nothing jumps.
+ *
+ * Not at all for reduced motion, nor when the browser asks to save data: the picture stays. Otherwise it is fetched
+ * after the page has loaded, once the browser is idle and the laptop is on or near the screen, so it never competes
+ * with the page itself. It pauses off screen and in a background tab, and the button under the laptop pauses it for
+ * good (WCAG 2.2.2): it plays again only when asked.
+ */
+export function HeroDemoVideo({ screen, clipPath }: { screen: CSSProperties; clipPath: string }) {
+  // False on the server and while hydrating: the page starts with the picture alone.
+  const motion = useMediaQuery("(prefers-reduced-motion: no-preference)");
+  const [wanted, setWanted] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const shown = motion && wanted;
+
+  useEffect(() => {
+    const element = box.current;
+    if (!motion || !element || savesData()) return;
+    let observer: IntersectionObserver | undefined;
+    let cancelIdle = () => {};
+    const watch = () => {
+      cancelIdle = whenIdle(() => {
+        observer = new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            observer?.disconnect();
+            setWanted(true);
+          },
+          { rootMargin: "200px" },
+        );
+        observer.observe(element);
+      });
+    };
+    if (document.readyState === "complete") watch();
+    else window.addEventListener("load", watch, { once: true });
+    return () => {
+      window.removeEventListener("load", watch);
+      cancelIdle();
+      observer?.disconnect();
+    };
+  }, [motion]);
+
+  useEffect(() => {
+    const element = video.current;
+    if (!shown || !element) return;
+    element.muted = true; // the property as well as the attribute: browsers autoplay only silent video
+    let inView = false;
+    const update = () => {
+      if (inView && !paused && document.visibilityState === "visible") element.play().catch(() => {});
+      else element.pause();
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      update();
+    });
+    observer.observe(element);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [shown, paused]);
+
+  const toggle = () => {
+    const element = video.current;
+    if (!element) return;
+    setPaused(!paused);
+    if (paused) element.play().catch(() => {});
+    else element.pause();
+  };
+
+  return (
+    <>
+      <div ref={box} className="absolute" style={screen}>
+        {shown && (
+          <video
+            ref={video}
+            aria-hidden
+            muted
+            loop
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            disableRemotePlayback
+            onPlaying={() => setRunning(true)}
+            className={cn("size-full object-fill transition-opacity duration-500", running ? "opacity-100" : "opacity-0")}
+            style={{ clipPath }}
+          >
+            <source src="/videos/hero-demo.webm" type="video/webm" />
+            <source src="/videos/hero-demo.mp4" type="video/mp4" />
+          </video>
+        )}
+      </div>
+      {shown && running && (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={paused ? "Play the product demo" : "Pause the product demo"}
+          title={paused ? "Play the demo" : "Pause the demo"}
+          className="absolute bottom-[3%] left-[2.5%] grid size-8 place-items-center rounded-full border border-ink/10 bg-surface-raised/85 text-ink shadow-soft backdrop-blur-sm transition-colors duration-200 hover:bg-surface-raised"
+        >
+          {paused ? (
+            <Play aria-hidden className="ml-px size-3.5 fill-current" strokeWidth={0} />
+          ) : (
+            <Pause aria-hidden className="size-3.5 fill-current" strokeWidth={0} />
+          )}
+        </button>
+      )}
+    </>
+  );
+}

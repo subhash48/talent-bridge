@@ -27,6 +27,7 @@ values, so the dark theme and any future change follow automatically.
 | --- | --- | --- |
 | `mist` | `#E2F2F8` | The website's page colour (pale blue). Not for product screens. |
 | `mist-deep` | `#D3EAF3` | A tinted frame on the mist (the walkthrough's window frame). |
+| `ice` | `#EAF4F7` | The home page's page colour: a lighter, greyer mist (`home-sky`). At night, the same as the mist. |
 | `canvas` | `#F3F7F8` | Product screens' page: portals, workspaces, dashboards. Neutral on purpose. |
 | `surface`, `surface-raised`, `overlay` | `#FBFDFD`, `#FDFEFE` | Cards, panels, menus and dialogs. Never pure white over large areas. |
 | `ink` | `#0B1519` | Primary text, headlines. |
@@ -39,6 +40,7 @@ values, so the dark theme and any future change follow automatically.
 | `brand-ink` | `#08636C` | Teal text: links, a headline's second line, numbers, eyebrows. |
 | `brand-deep` | `#0D363F` | The one deep teal panel a section may have (Meet Bobby's activity panel, the closing call to action). |
 | `accent`, `accent-soft` | `#08636C`, `#D6EDF0` | Focus rings, selected states, pale teal tints. |
+| `hero-tone` (a scope) | `#477781`; `brand-ink` `#41717B` | The approved muted teal for the home page's header and hero: `brand`, `accent` and `brand-ink` inside it. White on it is 5.0:1; `brand-ink` is 4.9:1 on the ice. Light theme only. |
 | `sky`, `sky-deep` | `#A7DCF4`, `#6CBFDC` | Secondary blue: tints, diagram accents, the closing panel's accent text. |
 | `border`, `border-strong` | ink at 10% / 18% | Hairlines. |
 | `success`, `caution`, `danger` | `#1D7A55`, `#8F5800`, `#BF2F2B` | Status, always paired with words. |
@@ -46,8 +48,9 @@ values, so the dark theme and any future change follow automatically.
 
 Rules:
 
-- **Website pages sit on the mist** (`sky-backdrop`, `home-sky`). **Product screens sit on the canvas** (`app-backdrop`)
-  with near-white surfaces: dense work reads better without a coloured page.
+- **Website pages sit on the mist** (`sky-backdrop`), the home page on the ice (`home-sky`, which turns the mist to ice
+  inside it, so the header's bar matches). **Product screens sit on the canvas** (`app-backdrop`) with near-white
+  surfaces: dense work reads better without a coloured page.
 - **One deep teal panel per section at most.** No full-page gradients. The only gradients are `brand-backdrop` (sign-in
   panel, closing call to action), Bobby's orb, and the primary button's faint top light.
 - Small text that has to be read uses `ink`, `charcoal`, `stone` or `faint`; all meet WCAG AA on the mist, the canvas

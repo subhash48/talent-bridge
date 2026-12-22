@@ -19,11 +19,11 @@ import type { HomePageContent, SiteSettings } from "@/lib/cms/types";
 import { EXPERIENCES, type ExperienceId } from "@/lib/experiences";
 
 /**
- * The home page (/) and Business HQ (/business), as approved in December 2026: the hero with Bobby in his orbit,
- * How it works (a sliding product window), Who it's built for (the connected ecosystem), Meet Bobby (a sample
- * conversation with its human checkpoint), Why Hirvello (three principles), then a compact FAQ, a closing invitation
- * and the footer. Both pages share every section; Business HQ's hero, walkthrough and first Bobby sample speak to
- * employers.
+ * The home page (/) and Business HQ (/business), as approved in December 2026: the hero with a laptop playing the
+ * product demo, How it works (a sliding product window), Who it's built for (the connected ecosystem), Meet Bobby (a
+ * sample conversation with its human checkpoint), Why Hirvello (three principles), then a compact FAQ, a closing
+ * invitation and the footer. Both pages share every section; Business HQ's hero, walkthrough and first Bobby sample
+ * speak to employers. The page sits on the ice; the header shares the hero's muted teal (`hero-tone`).
  *
  * The Marketing Studio's Home page document (`home`) writes the home page: hero, How it works, Who it's for, Meet
  * Bobby (its "The product" fields), the closing and the FAQs. Every field left empty there shows the built-in copy;
@@ -46,7 +46,9 @@ export function HomePage({
   return (
     <div className="home-sky flex min-h-dvh flex-col">
       <SkipLink />
-      <SiteHeader />
+      <div className="hero-tone contents">
+        <SiteHeader />
+      </div>
       <main id="main" className="flex-1">
         <Hero experience={EXPERIENCES[experience]} content={content?.hero} />
         <HowItWorks experience={experience} content={content?.howItWorks} />

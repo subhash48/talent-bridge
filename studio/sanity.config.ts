@@ -8,7 +8,7 @@ import { structureTool } from "sanity/structure";
 
 import { HirvelloMark, StudioLogo } from "./components/Logo";
 import { resolveActions, ReviewBadge, REVIEWED_TYPES } from "./configuration/actions";
-import { API_VERSION, dataset, projectId } from "./configuration/env";
+import { API_VERSION, apiHost, dataset, projectId } from "./configuration/env";
 import { presentationOptions } from "./configuration/presentation";
 import { SINGLETONS, structure } from "./configuration/structure";
 import { hirvelloTheme } from "./configuration/theme";
@@ -26,6 +26,7 @@ export default defineConfig({
   icon: HirvelloMark,
   projectId,
   dataset,
+  ...(apiHost ? { apiHost } : {}),
   theme: hirvelloTheme,
   studio: { components: { logo: StudioLogo } },
 

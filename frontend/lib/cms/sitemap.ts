@@ -75,8 +75,29 @@ export function sitemapEntries(content: SitemapContent, base: string): MetadataR
   ];
 }
 
-/** robots.txt rules: everything public is open; a deployment that isn't production (a preview) is closed entirely. */
-export function robotsRules(base: string, vercelEnv: string | undefined): MetadataRoute.Robots {
+// AI crawlers, as the Studio names them (studio/configuration/robots.ts; tests/robots.test.mjs keeps the two equal).
+export const AI_TRAINING_CRAWLERS = ["GPTBot", "ClaudeBot", "anthropic-ai", "Google-Extended", "Applebot-Extended", "CCBot", "Bytespider", "meta-externalagent"];
+export const AI_ANSWER_CRAWLERS = ["OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User"];
+
+export type RobotsSettings = { aiCrawlers?: string; disallow?: string[] } | null;
+
+const EXTRA_PATH = /^\/[a-z0-9][a-z0-9/_-]{0,99}$/;
+
+/** The Studio's extra paths that are safe to add: never the whole site, never a pattern, at most 20. */
+export const extraDisallow = (paths: string[] | undefined) =>
+  [...new Set((paths ?? []).filter((path) => typeof path === "string" && EXTRA_PATH.test(path) && !PRIVATE_PATHS.includes(path)))].slice(0, 20);
+
+/**
+ * robots.txt rules: everything public is open apart from the Studio's extra paths; the private paths are always
+ * closed; AI crawlers as the Studio chose. A deployment that isn't production (a preview) is closed entirely.
+ */
+export function robotsRules(base: string, vercelEnv: string | undefined, settings?: RobotsSettings): MetadataRoute.Robots {
   if (vercelEnv && vercelEnv !== "production") return { rules: [{ userAgent: "*", disallow: "/" }] };
-  return { rules: [{ userAgent: "*", allow: "/", disallow: PRIVATE_PATHS }], sitemap: absoluteUrl("/sitemap.xml", base), host: base };
+  const disallow = [...PRIVATE_PATHS, ...extraDisallow(settings?.disallow)];
+  const blocked = settings?.aiCrawlers === "block" ? [...AI_TRAINING_CRAWLERS, ...AI_ANSWER_CRAWLERS] : settings?.aiCrawlers === "no-training" ? AI_TRAINING_CRAWLERS : [];
+  return {
+    rules: [{ userAgent: "*", allow: "/", disallow }, ...(blocked.length ? [{ userAgent: blocked, disallow: "/" }] : [])],
+    sitemap: absoluteUrl("/sitemap.xml", base),
+    host: base,
+  };
 }

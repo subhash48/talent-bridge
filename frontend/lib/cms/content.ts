@@ -17,6 +17,7 @@ import {
   POSTS_QUERY,
   PRICING_PAGE_QUERY,
   RECRUITERS_PAGE_QUERY,
+  ROBOTS_QUERY,
   REDIRECT_QUERY,
   ROUTE_SEO_QUERY,
   SITE_SETTINGS_QUERY,
@@ -26,6 +27,7 @@ import {
 import type { DesignSettings } from "@/lib/cms/design";
 import type { CmsNavigation } from "@/lib/cms/navigation";
 import { isRedirectSource, redirectTarget, type CmsRedirect } from "@/lib/cms/redirects";
+import type { RobotsSettings } from "@/lib/cms/sitemap";
 import type {
   CandidatesPageContent,
   CmsSeo,
@@ -45,6 +47,7 @@ import type {
  */
 
 export const getSiteSettings = cache(() => cmsFetch<SiteSettings>(SITE_SETTINGS_QUERY, {}, "site settings"));
+export const getRobotsSettings = cache(() => cmsFetch<NonNullable<RobotsSettings>>(ROBOTS_QUERY, {}, "robots settings"));
 export const getDesignSettings = cache(() => cmsFetch<DesignSettings>(DESIGN_QUERY, {}, "design settings"));
 export const getNavigation = cache(() => cmsFetch<NonNullable<CmsNavigation>>(NAVIGATION_QUERY, {}, "navigation"));
 export const getHomePage = cache(() => cmsFetch<HomePageContent>(HOME_PAGE_QUERY, {}, "home page"));

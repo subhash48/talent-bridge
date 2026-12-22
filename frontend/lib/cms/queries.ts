@@ -47,6 +47,9 @@ export const SITE_SETTINGS_QUERY = `*[_id == "siteSettings"][0]{
   sameAs
 }`;
 
+// robots.txt settings, applied within safe limits by lib/cms/sitemap.ts.
+export const ROBOTS_QUERY = `*[_id == "siteSettings"][0].robots{aiCrawlers, disallow}`;
+
 // Design & Branding: tokens only, checked again by lib/cms/design.ts before they reach a page.
 export const DESIGN_QUERY = `*[_id == "designSettings"][0]{
   brandColor, heroTone, pageBackground, surfaceColor, headingColor, textColor, buttonTextColor,

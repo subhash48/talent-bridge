@@ -16,6 +16,7 @@ import {
   smallBusinessPageInitial,
 } from "../configuration/initial-content";
 import { PRICE_MESSAGE, statesAPrice } from "../configuration/pricing";
+import { AI_CRAWLER_CHOICES, robotsPathProblem } from "../configuration/robots";
 import { ctaLabelField, faqsField, httpsUrlList, imageField, lineField } from "./fields";
 import { HOME_BUILT_INS, sectionsField } from "./sections";
 
@@ -406,6 +407,38 @@ export const siteSettings = defineType({
       ],
     }),
     httpsUrlList("sameAs", "Official profiles", "Hirvello's own LinkedIn, Instagram and similar pages, for search engines. Only accounts Hirvello owns."),
+    defineField({
+      name: "robots",
+      title: "Search engine and AI crawler access (robots.txt)",
+      type: "object",
+      description:
+        "Within safe limits: the portals, sign-in and the API are always closed to crawlers, preview deployments are closed entirely, and the whole website can't be closed from here. Crawlers that ignore robots.txt aren't stopped by it, and keeping one out doesn't remove what it already has.",
+      options: { collapsible: true, collapsed: true },
+      fields: [
+        defineField({
+          name: "aiCrawlers",
+          title: "AI crawlers",
+          type: "string",
+          initialValue: "allow",
+          options: { list: AI_CRAWLER_CHOICES, layout: "radio" },
+        }),
+        defineField({
+          name: "disallow",
+          title: "Also keep crawlers away from",
+          type: "array",
+          of: [{ type: "string" }],
+          description: "Public paths that shouldn't be crawled, e.g. /pilot-terms. To keep one page out of search results, use its own \"Hide from search engines\" instead.",
+          validation: (rule) =>
+            rule.max(20).unique().custom((paths: string[] | undefined) => {
+              for (const path of paths ?? []) {
+                const problem = robotsPathProblem(path);
+                if (problem) return `${path || "(empty)"}: ${problem}`;
+              }
+              return true;
+            }),
+        }),
+      ],
+    }),
     defineField({ name: "review", title: "Review", type: "review" }),
   ],
   preview: { prepare: () => ({ title: "Site settings", subtitle: "Defaults for every page" }) },

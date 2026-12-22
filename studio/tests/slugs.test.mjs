@@ -26,3 +26,12 @@ test("redirects start only at landing page or article addresses, never at the we
   assert.match(redirectFromProblem("/recruiter/today"), /lowercase/);
   assert.match(redirectFromProblem("https://evil.example"), /lowercase/);
 });
+
+test("robots.txt paths can't close the whole website or carry patterns", async () => {
+  const { robotsPathProblem } = await import("../configuration/robots.ts");
+  assert.equal(robotsPathProblem("/pilot-terms"), null);
+  assert.match(robotsPathProblem("/"), /whole website/);
+  assert.match(robotsPathProblem("/*"), /whole website/);
+  assert.match(robotsPathProblem("/blog/*"), /no \*/);
+  assert.match(robotsPathProblem("pilot"), /starts with \//);
+});

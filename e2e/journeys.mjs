@@ -85,24 +85,30 @@ async function website(browser) {
     /^frame-ancestors 'self' https:\/\/[^ ]+$/.test(served["content-security-policy"] ?? ""), JSON.stringify(served));
   const health = await (await fetch(`${WEB}/healthz`)).json();
   check("/healthz answers", health.status === "ok" && "commit" in health, JSON.stringify(health));
-  // The home page, as approved (December 2026): the pill, the headline, Get started and See how it works, beside Bobby.
+  // The home page, as approved (December 2026): the headline, Get started and See how it works, beside a laptop playing
+  // the product demo on its display. No pill above the headline.
   const hero = page.locator("section[aria-labelledby=hero-title]");
-  check("hero: the pill", await hero.getByText("Meet Hirvello AI").isVisible());
+  check("hero: no pill above the headline", (await hero.getByText("New", { exact: true }).count()) === 0);
   check("hero headline", await page.getByRole("heading", { level: 1, name: /^The hiring agent that finds the\s*real ones\.$/ }).isVisible());
   check("hero copy", await hero.getByText("AI that screens, shortlists, and helps you hire the right talent, faster.").isVisible());
   check("hero: Get started", (await hero.getByRole("link", { name: "Get started" }).getAttribute("href")) === "/start");
   check("hero: See how it works", (await hero.getByRole("link", { name: "See how it works" }).getAttribute("href")) === "#how-it-works");
   check("no early-access waitlist", (await page.getByText(/waitlist|early access/i).count()) === 0);
-  // Pictures only of Bobby, and the photographs in the audience rows of "Different needs. One connected platform.": every
-  // product screen on the page is drawn in code, not a screenshot.
+  // Pictures only of Bobby, the hero's laptop and the photographs in the audience rows of "Different needs. One connected
+  // platform.": every product screen on the page is drawn in code, not a screenshot (the hero's demo too: it is rendered
+  // from HTML in media/hero-demo).
   const pictures = await page.evaluate(() =>
     [...document.images]
       .filter((img) => !img.src.includes("/bobby/"))
-      .map((img) => ({ file: decodeURIComponent(img.src), inAudienceRow: Boolean(img.closest("#who-its-for [role=tab]")) })),
+      .map((img) => ({
+        file: decodeURIComponent(img.src),
+        inAudienceRow: Boolean(img.closest("#who-its-for [role=tab]")),
+        inHero: Boolean(img.closest("section[aria-labelledby=hero-title]")),
+      })),
   );
   check(
-    "no pictures but Bobby and the audience photographs",
-    pictures.every((picture) => picture.inAudienceRow && picture.file.includes("/images/who-its-for/")),
+    "no pictures but Bobby, the hero's laptop and the audience photographs",
+    pictures.every((picture) => (picture.inAudienceRow && picture.file.includes("/images/who-its-for/")) || (picture.inHero && picture.file.includes("/images/hero/"))),
     JSON.stringify(pictures),
   );
 

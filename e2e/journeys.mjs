@@ -143,6 +143,17 @@ async function website(browser) {
     pictures.every((picture) => (picture.inAudienceRow && picture.file.includes("/images/who-its-for/")) || (picture.inHero && picture.file.includes("/images/hero/"))),
     JSON.stringify(pictures),
   );
+  // Reduced motion: the laptop's picture alone, never the video or its button.
+  const still = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  const stillPage = await still.newPage();
+  await stillPage.goto(WEB, { waitUntil: "load" });
+  await stillPage.waitForTimeout(2500);
+  const stillHero = stillPage.locator("section[aria-labelledby=hero-title]");
+  check(
+    "reduced motion: the laptop's picture, no video",
+    (await stillHero.getByRole("img", { name: /on a laptop/ }).isVisible()) && (await stillHero.locator("video").count()) === 0 && (await stillHero.getByRole("button", { name: /product demo/ }).count()) === 0,
+  );
+  await still.close();
 
   // The header: the logo; Product, How it works, Recruiters, Small Business, Candidates, Pricing; then My Hirvello.
   const banner = page.getByRole("banner");

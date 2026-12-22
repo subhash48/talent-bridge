@@ -10,7 +10,7 @@
  *   #08636C deep teal (actions and emphasis)          #0B1519 ink (primary text)
  *   #384E57 charcoal (secondary text)                 #98ADB5 line (fine rules, inactive dashes; never text)
  *   #657E95 slate (icons and large type only: 3.7:1 on the mist, too faint for small text)
- *   #EAF4F7 ice (the home page's lighter mist)
+ *   #EAF4F7 ice (the home page's lighter mist)      #477781 muted teal (the home page's header and hero)
  *
  * The website sits on the mist. Product screens (portals, workspaces, dashboards) sit on a neutral canvas a step
  * cooler than white, with near-white surfaces: dense work reads better without a coloured page. Cards are calm and
@@ -342,6 +342,18 @@
 @utility home-sky {
   --color-mist: var(--color-ice);
   background-color: var(--color-mist);
+}
+
+/* The home page's header and hero, in the approved muted teal on the ice: buttons, the headline's teal words, the
+   logo, focus. White on #477781 is 5.0:1; brand-ink, which small text uses, is 4.9:1 on the ice. Light theme only:
+   at night the teals stay lifted for the dark page. */
+@utility hero-tone {
+  &:where(:root:not([data-theme="dark"]) *) {
+    --color-brand: #477781;
+    --color-brand-hover: #3d6870;
+    --color-brand-ink: #41717b;
+    --color-accent: #477781;
+  }
 }
 
 /* A card on a website page: a near-white panel on the mist, with a hairline. */

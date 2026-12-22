@@ -50,6 +50,9 @@ export function buildMetadata(options: BuildOptions): Metadata {
   const shareTitle = cmsTitle ?? fallback.absoluteTitle ?? (fallback.title ? `${fallback.title} · ${SITE_NAME}` : SITE_NAME);
   const description = seo?.description?.trim() || fallback.description || settings?.defaultSeo?.description?.trim() || "";
   const canonical = canonicalUrl(path, seo?.canonicalUrl, base);
+  // A shared link's card can say something other than the search result.
+  const cardTitle = seo?.socialTitle?.trim() || shareTitle;
+  const cardDescription = seo?.socialDescription?.trim() || description;
 
   const social = [seo?.socialImage, settings?.defaultSeo?.socialImage].find((image) => hasImage(image));
   const image = social
@@ -65,13 +68,13 @@ export function buildMetadata(options: BuildOptions): Metadata {
       type: article ? "article" : "website",
       siteName: SITE_NAME,
       url: canonical,
-      title: shareTitle,
-      description,
+      title: cardTitle,
+      description: cardDescription,
       images: [image],
       ...(article
         ? { publishedTime: article.publishedTime, modifiedTime: article.modifiedTime, authors: article.authors?.filter(Boolean) }
         : {}),
     },
-    twitter: { card: "summary_large_image", title: shareTitle, description, images: [image.url] },
+    twitter: { card: "summary_large_image", title: cardTitle, description: cardDescription, images: [image.url] },
   };
 }

@@ -191,3 +191,15 @@ test("in preview, text keeps the invisible marker that makes it clickable, and c
   const meta = buildMetadata({ path: "/", fallback: { title: "T", description: "D" }, seo: { title: mark("Hirvello", "seo.title") } });
   assert.equal(meta.title.absolute, "Hirvello");
 });
+
+test("a shared card can have its own title and description; the page type is one of four", async () => {
+  const meta = buildMetadata({ path: "/spring", fallback: { title: "Spring", description: "D" }, seo: { title: "Spring hiring | Hirvello", description: "Search words.", socialTitle: "Hiring this spring?", socialDescription: "Card words." } });
+  assert.equal(meta.title.absolute, "Spring hiring | Hirvello");
+  assert.equal(meta.description, "Search words.");
+  assert.equal(meta.openGraph.title, "Hiring this spring?");
+  assert.equal(meta.openGraph.description, "Card words.");
+  assert.equal(meta.twitter.title, "Hiring this spring?");
+  const { webPageJsonLd } = await import("../lib/cms/json-ld.ts");
+  assert.equal(webPageJsonLd({ type: "AboutPage", name: "About", url: "https://www.hirvello.com/a", base: "https://www.hirvello.com" })["@type"], "AboutPage");
+  assert.equal(webPageJsonLd({ type: "Product", name: "X", url: "https://www.hirvello.com/x", base: "https://www.hirvello.com" })["@type"], "WebPage");
+});

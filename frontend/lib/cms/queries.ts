@@ -35,7 +35,7 @@ export const sectionsProjection = (field: string) => `"${field}": ${field}[]{
   _type == "reusableSection" => {"block": block->{_id, title, "section": content[0]{${SECTION_FIELDS}}}}
 }`;
 
-const SEO = `"seo": seo{title, description, canonicalUrl, noIndex, "socialImage": socialImage${IMAGE}}`;
+const SEO = `"seo": seo{title, description, socialTitle, socialDescription, pageType, canonicalUrl, noIndex, "socialImage": socialImage${IMAGE}}`;
 
 // References to FAQs that aren't published (or were deleted) come back null: drop them here. The parentheses matter:
 // without them GROQ applies a filter at the end of a `list[]->{...}` chain to each element, not to the list.

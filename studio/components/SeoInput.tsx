@@ -4,7 +4,7 @@ import { useFormValue, type ObjectInputProps } from "sanity";
 import { dataset, previewOrigin, projectId } from "../configuration/env";
 import { imageUrlFromRef, lengthAdvice } from "../configuration/workflow";
 
-type SeoValue = { title?: string; description?: string; noIndex?: boolean; socialImage?: { asset?: { _ref?: string }; alt?: string } };
+type SeoValue = { title?: string; description?: string; socialTitle?: string; socialDescription?: string; noIndex?: boolean; socialImage?: { asset?: { _ref?: string }; alt?: string } };
 type DocumentValue = { _type?: string; title?: string; excerpt?: string; slug?: { current?: string }; route?: string; mainImage?: { asset?: { _ref?: string } } };
 
 const PATHS: Record<string, string> = { homePage: "/", recruitersPage: "/for-recruiters", candidatesPage: "/for-candidates", smallBusinessPage: "/for-small-businesses", pricingPage: "/pricing" };
@@ -76,7 +76,10 @@ export function SeoInput(props: ObjectInputProps<SeoValue>) {
             {host.toUpperCase()}
           </Text>
           <Text size={1} weight="semibold" textOverflow="ellipsis">
-            {title}
+            {value.socialTitle?.trim() || title}
+          </Text>
+          <Text size={1} muted textOverflow="ellipsis">
+            {value.socialDescription?.trim() || description}
           </Text>
         </Stack>
       </Card>

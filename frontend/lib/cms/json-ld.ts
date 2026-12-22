@@ -76,6 +76,21 @@ export function articleJsonLd(post: {
   };
 }
 
+const PAGE_TYPES = ["WebPage", "AboutPage", "ContactPage", "CollectionPage"];
+
+/** A page's own structured data: what kind of page it is, its name, description and address. */
+export function webPageJsonLd({ type, name, description, url, base }: { type?: string | null; name: string; description?: string; url: string; base: string }): JsonLd {
+  const pageType = type && PAGE_TYPES.includes(stegaClean(type)) ? stegaClean(type) : "WebPage";
+  return {
+    "@context": "https://schema.org",
+    "@type": pageType,
+    name,
+    ...(description ? { description } : {}),
+    url,
+    isPartOf: { "@type": "WebSite", name: SITE_NAME, url: absoluteUrl("/", base) },
+  };
+}
+
 export function breadcrumbJsonLd(items: { name: string; url: string }[]): JsonLd {
   return {
     "@context": "https://schema.org",

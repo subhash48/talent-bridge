@@ -38,6 +38,38 @@ export const seo = defineType({
     }),
     imageField("socialImage", "Sharing image", { description: "Shown when the page is shared (LinkedIn, X, Slack). 1200 × 630 works best." }),
     defineField({
+      name: "socialTitle",
+      title: "Sharing title",
+      type: "string",
+      description: "The headline on the card when the page is shared, if it should differ from the search title.",
+      validation: (rule) => rule.max(90).warning("Cards cut titles off after about 70 to 90 characters."),
+    }),
+    defineField({
+      name: "socialDescription",
+      title: "Sharing description",
+      type: "text",
+      rows: 2,
+      description: "The line under it, if it should differ from the search description.",
+      validation: (rule) => rule.max(200).warning("Keep it under about 200 characters."),
+    }),
+    defineField({
+      name: "pageType",
+      title: "What kind of page this is (structured data)",
+      type: "string",
+      description: "Tells search engines what the page is, in its structured data. Most pages are a web page.",
+      initialValue: "WebPage",
+      options: {
+        list: [
+          { title: "Web page", value: "WebPage" },
+          { title: "About page", value: "AboutPage" },
+          { title: "Contact page", value: "ContactPage" },
+          { title: "Collection (a list of things)", value: "CollectionPage" },
+        ],
+        layout: "radio",
+        direction: "horizontal",
+      },
+    }),
+    defineField({
       name: "canonicalUrl",
       title: "Canonical URL",
       type: "url",

@@ -15,6 +15,9 @@ export type CmsImage = {
 export type CmsSeo = {
   title?: string;
   description?: string;
+  socialTitle?: string;
+  socialDescription?: string;
+  pageType?: string;
   canonicalUrl?: string;
   noIndex?: boolean;
   socialImage?: CmsImage;

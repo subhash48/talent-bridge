@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ForeignKey, Index, Text, func
+from sqlalchemy import BigInteger, ForeignKey, Index, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, JSONType, UUIDPrimaryKey, utcnow
@@ -38,7 +38,10 @@ class AIGeneration(UUIDPrimaryKey, Base):
     took. Never the prompt, the answer or anything personal."""
 
     __tablename__ = "ai_generations"
-    __table_args__ = (Index("ai_generations_created_idx", "created_at"),)
+    __table_args__ = (
+        Index("ai_generations_created_idx", "created_at"),
+        Index("ai_generations_account_idx", "account_id", "created_at"),
+    )
 
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     feature: Mapped[str] = mapped_column(Text)
@@ -48,4 +51,12 @@ class AIGeneration(UUIDPrimaryKey, Base):
     attempts: Mapped[int] = mapped_column(default=1)
     latency_ms: Mapped[int] = mapped_column(default=0)
     unsupported_claims: Mapped[int] = mapped_column(default=0)
+    # Billing (migration 030): whose credits it used, how many, the tokens the provider reported and what that's
+    # estimated to have cost Hirvello, in millionths of a US dollar (app/billing/metering.py). Null tokens: the
+    # provider didn't say, or no model was called.
+    account_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("billing_accounts.id", ondelete="SET NULL"))
+    credits: Mapped[int] = mapped_column(default=0)
+    input_tokens: Mapped[int | None]
+    output_tokens: Mapped[int | None]
+    cost_micros: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(default=utcnow, server_default=func.now())

@@ -10,7 +10,7 @@ registerHooks({
   resolve(specifier, context, next) {
     if (specifier.startsWith("@/")) {
       const base = path.join(root, specifier.slice(2));
-      const file = [`${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")].find((candidate) => existsSync(candidate));
+      const file = [`${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), base].find((candidate) => existsSync(candidate));
       if (file) return next(pathToFileURL(file).href, context);
     }
     return next(specifier, context);

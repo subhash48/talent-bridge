@@ -13,7 +13,7 @@ import re
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.enums import WEEKEND, JobStatus, SalaryPeriod, Weekday, WorkArrangement
-from app.models import Company, Job
+from app.models import Company, Job, User
 from app.schemas.assistant import JobChanges, JobDraft
 from app.schemas.demo import JobPostingBrief, clean_list
 from app.schemas.job import JobCreate
@@ -71,7 +71,12 @@ def suggest_department(title: str) -> str | None:
 
 
 async def draft(
-    changes: JobChanges, provider: AIProvider, company: Company | None = None
+    changes: JobChanges,
+    provider: AIProvider,
+    company: Company | None = None,
+    *,
+    session: AsyncSession | None = None,
+    user: User | None = None,
 ) -> tuple[JobDraft, list[str], str]:
     """A draft from what the recruiter said, for their company, the things for them to check, and the model
     that wrote it. Nothing is saved."""
@@ -87,7 +92,7 @@ async def draft(
         skills=said_skills,
         notes=changes.notes,
     )
-    generated = await demo_jobs.write_posting(brief, provider, company)
+    generated = await demo_jobs.write_posting(brief, provider, company, session=session, user=user)
     content = generated.draft
     department = changes.department or suggest_department(changes.title)
     job = JobDraft(

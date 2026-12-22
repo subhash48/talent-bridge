@@ -110,9 +110,13 @@ export function accessJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, BOOKING, ch
     check("recruiters: no Create a company workspace", (await page.getByText(/Create a (company )?workspace/i).count()) === 0);
     check("recruiters: verification explained", (await page.getByRole("heading", { name: "How your team gets started" }).isVisible()) && (await page.getByText("Recruiter workspaces are for verified organizations only.").isVisible()));
     check("recruiters: the features stay", await page.getByRole("heading", { name: "Your pipeline", exact: true }).isVisible());
-    await page.goto(`${WEB}/pricing`);
-    check("pricing: the recruiter workspace books a demo", (await page.getByRole("link", { name: /^Book a demo/ }).first().getAttribute("href")) === BOOKING);
-    check("pricing: Simple Hire signs up", (await page.getByRole("link", { name: /^Start Simple Hire/ }).getAttribute("href")) === "/signup/business");
+    await page.goto(`${WEB}/pricing?for=recruiters`);
+    const recruiterPlans = page.getByRole("tabpanel");
+    check("pricing: every recruiting plan books a demo", (await recruiterPlans.getByRole("link", { name: /^Book a demo/ }).first().getAttribute("href")) === BOOKING);
+    check("pricing: no recruiting plan is bought without approval", (await recruiterPlans.getByRole("link", { name: /^(Get|Buy|Sign up|Upgrade)/ }).count()) === 0);
+    check("pricing: existing recruiting customers sign in", (await recruiterPlans.getByRole("link", { name: "Sign in", exact: true }).getAttribute("href")) === "/login?as=recruiter");
+    await page.goto(`${WEB}/pricing?for=small-businesses`);
+    check("pricing: a small business starts free", (await page.getByRole("tabpanel").getByRole("link", { name: /^Start hiring free/ }).getAttribute("href")) === "/signup/business");
 
     // The one sign-in page.
     await page.goto(`${WEB}/login?as=recruiter`);

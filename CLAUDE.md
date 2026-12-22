@@ -56,6 +56,23 @@ test as passing unless it ran.
 - Staging never uses production's database, auth, API or AI key. Test accounts are synthetic, never real people.
 - Production checks are read-only: no sign-ins, no writes, no emails, no paid AI requests.
 
+## Plans and billing
+
+Details: [docs/billing.md](docs/billing.md).
+
+- Prices, plans, limits, credits and Stripe ids live only in `backend/app/billing/catalog.py`. The website reads
+  the generated `frontend/lib/billing/catalog.json` (`python -m app.db.billing catalog --out ...`). Never type a
+  price into a component, the Marketing Studio or a test fixture.
+- Candidates never pay to find or apply for jobs. A candidate's plan never reaches a ranking, a score, an ordering
+  or a recruiter's view.
+- A plan never grants a permission and never bypasses verification, approval or invitation. Check entitlements
+  only after authorization.
+- Paid plans start and change only from verified Stripe webhooks. Hirvello never handles card details. Only
+  Stripe-hosted pages take payments.
+- Stripe test mode only. Going live (`STRIPE_ALLOW_LIVE`), charging anyone, enabling tax, turning on
+  `BILLING_ENFORCED` in production, or moving existing customers to a plan needs the owner's explicit approval.
+- A feature is listed as included only once it works. Otherwise it is `planned` in the catalog.
+
 ## Product guardrails
 
 - One authentication system (Supabase Auth). Recruiters join by invitation only: no self-serve recruiter sign-up.

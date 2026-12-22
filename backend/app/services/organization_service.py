@@ -14,6 +14,7 @@ import uuid
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing import limits
 from app.core.enums import CompanyStatus, UserRole, WorkspaceMode
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.models import AuditEvent, Company, User, WorkspaceInvitation
@@ -209,6 +210,11 @@ async def set_member_disabled(session: AsyncSession, admin: User, user_id: uuid.
     if user.is_platform_admin and disabled:
         raise ConflictError("Remove their platform admin access first.", code="platform_admin")
     if disabled != (user.disabled_at is not None):
+        if not disabled and user.company_id is not None:
+            # Restoring someone takes a seat again.
+            company = await session.get(Company, user.company_id)
+            if company is not None:
+                await limits.check_can_add_seat(session, company, joining=True)
         user.disabled_at = utcnow() if disabled else None
         await audit.record(
             session,

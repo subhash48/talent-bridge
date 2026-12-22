@@ -27,6 +27,7 @@ from app.schemas.demo import (
     clean_list,
 )
 from app.schemas.portal import AssistContent, PrepContent
+from app.services.ai import usage
 from app.services.ai.client import AIProvider, AIProviderError
 from app.services.ai.context import SECTIONS, CandidateContext
 from app.services.ai.portal_context import PortalContext
@@ -352,9 +353,11 @@ class LLMProvider(AIProvider):
         if response.status_code >= 400:
             raise AIProviderError(f"{self.name} returned HTTP {response.status_code}")
         try:
-            return response.json()
+            data = response.json()
         except ValueError as exc:
             raise AIProviderError(f"{self.name} returned a non-JSON response") from exc
+        usage.record_response(self.name, data)  # the tokens it used, for billing's cost monitoring
+        return data
 
     def _parse(self, text: str, model: type[Model]) -> Model:
         try:

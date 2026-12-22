@@ -65,7 +65,7 @@ const AUTH_PAGES = [
 ];
 /**
  * 403s that refuse one thing, not the session (messaging the hiring team turned off, a limit on open jobs, a change
- * only Hirvello makes, an invitation for another address): the page shows the API's message.
+ * only Hirvello makes, an invitation for another address, a plan's limit): the page shows the API's message.
  */
 const REFUSALS = new Set([
   "messaging_disabled",
@@ -80,6 +80,14 @@ const REFUSALS = new Set([
   "own_account",
   "not_requester",
   "not_responder",
+  // Plans and billing (backend/app/billing): a limit or a feature of the plan, or a change only the workspace's admins
+  // make. Never the session's fault, so never a redirect.
+  "billing_admins_only",
+  "organization_not_verified",
+  "job_limit",
+  "seat_limit",
+  "plan_upgrade_required",
+  "ai_credits_exhausted",
 ]);
 
 /**

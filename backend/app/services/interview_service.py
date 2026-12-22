@@ -9,7 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager
 
-from app.core.enums import ActivityType, ApplicationStage, InterviewStatus
+from app.billing import limits
+from app.core.enums import ActivityType, ApplicationStage, InterviewStatus, WorkspaceMode
 from app.core.errors import BadRequestError, NotFoundError
 from app.models import Application, Candidate, Interview, Job, User
 from app.models.base import utcnow
@@ -94,6 +95,10 @@ async def schedule_interview(
     now = utcnow()
     if data.scheduled_at <= now:
         raise BadRequestError("Pick a time in the future for the interview.", code="interview_in_past")
+    # Small businesses schedule interviews from Plus up (app/billing/catalog.py); recruiting teams always can.
+    company = application.job.company
+    if company.workspace_mode == WorkspaceMode.SIMPLE:
+        await limits.require_feature(session, company, "business.interview_scheduling", "Interview scheduling")
 
     interview = Interview(application_id=application.id, **data.model_dump(), created_at=now, updated_at=now)
     session.add(interview)

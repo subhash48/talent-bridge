@@ -15,6 +15,7 @@ from datetime import datetime
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing import metering
 from app.core.enums import MANUAL_DRAFT, ApplicationStage, CommunicationRuleKey, DraftStatus
 from app.core.errors import BadRequestError, ConflictError, NotFoundError
 from app.integrations.email import EmailProvider
@@ -24,7 +25,6 @@ from app.schemas.ai import DraftPurpose
 from app.schemas.communication import DraftRead, DraftSent
 from app.services import ai_service, message_service
 from app.services.ai.client import AIProvider
-from app.services.ai_service import with_fallback
 from app.services.communication import rules as rule_store
 from app.services.communication.health import Health, assess
 from app.services.communication.present import candidate_status, draft_read
@@ -156,12 +156,19 @@ async def create_personal_drafts(
         for application in applications
     ]
     asks = [briefs[application.id] for application in applications]
-    written = await asyncio.gather(
-        *(
-            with_fallback(provider, lambda p, c=context, k=purpose, i=note: p.draft_message(c, k, i))
-            for context, (purpose, note) in zip(contexts, asks, strict=True)
+    meters = [
+        await metering.start(session, user=actor, action="recruiter.draft", provider=provider) for _ in applications
+    ]
+    try:
+        written = await asyncio.gather(
+            *(
+                metering.attempt(meter, provider, lambda p, c=context, k=purpose, i=note: p.draft_message(c, k, i))
+                for meter, context, (purpose, note) in zip(meters, contexts, asks, strict=True)
+            )
         )
-    )
+    finally:
+        for meter in meters:
+            await metering.finish(session, meter)
     ids = [application.id for application in applications]
     await session.execute(
         update(CommunicationDraft)

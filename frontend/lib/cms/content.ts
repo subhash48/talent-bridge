@@ -11,6 +11,7 @@ import {
   POST_QUERY,
   POST_SLUGS_QUERY,
   POSTS_QUERY,
+  PRICING_PAGE_QUERY,
   RECRUITERS_PAGE_QUERY,
   ROUTE_SEO_QUERY,
   SITE_SETTINGS_QUERY,
@@ -23,6 +24,7 @@ import type {
   HomePageContent,
   Post,
   PostSummary,
+  PricingPageContent,
   RecruitersPageContent,
   SiteSettings,
   SmallBusinessPageContent,
@@ -38,6 +40,7 @@ export const getHomePage = cache(() => cmsFetch<HomePageContent>(HOME_PAGE_QUERY
 export const getRecruitersPage = cache(() => cmsFetch<RecruitersPageContent>(RECRUITERS_PAGE_QUERY, {}, "recruiters page"));
 export const getCandidatesPage = cache(() => cmsFetch<CandidatesPageContent>(CANDIDATES_PAGE_QUERY, {}, "candidates page"));
 export const getSmallBusinessPage = cache(() => cmsFetch<SmallBusinessPageContent>(SMALL_BUSINESS_PAGE_QUERY, {}, "small business page"));
+export const getPricingPage = cache(() => cmsFetch<PricingPageContent>(PRICING_PAGE_QUERY, {}, "pricing page"));
 export const getRouteSeo = cache((route: string) => cmsFetch<CmsSeo>(ROUTE_SEO_QUERY, { route }, `SEO for ${route}`));
 
 export const getPosts = cache(async () => (await cmsFetch<PostSummary[]>(POSTS_QUERY, {}, "articles")) ?? []);

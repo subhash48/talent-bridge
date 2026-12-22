@@ -12,6 +12,7 @@ that session sees only the workspace's own rows, however it's written:
     everything kept per application: messages and their delivery, interviews, timeline, stage history,
     drafts, résumés sent with an application, portal sessions
     companies      only its own; SLA rules, its own; invitations to join it, its own
+    billing        its own billing account, subscription, grants, history, Stripe events and AI credits
 
 A row of another workspace isn't there: a list leaves it out and an id answers 404, exactly as if it
 didn't exist, so nothing says it does. The filter is added to the statement itself (with_loader_criteria),
@@ -37,9 +38,16 @@ from sqlalchemy.sql.base import ExecutableOption
 from app.core.enums import ResumePurpose
 from app.models import (
     AIAnalysis,
+    AICreditPeriod,
+    AICreditTransaction,
     Application,
     AssistantAction,
     AuditEvent,
+    BillingAccount,
+    BillingEvent,
+    BillingGrant,
+    BillingHistory,
+    BillingSubscription,
     Candidate,
     CandidateActivity,
     CandidateDemographics,
@@ -75,6 +83,16 @@ _applications = Application.__table__
 _messages = Message.__table__
 _demo_applications = DemoApplication.__table__
 _users = User.__table__
+_billing_accounts = BillingAccount.__table__
+# Everything kept per billing account (an account_id column): the workspace's own account only.
+PER_BILLING_ACCOUNT = (
+    BillingSubscription,
+    BillingGrant,
+    BillingHistory,
+    BillingEvent,
+    AICreditPeriod,
+    AICreditTransaction,
+)
 # Every table kept per application (an application_id column), filtered the same way.
 PER_APPLICATION = (
     Message,
@@ -158,6 +176,11 @@ def criteria(company_id: uuid.UUID) -> list[ExecutableOption]:
         with_loader_criteria(model, model.application_id.in_(application_ids), include_aliases=True)
         for model in PER_APPLICATION
     ]
+    # Billing (migration 030): the workspace's own account and what hangs off it. A candidate's account, or another
+    # workspace's, isn't there.
+    account_ids = select(_billing_accounts.c.id).where(_billing_accounts.c.company_id == company_id)
+    options.append(with_loader_criteria(BillingAccount, BillingAccount.company_id == company_id))
+    options += [with_loader_criteria(model, model.account_id.in_(account_ids)) for model in PER_BILLING_ACCOUNT]
     return options
 
 

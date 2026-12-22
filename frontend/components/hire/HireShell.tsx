@@ -1,6 +1,15 @@
 "use client";
 
-import { BriefcaseBusiness, House, LogOut, MessageCircle, Settings, Users, type LucideIcon } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  CreditCard,
+  House,
+  LogOut,
+  type LucideIcon,
+  MessageCircle,
+  Settings,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -100,6 +109,11 @@ export function HireShell({ children }: { children: ReactNode }) {
                 <DropdownMenuItem asChild>
                   <Link href="/hire/settings">
                     <Settings aria-hidden /> Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/hire/billing">
+                    <CreditCard aria-hidden /> Plan and billing
                   </Link>
                 </DropdownMenuItem>
                 <ThemeMenuItem />

@@ -146,6 +146,12 @@ Set on each platform per environment. *Secret* means it must never reach a brows
 | `ASHBY_SYNC_INVITE_MAX_AGE_DAYS`, `ASHBY_STAGE_TITLE_MAP` | | – | as needed |
 | `ENABLE_ASHBY_DEMO` | | unset (ignored in production mode) | unset |
 | `JOB_FEED_REFRESH_MINUTES`, `AUDIT_RETENTION_DAYS` | | as production | as needed |
+| `BILLING_ENFORCED` | | `false` until billing is validated, then `true` to test enforcement | `false` until the owner approves ([billing.md](billing.md)) |
+| `STRIPE_SECRET_KEY` | yes | a Stripe **test-mode** restricted key (`rk_test_…`) | unset until the owner approves payments |
+| `STRIPE_WEBHOOK_SECRET` | yes | the test-mode endpoint's `whsec_…` | unset until then |
+| `STRIPE_PORTAL_CONFIGURATIONS` | | the JSON `stripe-setup` prints (test mode) | – |
+| `STRIPE_ALLOW_LIVE`, `STRIPE_AUTOMATIC_TAX` | | `false` | `false` until the owner approves live mode and tax |
+| `BILLING_GRACE_DAYS`, `BILLING_TRIAL_DAYS`, `BILLING_ALLOW_PROMOTION_CODES` | | as production | defaults (7, 0, true) |
 | `RAILWAY_GIT_COMMIT_SHA` / `GIT_COMMIT_SHA` | | set by Railway (Git deploys); GitHub Actions deploys write `app/BUILD_COMMIT` | – |
 
 ### Website (Vercel; `frontend/.env.local` locally)
@@ -162,6 +168,7 @@ Set on each platform per environment. *Secret* means it must never reach a brows
 | `HIRVELLO_NOINDEX` | | (Preview is never indexed) | unset |
 | `HIRVELLO_LINKEDIN_URL`, `HIRVELLO_INSTAGRAM_URL` | | as production | the profiles |
 | `NEXT_PUBLIC_USE_MOCK_API` | | unset | unset |
+| `NEXT_PUBLIC_PAYMENTS_LIVE` | | unset (the pricing page says payments aren't on yet) | `true` only once payments are live |
 | `NEXT_PUBLIC_COMMIT_SHA` | | set by GitHub Actions deploys (Vercel sets `VERCEL_GIT_COMMIT_SHA` itself) | – |
 
 A `NEXT_PUBLIC_` value is built into the JavaScript anyone downloads. CI fails if a server secret's name gets that

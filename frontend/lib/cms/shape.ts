@@ -62,6 +62,7 @@ const PATHS: Record<string, string> = {
   recruitersPage: "/for-recruiters",
   candidatesPage: "/for-candidates",
   smallBusinessPage: "/for-small-businesses",
+  pricingPage: "/pricing",
 };
 
 /** The website path of a document an editor linked to, or null if it has none (yet). */

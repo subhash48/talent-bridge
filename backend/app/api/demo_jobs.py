@@ -27,11 +27,11 @@ async def create_demo_job(body: DemoJobCreate, session: SessionDep, user: Recrui
 # Before the /demo/jobs/{job_id} routes.
 @router.post("/demo/jobs/generate", response_model=GeneratedJobPosting, summary="Draft a job posting with AI")
 async def generate_job_posting(
-    body: JobPostingBrief, provider: AIProviderDep, workspace: WorkspaceDep
+    body: JobPostingBrief, provider: AIProviderDep, workspace: WorkspaceDep, session: SessionDep
 ) -> GeneratedJobPosting:
     """A draft for the recruiter to review and edit, written for their own company. Nothing is saved, and
     nothing is published until the recruiter publishes it."""
-    return await demo_jobs.write_posting(body, provider, workspace.company)
+    return await demo_jobs.write_posting(body, provider, workspace.company, session=session, user=workspace.user)
 
 
 @router.get("/demo/jobs/{job_id}", response_model=DemoJobRead, summary="Get a demo job")

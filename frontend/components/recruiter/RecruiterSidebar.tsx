@@ -5,6 +5,7 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   ChevronsUpDown,
+  CreditCard,
   Inbox,
   LogOut,
   MessageSquareText,
@@ -81,6 +82,13 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       <div className="mt-auto flex flex-col gap-3 pt-6">
+        <SidebarNavItem
+          href="/recruiter/billing"
+          label="Plan and billing"
+          icon={CreditCard}
+          active={pathname.startsWith("/recruiter/billing")}
+          onNavigate={onNavigate}
+        />
         <SidebarNavItem
           href="/recruiter/settings"
           label="Settings"

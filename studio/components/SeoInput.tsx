@@ -7,7 +7,7 @@ import { imageUrlFromRef, lengthAdvice } from "../configuration/workflow";
 type SeoValue = { title?: string; description?: string; noIndex?: boolean; socialImage?: { asset?: { _ref?: string }; alt?: string } };
 type DocumentValue = { _type?: string; title?: string; excerpt?: string; slug?: { current?: string }; route?: string; mainImage?: { asset?: { _ref?: string } } };
 
-const PATHS: Record<string, string> = { homePage: "/", recruitersPage: "/for-recruiters", candidatesPage: "/for-candidates", smallBusinessPage: "/for-small-businesses" };
+const PATHS: Record<string, string> = { homePage: "/", recruitersPage: "/for-recruiters", candidatesPage: "/for-candidates", smallBusinessPage: "/for-small-businesses", pricingPage: "/pricing" };
 
 function pathOf(document: DocumentValue | undefined): string {
   if (!document?._type) return "/";

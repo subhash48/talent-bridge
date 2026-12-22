@@ -13,8 +13,16 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Request, Response
 from sqlalchemy import select
 
+from app.billing import metering
 from app.core.config import settings
-from app.core.dependencies import AIProviderDep, CalendarProviderDep, EmailProviderDep, RecruiterDep, SessionDep
+from app.core.dependencies import (
+    AIProviderDep,
+    CalendarProviderDep,
+    EmailProviderDep,
+    RecruiterDep,
+    SessionDep,
+    WorkspaceDep,
+)
 from app.core.errors import AppError, BadRequestError, NotFoundError, ServiceUnavailableError
 from app.models import Application
 from app.schemas.assistant import (
@@ -29,6 +37,7 @@ from app.schemas.assistant import (
     OutreachRequest,
     TranscriptionRead,
 )
+from app.services.ai import usage as ai_usage
 from app.services.ai.client import AIProviderError
 from app.services.assistant import engine
 from app.services.assistant.resolve import active_applications
@@ -140,7 +149,9 @@ async def recent(
 
 
 @router.post("/transcribe", response_model=TranscriptionRead, summary="Transcribe a spoken request")
-async def transcribe(request: Request, session: SessionDep, provider: AIProviderDep) -> TranscriptionRead:
+async def transcribe(
+    request: Request, session: SessionDep, provider: AIProviderDep, workspace: WorkspaceDep
+) -> TranscriptionRead:
     """The raw recording as the body (audio/webm, audio/ogg, audio/mp4 or audio/wav). It is transcribed
     and discarded: only the text comes back, and nothing is stored. 503 transcription_unavailable when
     no speech-to-text provider is configured (the workspace then uses the browser's own)."""
@@ -158,12 +169,20 @@ async def transcribe(request: Request, session: SessionDep, provider: AIProvider
             raise AudioTooLarge("That recording is too long. Keep voice requests under a minute.")
     if not audio:
         raise BadRequestError("The recording was empty.", code="invalid_audio")
+    vocabulary = await _vocabulary(session)
+    meter = await metering.start(session, user=workspace.user, action="assistant.transcribe", provider=provider)
     try:
-        text = await provider.transcribe(bytes(audio), content_type, await _vocabulary(session))
+        metering.refuse(meter)
+        meter.usage = ai_usage.start()
+        meter.attempts = 1
+        text = await provider.transcribe(bytes(audio), content_type, vocabulary)
+        meter.outcome = "ok"
     except AIProviderError:
         raise ServiceUnavailableError(
             "We couldn't transcribe that just now. Try again, or type your request.", code="transcription_failed"
         ) from None
+    finally:
+        await metering.finish(session, meter)
     return TranscriptionRead(text=text, model_name=settings.groq_transcription_model)
 
 

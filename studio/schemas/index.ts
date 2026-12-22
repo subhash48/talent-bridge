@@ -1,6 +1,6 @@
 import { author, category, faq, post } from "./content";
 import { review, richText, seo } from "./objects";
-import { candidatesPage, homePage, recruitersPage, routeSeo, siteSettings, smallBusinessPage } from "./pages";
+import { candidatesPage, homePage, pricingPage, recruitersPage, routeSeo, siteSettings, smallBusinessPage } from "./pages";
 
 /** Every content type in the Marketing Studio. Nothing here touches the product's own data (that lives in Supabase). */
 export const schemaTypes = [
@@ -8,6 +8,7 @@ export const schemaTypes = [
   recruitersPage,
   candidatesPage,
   smallBusinessPage,
+  pricingPage,
   siteSettings,
   routeSeo,
   post,

@@ -15,6 +15,8 @@ os.environ.update(
     AI_PROVIDER="mock",
     SEED_DEMO_DATA="false",
     ENVIRONMENT="test",
+    BILLING_ENFORCED="false",  # tests that enforce plans say so (the `enforced` fixture)
+    STRIPE_ALLOW_LIVE="false",
 )
 
 import json
@@ -32,6 +34,7 @@ from pydantic import SecretStr
 from sqlalchemy import make_url, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.billing.stripe_client import get_stripe
 from app.core.config import normalize_database_url, settings
 from app.core.database import create_engine_for, create_tables, get_session, get_session_factory
 from app.core.enums import EmailStatus
@@ -47,6 +50,7 @@ from app.services.account_service import link_account
 from app.services.ai.client import get_ai_provider
 from app.services.ai.fallback import MockProvider
 from tests.ashby_support import SECRET, FakeSupabaseAdmin
+from tests.stripe_support import PORTAL_CONFIGURATIONS, SECRET_KEY, WEBHOOK_SECRET, FakeStripe
 
 API = "/api/v1"
 
@@ -230,6 +234,7 @@ async def fresh_engine() -> AsyncEngine:
 def fresh_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every test starts with the public forms' limits unused, as a new visitor would."""
     from app.api import copilot, invitations
+    from app.billing import service as billing
     from app.core.rate_limit import RateLimiter
     from app.services import careers, contact_service, signup_service
     from app.services.ai import structured
@@ -249,6 +254,7 @@ def fresh_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
         (gigs, "responding"),
         (gigs, "messaging"),
         (screening_candidate, "submissions_limiter"),
+        (billing, "sessions_limiter"),
     ):
         limit = getattr(module, name)
         monkeypatch.setattr(module, name, RateLimiter(limit.limit, limit.window_seconds, limit.message, limit.code))
@@ -281,6 +287,7 @@ async def anonymous(sessions: async_sessionmaker[AsyncSession]) -> AsyncIterator
     app.dependency_overrides[get_ashby_client] = lambda: None
     app.dependency_overrides[get_supabase_admin] = lambda: None
     app.dependency_overrides[get_email_provider] = DisabledEmail  # never real email; tests that send install a fake
+    app.dependency_overrides[get_stripe] = lambda: None  # never the real Stripe; the `stripe` fixture installs a fake
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
         yield http
     app.dependency_overrides.clear()
@@ -314,3 +321,20 @@ def ashby(anonymous: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> FakeSupaba
 async def user_by_email(sessions: async_sessionmaker[AsyncSession], email: str) -> User | None:
     async with sessions() as session:
         return await session.scalar(select(User).where(User.email == email))
+
+
+@pytest.fixture
+def stripe(anonymous: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> FakeStripe:
+    """Payments switched on in Stripe test mode, against the in-memory FakeStripe (tests/stripe_support.py)."""
+    fake = FakeStripe()
+    monkeypatch.setattr(settings, "stripe_secret_key", SecretStr(SECRET_KEY))
+    monkeypatch.setattr(settings, "stripe_webhook_secret", SecretStr(WEBHOOK_SECRET))
+    monkeypatch.setattr(settings, "stripe_portal_configurations", dict(PORTAL_CONFIGURATIONS))
+    app.dependency_overrides[get_stripe] = lambda: fake.client
+    return fake
+
+
+@pytest.fixture
+def enforced(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Plans enforced (BILLING_ENFORCED=true): limits and features block, AI credits run out."""
+    monkeypatch.setattr(settings, "billing_enforced", True)

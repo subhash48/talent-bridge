@@ -1,130 +1,121 @@
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { Info } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { NEW_TAB, NEW_TAB_NOTE } from "@/components/site/nav";
+import { FaqSection } from "@/components/site/FaqSection";
+import { PricingPlans } from "@/components/site/pricing/PricingPlans";
 import { Section } from "@/components/site/Section";
 import { SitePage } from "@/components/site/SitePage";
-import { buttonStyles } from "@/components/ui/Button";
-import { DEMO_BOOKING_URL } from "@/lib/booking";
-import { routeMetadata } from "@/lib/cms/content";
-import { cn } from "@/lib/utils";
+import { categoryFromSlug } from "@/lib/billing/catalog";
+import { getPricingPage, getRouteSeo, getSiteSettings } from "@/lib/cms/content";
+import { buildMetadata } from "@/lib/cms/metadata";
 
 const FALLBACK = {
   title: "Pricing",
-  description: "Hirvello costs nothing while it's in beta: every workspace and every feature, with sample data to try things on.",
+  description:
+    "Plans for candidates, small businesses and recruiting teams. Candidates apply free, small businesses start free, and every plan shows exactly what it includes.",
 };
 
-// The SEO Manager in the Marketing Studio can override this page's title, description and sharing image.
-export function generateMetadata(): Promise<Metadata> {
-  return routeMetadata("/pricing", FALLBACK);
-}
+/** Paid plans open when the owner switches payments on (NEXT_PUBLIC_PAYMENTS_LIVE=true, docs/billing.md). */
+const PAYMENTS_LIVE = process.env.NEXT_PUBLIC_PAYMENTS_LIVE === "true";
 
-// The three ways in, and what each includes. No prices: there are none yet, and the page says so rather than
-// inventing them.
-// Recruiter workspaces are set up by Hirvello after a demo, so that plan books one rather than making an account.
-const PLANS: { name: string; who: string; href: string; action: string; includes: string[]; featured?: boolean; external?: boolean }[] = [
+const BETA_NOTICE =
+  "Hirvello is in beta: every plan's features are open to everyone and nothing is charged. These prices apply once paid plans open, and we'll tell you before anything changes.";
+
+/** The questions everyone asks about pricing. The Marketing Studio's FAQs replace these when it has some. */
+const FAQS = [
   {
-    name: "Simple Hire",
-    who: "For shops, restaurants and other small employers.",
-    href: "/signup/business",
-    action: "Start Simple Hire",
-    includes: [
-      "Post a job by describing it, typed or spoken",
-      "See applicants, with the reasons they match",
-      "Message candidates and ask to interview",
-      "Your jobs on the Hirvello job board",
-    ],
+    question: "Do candidates ever pay to apply?",
+    answer:
+      "No. Finding jobs, applying and following your applications are free on every plan. Paid plans add AI help for you: résumé analysis, application drafts and interview preparation.",
   },
   {
-    name: "Recruiter workspace",
-    who: "For recruiting teams and growing companies.",
-    href: DEMO_BOOKING_URL,
-    action: "Book a demo",
-    featured: true,
-    external: true,
-    includes: [
-      "Everything in Simple Hire",
-      "Pipeline, stages and shared filters",
-      "See who's waiting, with the update drafted",
-      "Interviews, reminders and the AI assistant",
-      "Analytics and communication rules",
-    ],
+    question: "Does paying change how employers see my application?",
+    answer:
+      "No. Employers never see your plan, and it plays no part in how applications are reviewed, ordered or decided. Every candidate's application is treated the same.",
   },
   {
-    name: "Candidates",
-    who: "For anyone applying.",
-    href: "/signup",
-    action: "Create a candidate account",
-    includes: ["Every application in one portal", "Messages from each hiring team", "Interviews, with confirmation", "Interview preparation"],
+    question: "How does annual billing work?",
+    answer:
+      "You pay for ten months and get twelve. Switching from monthly to annual applies straight away, and you pay the difference for the rest of the year; switching back to monthly applies at your next renewal.",
+  },
+  {
+    question: "What happens when I upgrade or downgrade?",
+    answer:
+      "An upgrade applies straight away, and you pay the difference for the rest of the period. A downgrade applies at the end of the period you've paid for. Nothing you've made is deleted either way: if you're over a smaller plan's limits, everything stays and you can't add more until you're back under.",
+  },
+  {
+    question: "Can I cancel any time?",
+    answer:
+      "Yes. Your plan stays until the end of the period you've paid for, then you're on the free plan (or, for recruiting teams, your workspace stays and new jobs and seats wait for a plan). Your data stays.",
+  },
+  {
+    question: "What are AI credits?",
+    answer:
+      "Each AI request uses a few credits, depending on how much work it is. Your plan's credits renew on the 1st of every month. If they run out, AI features give their standard answers until they renew. There's never an extra charge.",
+  },
+  {
+    question: "Why do recruiting teams book a demo first?",
+    answer:
+      "Recruiting workspaces hold candidates' information, so we verify every organization and approve its workspace before it opens. Your plan is chosen after that, from your workspace. Paying never stands in for verification.",
+  },
+  {
+    question: "How do payments work?",
+    answer:
+      "Payments are handled by Stripe. Hirvello never sees or stores your card details. You can update your payment method, download invoices and cancel from your billing page.",
   },
 ];
 
-/** Pricing: free during the beta, and what each way in includes. */
-export default function PricingPage() {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+// The Pricing page document's SEO, or else what the SEO Manager set for the /pricing route before the page had one.
+export async function generateMetadata(): Promise<Metadata> {
+  const [page, routeSeo, settings] = await Promise.all([getPricingPage(), getRouteSeo("/pricing"), getSiteSettings()]);
+  return buildMetadata({ path: "/pricing", fallback: FALLBACK, seo: page?.seo ?? routeSeo, settings });
+}
+
+/** Pricing: one category at a time (?for=candidates | small-businesses | recruiters), monthly or annual (?billing=annual). */
+export default async function PricingPage({ searchParams }: Props) {
+  const [params, page] = await Promise.all([searchParams, getPricingPage()]);
+  const slug = typeof params.for === "string" ? params.for : undefined;
+  const interval = params.billing === "annual" ? "year" : "month";
+  const notice = page?.notice?.trim() || (PAYMENTS_LIVE ? null : BETA_NOTICE);
   return (
-    <SitePage>
+    <SitePage previewPath="/pricing">
       <Section
         level="h1"
         id="pricing"
-        eyebrow="Pricing"
-        title="Free while we're in beta."
-        accent="in beta."
-        intro="There's nothing to pay during the beta: every workspace and every feature, with sample data to try things on. When pricing arrives, people in the beta hear about it first, and nothing you've set up changes."
+        eyebrow={page?.eyebrow || "Pricing"}
+        title={page?.title || "Simple plans for every side of hiring."}
+        accent={page?.title ? page.accent : "every side of hiring."}
+        intro={
+          page?.intro ||
+          "Candidates apply free. Small businesses start free. Recruiting teams start with a demo. Every plan says exactly what it includes, and what's still coming."
+        }
       >
-        <ul className="mt-14 grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {PLANS.map(({ name, who, href, action, includes, featured, external }) => (
-            <li
-              key={name}
-              className={cn(
-                "sky-card flex flex-col rounded-[24px] p-6 sm:p-7",
-                featured && "bg-surface-raised ring-1 ring-brand/30 lg:-my-3 lg:py-10",
-              )}
-            >
-              <h2 className="text-[1.25rem] leading-snug font-medium tracking-[-0.02em] text-ink">{name}</h2>
-              <p className="mt-1 text-[0.875rem] text-stone">{who}</p>
-              <p className="mt-5 flex items-baseline gap-2">
-                <span className="text-[2.5rem] leading-none font-normal tracking-[-0.04em] text-ink">Free</span>
-                <span className="text-[13px] text-stone">during the beta</span>
-              </p>
-              <ul className="mt-5 flex flex-col gap-2.5 text-[0.875rem] leading-snug text-charcoal">
-                {includes.map((line) => (
-                  <li key={line} className="flex gap-2.5">
-                    <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-ink" strokeWidth={2.25} />
-                    {line}
-                  </li>
-                ))}
-              </ul>
-              {external ? (
-                <a
-                  href={href}
-                  {...NEW_TAB}
-                  className={buttonStyles({ variant: featured ? "primary" : "secondary", size: "lg", className: "group mt-6 w-full" })}
-                >
-                  {action}
-                  <ArrowUpRight aria-hidden />
-                  <span className="sr-only">{NEW_TAB_NOTE}</span>
-                </a>
-              ) : (
-                <Link
-                  href={href}
-                  className={buttonStyles({ variant: featured ? "primary" : "secondary", size: "lg", className: "group mt-6 w-full" })}
-                >
-                  {action}
-                  <ArrowRight aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-8 text-[0.875rem] text-stone">
-          Need something else, such as more than one workspace or a conversation about your team?{" "}
+        {notice && (
+          <p role="note" className="mt-10 flex max-w-[70ch] gap-3 rounded-[1rem] bg-accent-soft/70 px-4 py-3 text-[0.9375rem] leading-relaxed text-charcoal ring-1 ring-brand/10">
+            <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-ink" />
+            {notice}
+          </p>
+        )}
+        <PricingPlans
+          initialCategory={categoryFromSlug(slug)}
+          initialInterval={interval}
+          copy={{ candidate: page?.candidate, small_business: page?.smallBusiness, recruiter: page?.recruiter }}
+          comparisonTitle={page?.comparisonTitle}
+          creditsTitle={page?.creditsTitle}
+          creditsIntro={page?.creditsIntro}
+        />
+        <p className="mt-12 text-[0.875rem] text-stone">
+          Prices are in US dollars, before any tax that applies. Need several workspaces or something else?{" "}
           <Link href="/contact" className="font-medium text-brand-ink underline-offset-4 hover:underline">
             Write to us
           </Link>
           .
         </p>
       </Section>
+      <FaqSection faqs={page?.faqs} fallback={FAQS} />
     </SitePage>
   );
 }

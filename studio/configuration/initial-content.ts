@@ -9,7 +9,7 @@ export const homePageInitial = {
   // The home page (/), as approved in December 2026: frontend/lib/experiences.ts and frontend/components/site/home.
   // Business HQ (/business) keeps its own built-in words.
   hero: {
-    eyebrow: "Meet Hirvello AI",
+    // No pill: the approved hero has none (the field stays, optional, for an announcement).
     title: "The hiring agent that finds the\nreal ones.",
     accent: "real ones.",
     description: "AI that screens, shortlists, and helps you hire the right talent, faster.",

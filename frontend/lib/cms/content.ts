@@ -7,6 +7,7 @@ import { cmsFetch } from "@/lib/cms/fetch";
 import { buildMetadata } from "@/lib/cms/metadata";
 import {
   CANDIDATES_PAGE_QUERY,
+  DESIGN_QUERY,
   HOME_PAGE_QUERY,
   POST_QUERY,
   POST_SLUGS_QUERY,
@@ -18,6 +19,7 @@ import {
   SITEMAP_QUERY,
   SMALL_BUSINESS_PAGE_QUERY,
 } from "@/lib/cms/queries";
+import type { DesignSettings } from "@/lib/cms/design";
 import type {
   CandidatesPageContent,
   CmsSeo,
@@ -36,6 +38,7 @@ import type {
  */
 
 export const getSiteSettings = cache(() => cmsFetch<SiteSettings>(SITE_SETTINGS_QUERY, {}, "site settings"));
+export const getDesignSettings = cache(() => cmsFetch<DesignSettings>(DESIGN_QUERY, {}, "design settings"));
 export const getHomePage = cache(() => cmsFetch<HomePageContent>(HOME_PAGE_QUERY, {}, "home page"));
 export const getRecruitersPage = cache(() => cmsFetch<RecruitersPageContent>(RECRUITERS_PAGE_QUERY, {}, "recruiters page"));
 export const getCandidatesPage = cache(() => cmsFetch<CandidatesPageContent>(CANDIDATES_PAGE_QUERY, {}, "candidates page"));

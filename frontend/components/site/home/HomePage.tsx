@@ -1,3 +1,4 @@
+import { DesignTokens } from "@/components/cms/DesignTokens";
 import { JsonLd } from "@/components/cms/JsonLd";
 import { PreviewBar } from "@/components/cms/PreviewBar";
 import { BUSINESS_EMAIL } from "@/components/site/contact";
@@ -44,7 +45,8 @@ export function HomePage({
   const base = siteUrl();
   const profiles = [...(settings?.sameAs ?? []), ...socialLinks().map((link) => link.href)];
   return (
-    <div className="home-sky flex min-h-dvh flex-col">
+    <div className="cms-site home-sky flex min-h-dvh flex-col">
+      <DesignTokens />
       <SkipLink />
       <div className="hero-tone contents">
         <SiteHeader />

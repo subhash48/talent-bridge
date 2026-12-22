@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { DesignTokens } from "@/components/cms/DesignTokens";
 import { PreviewBar } from "@/components/cms/PreviewBar";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -22,7 +23,8 @@ export function SkipLink() {
  */
 export function SitePage({ children, previewPath }: { children: ReactNode; previewPath?: string }) {
   return (
-    <div className="sky-backdrop flex min-h-dvh flex-col">
+    <div className="cms-site sky-backdrop flex min-h-dvh flex-col">
+      <DesignTokens />
       <SkipLink />
       <SiteHeader />
       <main id="main" className="flex-1 pt-24 sm:pt-28">{children}</main>

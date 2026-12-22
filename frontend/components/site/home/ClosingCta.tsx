@@ -34,14 +34,14 @@ export function ClosingCta({ content }: { content?: HomePageContent["closing"] |
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link
               href={GET_STARTED_LINK.href}
-              className="inline-flex h-[3.4rem] items-center justify-center rounded-full bg-[#f4fbfc] px-8 text-[1rem] font-medium text-[#0b3a42] shadow-[0_14px_30px_-16px_rgb(0_0_0/0.5)] transition-[background-color,transform] duration-200 hover:bg-white active:scale-[0.98]"
+              className="inline-flex h-[3.4rem] items-center justify-center rounded-[var(--radius-button,9999px)] bg-[#f4fbfc] px-8 text-[1rem] font-medium text-[#0b3a42] shadow-[0_14px_30px_-16px_rgb(0_0_0/0.5)] transition-[background-color,transform] duration-200 hover:bg-white active:scale-[0.98]"
             >
               {text(content?.primaryCtaLabel, GET_STARTED_LINK.label)}
             </Link>
             <a
               href={DEMO_LINK.href}
               {...NEW_TAB}
-              className="group inline-flex h-[3.4rem] items-center justify-center gap-2 rounded-full border border-[#a7dcf4]/45 px-7 text-[1rem] font-medium text-[#f4fbfc] transition-colors duration-200 hover:border-[#a7dcf4] hover:bg-white/[0.06]"
+              className="group inline-flex h-[3.4rem] items-center justify-center gap-2 rounded-[var(--radius-button,9999px)] border border-[#a7dcf4]/45 px-7 text-[1rem] font-medium text-[#f4fbfc] transition-colors duration-200 hover:border-[#a7dcf4] hover:bg-white/[0.06]"
             >
               {text(content?.secondaryCtaLabel, DEMO_LINK.label)}
               <span className="sr-only">{NEW_TAB_NOTE}</span>

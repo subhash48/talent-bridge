@@ -17,11 +17,12 @@ const VARIANTS = {
   glass: "bg-glass text-ink ring-1 ring-ink/10 hover:bg-surface-raised",
 } as const;
 
-// 14 to 15px, medium weight, pill-shaped, and never taller than 44px.
+// 14 to 15px, medium weight, pill-shaped, and never taller than 44px. The marketing pages' Design & Branding can set
+// another button shape (--radius-button, lib/cms/design.ts); everywhere else the variable is unset and buttons stay pills.
 const SIZES = {
-  sm: "h-8 gap-1.5 rounded-full px-3 text-[13px] [&_svg]:size-3.5",
-  md: "h-9 gap-2 rounded-full px-4 text-[0.875rem] [&_svg]:size-4",
-  lg: "h-11 gap-2 rounded-full px-5 text-[0.9375rem] [&_svg]:size-4",
+  sm: "h-8 gap-1.5 rounded-[var(--radius-button,9999px)] px-3 text-[13px] [&_svg]:size-3.5",
+  md: "h-9 gap-2 rounded-[var(--radius-button,9999px)] px-4 text-[0.875rem] [&_svg]:size-4",
+  lg: "h-11 gap-2 rounded-[var(--radius-button,9999px)] px-5 text-[0.9375rem] [&_svg]:size-4",
   icon: "size-9 rounded-full [&_svg]:size-[1.0625rem]",
   "icon-sm": "size-8 rounded-full [&_svg]:size-3.5",
 } as const;

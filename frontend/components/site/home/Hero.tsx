@@ -19,7 +19,7 @@ const primaryStyles = buttonStyles({
     "h-[3.6rem] px-9 text-[1.0625rem] shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_2px_4px_rgb(11_21_25/0.1),0_18px_32px_-16px_rgb(71_119_129/0.75)]",
 });
 const secondaryStyles =
-  "group inline-flex h-[3.6rem] items-center gap-3 rounded-full border border-surface-raised/80 bg-surface-raised/75 px-7 text-[1.0625rem] font-medium text-ink shadow-[0_1px_2px_rgb(11_21_25/0.05),0_14px_30px_-18px_rgb(11_50_60/0.35)] transition-[background-color,box-shadow,transform] duration-200 hover:bg-surface-raised active:scale-[0.98]";
+  "group inline-flex h-[3.6rem] items-center gap-3 rounded-[var(--radius-button,9999px)] border border-surface-raised/80 bg-surface-raised/75 px-7 text-[1.0625rem] font-medium text-ink shadow-[0_1px_2px_rgb(11_21_25/0.05),0_14px_30px_-18px_rgb(11_50_60/0.35)] transition-[background-color,box-shadow,transform] duration-200 hover:bg-surface-raised active:scale-[0.98]";
 
 /**
  * The home page's opening, as approved (December 2026): the regular-weight headline with its last words in muted

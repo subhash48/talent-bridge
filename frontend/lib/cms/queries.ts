@@ -20,6 +20,12 @@ export const SITE_SETTINGS_QUERY = `*[_id == "siteSettings"][0]{
   sameAs
 }`;
 
+// Design & Branding: tokens only, checked again by lib/cms/design.ts before they reach a page.
+export const DESIGN_QUERY = `*[_id == "designSettings"][0]{
+  brandColor, heroTone, pageBackground, surfaceColor, headingColor, textColor, buttonTextColor,
+  baseSize, headingWeight, buttonRadius, sectionSpacing, defaultTheme
+}`;
+
 export const HOME_PAGE_QUERY = `*[_id == "homePage"][0]{
   hero{eyebrow, title, accent, description, primaryCtaLabel, secondaryCtaLabel},
   howItWorks{eyebrow, title, intro, steps[]{title, text}},

@@ -10,8 +10,6 @@
 export type ExperienceId = "personal" | "business";
 
 export type HeroCopy = {
-  /** The pill above the headline, after "New". */
-  badge: string;
   /** The whole headline, with a line break before the part in teal. */
   title: string;
   /** The part of the title shown in teal. */
@@ -36,7 +34,6 @@ export const EXPERIENCES: Record<ExperienceId, Experience> = {
     label: "Home",
     path: "/",
     hero: {
-      badge: "Meet Hirvello AI",
       title: "The hiring agent that finds the\nreal ones.",
       accent: "real ones.",
       lede: "AI that screens, shortlists, and helps you hire the right talent, faster.",
@@ -53,7 +50,6 @@ export const EXPERIENCES: Record<ExperienceId, Experience> = {
     label: "Business HQ",
     path: "/business",
     hero: {
-      badge: "Hirvello Business HQ",
       title: "Busy day?\nBobby’s got you.",
       accent: "Bobby’s got you.",
       lede: "Tell Bobby who you need in a sentence. He drafts the job, shows who applied with evidence in their own words, and keeps every applicant informed.",

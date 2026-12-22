@@ -33,7 +33,8 @@ test("the home page keeps the approved headline", () => {
 test("every hero's teal words are in its headline, and its search snippet fits", () => {
   for (const experience of EXPERIENCE_LIST) {
     assert.ok(experience.hero.title.includes(experience.hero.accent), experience.id);
-    assert.ok(experience.hero.badge && experience.hero.lede, experience.id);
+    assert.ok(experience.hero.lede, experience.id);
+    assert.ok(!("badge" in experience.hero), `${experience.id}: the approved hero has no pill`);
     assert.ok(experience.meta.title.length <= 60, `${experience.id}: title fits a search result`);
     assert.ok(experience.meta.description.length <= 160, `${experience.id}: description fits a search result`);
     assert.ok(BOBBY_SCENARIOS.some((item) => item.id === experience.bobbyScenario), `${experience.id}: opens on a real scenario`);

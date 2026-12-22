@@ -10,10 +10,12 @@ import { HirvelloMark, StudioLogo } from "./components/Logo";
 import { resolveActions, ReviewBadge, REVIEWED_TYPES } from "./configuration/actions";
 import { API_VERSION, apiHost, dataset, projectId } from "./configuration/env";
 import { presentationOptions } from "./configuration/presentation";
-import { SINGLETONS, structure } from "./configuration/structure";
+import { SINGLETONS } from "./configuration/documents";
+import { structure } from "./configuration/structure";
 import { hirvelloTheme } from "./configuration/theme";
 import { isAdministrator } from "./configuration/workflow";
 import { schemaTypes } from "./schemas";
+import { administrationTool } from "./tools/AdministrationTool";
 
 /**
  * Hirvello Marketing Studio (studio.hirvello.com): where the marketing team edits the public website's words,
@@ -38,8 +40,11 @@ export default defineConfig({
     visionTool({ defaultApiVersion: API_VERSION, title: "Queries" }),
   ],
 
-  // The query playground is for administrators; everyone else sees Content, Preview and Media.
-  tools: (previous, { currentUser }) => (isAdministrator(currentUser?.roles) ? previous : previous.filter((tool) => tool.name !== "vision")),
+  // Administration is everyone's (read-only unless you're an Administrator); the query playground is for administrators.
+  tools: (previous, { currentUser }) => {
+    const tools = [...previous, administrationTool];
+    return isAdministrator(currentUser?.roles) ? tools : tools.filter((tool) => tool.name !== "vision");
+  },
 
   schema: { types: schemaTypes },
 

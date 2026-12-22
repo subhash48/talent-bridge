@@ -383,7 +383,7 @@ async function deliverWebhooks(changes) {
     const type = (change.after ?? change.before)?._type;
     if (WEBHOOK_TYPES.length && !WEBHOOK_TYPES.includes(type)) continue;
     const body = JSON.stringify({ _type: type, _id: change.id });
-    const delivery = { at: new Date().toISOString(), documentId: change.id, type, status: 0, response: "" };
+    const delivery = { id: randomUUID(), at: new Date().toISOString(), documentId: change.id, type, status: 0, response: "" };
     webhooks.push(delivery);
     try {
       const response = await fetch(WEBHOOK_URL, {
@@ -649,6 +649,40 @@ route("GET", /^\/data\/history\/[\w-]+\/events\/documents\/(.+)$/, (req, res, _u
 });
 route("GET", /^\/data\/references\/[\w-]+\/(.+)$/, (req, res) => send(req, res, 200, { references: [], totalCount: 0 }));
 route("POST", /^\/assets\/images\/[\w-]+$/, (req, res, url, user) => uploadImage(req, res, url, user));
+
+// The project's webhooks and their delivery attempts (what sanity.io/manage shows), for Administrators only.
+const HOOK = {
+  id: "hook-e2e-publish",
+  name: "Website refresh",
+  type: "document",
+  url: WEBHOOK_URL,
+  dataset: DATASET,
+  httpMethod: "POST",
+  apiVersion: "v2025-02-19",
+  includeDrafts: false,
+  isDisabled: false,
+  rule: { on: ["create", "update", "delete"], filter: WEBHOOK_TYPES.length ? `_type in ${JSON.stringify(WEBHOOK_TYPES)}` : "", projection: "{_type, _id}" },
+};
+const administrator = (req, res, user) => {
+  if (!user) return send(req, res, 401, { error: { description: "Unauthorized" }, statusCode: 401 }), false;
+  if (user.role !== "administrator") return send(req, res, 403, { error: { description: "Forbidden" }, statusCode: 403 }), false;
+  return true;
+};
+route("GET", /^\/hooks$/, (req, res, _url, user) => administrator(req, res, user) && send(req, res, 200, WEBHOOK_URL ? [HOOK] : []));
+route("GET", /^\/hooks\/([^/]+)\/attempts$/, (req, res, _url, user, [id]) => {
+  if (!administrator(req, res, user)) return;
+  if (id !== HOOK.id || !WEBHOOK_URL) return send(req, res, 404, { error: { description: "Hook not found" }, statusCode: 404 });
+  const attempts = [...webhooks].reverse().map((delivery) => ({
+    id: delivery.id,
+    hookId: HOOK.id,
+    createdAt: delivery.at,
+    inProgress: delivery.status === 0 && !delivery.response,
+    resultCode: delivery.status || null,
+    isFailure: !(delivery.status >= 200 && delivery.status < 300),
+    failureReason: delivery.status >= 200 && delivery.status < 300 ? null : delivery.response || "no answer",
+  }));
+  send(req, res, 200, attempts);
+});
 
 // For the journeys.
 route("POST", /^\/__docs$/, async (req, res) => {

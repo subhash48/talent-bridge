@@ -13,6 +13,7 @@ import { UserIcon } from "@sanity/icons/User";
 import { WarningOutlineIcon } from "@sanity/icons/WarningOutline";
 import type { StructureResolver } from "sanity/structure";
 
+import { SINGLETONS } from "./documents";
 import { API_VERSION } from "./env";
 
 /*
@@ -25,14 +26,6 @@ import { API_VERSION } from "./env";
 const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "routeSeo", "post", "author", "category", "faq"];
 const TYPES = JSON.stringify(MARKETING_TYPES);
 
-export const SINGLETONS = [
-  { id: "homePage", title: "Home page" },
-  { id: "recruitersPage", title: "For recruiters" },
-  { id: "candidatesPage", title: "For candidates" },
-  { id: "smallBusinessPage", title: "For small businesses" },
-  { id: "pricingPage", title: "Pricing" },
-  { id: "siteSettings", title: "Site settings" },
-];
 
 export const structure: StructureResolver = (S) => {
   const filtered = (id: string, title: string, filter: string, icon: typeof EditIcon, params: Record<string, unknown> = {}, ordering: { field: string; direction: "asc" | "desc" }[] = [{ field: "_updatedAt", direction: "desc" }]) =>

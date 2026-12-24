@@ -922,7 +922,7 @@ async function googleAuth(browser) {
   await configure({ cancel: true });
   await page.goto(`${WEB}/login?as=candidate`);
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  await page.waitForURL("**reason=google_cancelled", { timeout: 15000 });
+  await page.waitForURL(/[?&]reason=google_cancelled(&|$)/, { timeout: 15000 });
   check("Google cancellation returns a helpful notice", await shows(page.getByRole("alert")));
   await configure({ email: "sam@samscafe.example", cancel: false });
   await page.goto(`${WEB}/login?as=business`);
@@ -969,7 +969,7 @@ async function googleAuth(browser) {
   await configure({ cancel: true });
   await page.goto(`${WEB}/login?as=candidate`);
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  await page.waitForURL("**reason=google_cancelled", { timeout: 15000 });
+  await page.waitForURL(/[?&]reason=google_cancelled(&|$)/, { timeout: 15000 });
   check("cancelled Google sent to the home page still says so", await shows(page.getByRole("alert")));
   await page.goto(`${WEB}/?code=not-a-real-code`);
   await page.waitForURL("**/login?reason=link_invalid", { timeout: 15000 });

@@ -87,3 +87,35 @@ export function columnsOf(value: unknown, allowed: readonly number[], fallback: 
   const cleaned = clean(value);
   return typeof cleaned === "number" && allowed.includes(cleaned) ? cleaned : fallback;
 }
+
+type Definition = NonNullable<CmsSection["definitions"]>[number];
+
+/** Definitions with a term and a short definition, each term once, at most 20. */
+export function usableDefinitions(definitions: CmsSection["definitions"]): Definition[] {
+  const seen = new Set<string>();
+  const out: Definition[] = [];
+  for (const definition of definitions ?? []) {
+    const term = definition?.term?.trim();
+    const key = term ? String(clean(term)).toLowerCase() : "";
+    if (!definition || !term || !definition.shortDefinition?.trim() || seen.has(key)) continue;
+    seen.add(key);
+    out.push(definition);
+    if (out.length === 20) break;
+  }
+  return out;
+}
+
+/** A comparison's table: 2 to 4 columns, rows with a criterion, each row exactly one cell per column. Null if unusable. */
+export function comparisonTable(section: Pick<CmsSection, "columnTitles" | "rows">): { columns: string[]; rows: { key: string; criterion: string; values: string[] }[] } | null {
+  const columns = (section.columnTitles ?? []).map((title) => (typeof title === "string" ? title.trim() : "")).slice(0, 4);
+  if (columns.length < 2 || columns.some((title) => !title)) return null;
+  const rows = (section.rows ?? [])
+    .filter((row) => row?.criterion?.trim())
+    .slice(0, 15)
+    .map((row, index) => ({
+      key: row._key ?? String(index),
+      criterion: row.criterion!.trim(),
+      values: columns.map((_, column) => (typeof row.values?.[column] === "string" ? row.values[column].trim() : "")),
+    }));
+  return rows.length ? { columns, rows } : null;
+}

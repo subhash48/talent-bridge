@@ -1,4 +1,4 @@
-import { author, category, faq, post } from "./content";
+import { author, category, definition, faq, post } from "./content";
 import { designSettings } from "./design";
 import { landingPage } from "./landing";
 import { navigation } from "./navigation";
@@ -7,7 +7,9 @@ import { testimonial } from "./testimonial";
 import {
   builtInSection,
   ctaLink,
+  comparisonSection,
   ctaSection,
+  definitionsSection,
   faqSection,
   featuresSection,
   gallerySection,
@@ -41,6 +43,7 @@ export const schemaTypes = [
   author,
   category,
   faq,
+  definition,
   sectionBlock,
   seo,
   review,
@@ -53,6 +56,8 @@ export const schemaTypes = [
   textSection,
   gallerySection,
   faqSection,
+  definitionsSection,
+  comparisonSection,
   pricingSection,
   ctaSection,
   reusableSection,

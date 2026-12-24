@@ -1,19 +1,22 @@
 import { BlockContentIcon } from "@sanity/icons/BlockContent";
 import { BlockElementIcon } from "@sanity/icons/BlockElement";
 import { BulbOutlineIcon } from "@sanity/icons/BulbOutline";
+import { BookIcon } from "@sanity/icons/Book";
 import { CommentIcon } from "@sanity/icons/Comment";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { HelpCircleIcon } from "@sanity/icons/HelpCircle";
 import { ImagesIcon } from "@sanity/icons/Images";
 import { LaunchIcon } from "@sanity/icons/Launch";
 import { PlayIcon } from "@sanity/icons/Play";
+import { SplitVerticalIcon } from "@sanity/icons/SplitVertical";
 import { StarIcon } from "@sanity/icons/Star";
 import { TagIcon } from "@sanity/icons/Tag";
 import { defineArrayMember, defineField, defineType, type FileRule, type ValidationContext } from "sanity";
 
 import { APPROVED_DESTINATIONS, isApprovedDestination } from "../configuration/destinations";
 import { API_VERSION } from "../configuration/env";
-import { imageField, lineField } from "./fields";
+import { PRICE_MESSAGE, statesAPrice } from "../configuration/pricing";
+import { httpsUrlList, imageField, lineField } from "./fields";
 
 /*
  * The page builder's sections: predefined blocks the website knows how to render (frontend/components/cms/sections),
@@ -426,7 +429,107 @@ export const builtInSection = defineType({
 });
 
 /** Every section a page can hold, in the order the Add menu lists them. */
-export const SECTION_TYPES = ["heroSection", "featuresSection", "mediaSection", "textSection", "gallerySection", "testimonialsSection", "faqSection", "pricingSection", "ctaSection"];
+export const definitionsSection = defineType({
+  name: "definitionsSection",
+  title: "Definitions",
+  type: "object",
+  icon: BookIcon,
+  fieldsets: [LOOK],
+  fields: [
+    headlineField(70, false),
+    lineField("intro", "Introduction", 240, { rows: 2, required: false }),
+    defineField({
+      name: "definitions",
+      title: "Terms",
+      type: "array",
+      description: "From the shared definitions (AEO), so one definition is kept up to date everywhere it appears. Shown with DefinedTerm structured data.",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "definition" }] })],
+      validation: (rule) => rule.required().min(1).max(20).unique(),
+    }),
+    ...look,
+  ],
+  preview: { select: { title: "title", hidden: "hidden" }, prepare: ({ title, hidden }) => ({ title: title?.split("\n").join(" ") || "Definitions", subtitle: `Definitions${hidden ? " · hidden" : ""}` }) },
+});
+
+const noPrice = (value: string | undefined) => (statesAPrice(value) ? PRICE_MESSAGE : true);
+
+export const comparisonSection = defineType({
+  name: "comparisonSection",
+  title: "Comparison",
+  type: "object",
+  icon: SplitVerticalIcon,
+  description: "Compare approaches (for example Hirvello and spreadsheets), not named companies, and only with what's true and checkable today.",
+  fieldsets: [LOOK],
+  fields: [
+    headlineField(70),
+    lineField("intro", "Introduction", 240, { rows: 2, required: false }),
+    defineField({
+      name: "columnTitles",
+      title: "What's compared",
+      type: "array",
+      of: [{ type: "string", validation: (rule) => rule.required().max(40) }],
+      description: "Two to four column headings, e.g. Hirvello, Spreadsheets and email.",
+      validation: (rule) => rule.required().min(2).max(4).unique(),
+    }),
+    defineField({
+      name: "rows",
+      title: "Rows",
+      type: "array",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "comparisonRow",
+          fields: [
+            lineField("criterion", "What's compared in this row", 60),
+            defineField({
+              name: "values",
+              title: "One entry per column, in the same order",
+              type: "array",
+              of: [{ type: "string", validation: (rule) => rule.max(120).custom(noPrice) }],
+              validation: (rule) =>
+                rule.required().custom((values: string[] | undefined, context) => {
+                  const columns = (findSection(context.document, context.path) as { columnTitles?: string[] } | undefined)?.columnTitles?.length ?? 0;
+                  return columns && values && values.length !== columns ? `Give ${columns} entries, one per column (there are ${values.length}).` : true;
+                }),
+            }),
+          ],
+          preview: { select: { title: "criterion", values: "values" }, prepare: ({ title, values }) => ({ title, subtitle: (values ?? []).join(" · ") }) },
+        }),
+      ],
+      validation: (rule) => rule.required().min(1).max(15),
+    }),
+    { ...httpsUrlList("sources", "Sources", "Where each claim about another approach comes from. Listed under the table."), validation: (rule) => rule.unique().max(12) },
+    ...look,
+  ],
+  preview: { select: { title: "title", hidden: "hidden" }, prepare: ({ title, hidden }) => ({ title: title?.split("\n").join(" ") || "Comparison", subtitle: `Comparison${hidden ? " · hidden" : ""}` }) },
+});
+
+/** The section a nested value sits in, found by following the validation path up to the section's _key. */
+function findSection(document: unknown, path: ValidationContext["path"]): unknown {
+  let node: unknown = document;
+  let section: unknown;
+  for (const segment of path ?? []) {
+    if (node == null) return section;
+    if (typeof segment === "object" && segment && "_key" in segment) node = (node as { _key?: string }[]).find((item) => item?._key === segment._key);
+    else node = (node as Record<string | number, unknown>)[segment as string | number];
+    if ((node as { _type?: string } | undefined)?._type === "comparisonSection") section = node;
+  }
+  return section;
+}
+
+export const SECTION_TYPES = [
+  "heroSection",
+  "featuresSection",
+  "mediaSection",
+  "textSection",
+  "gallerySection",
+  "testimonialsSection",
+  "faqSection",
+  "definitionsSection",
+  "comparisonSection",
+  "pricingSection",
+  "ctaSection",
+];
 
 export const sectionBlock = defineType({
   name: "sectionBlock",

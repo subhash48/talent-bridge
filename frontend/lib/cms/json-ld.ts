@@ -93,6 +93,23 @@ export function webPageJsonLd({ type, name, description, url, base }: { type?: s
   };
 }
 
+/** A set of defined terms: what each term on the page means, as the page says it. */
+export function definedTermSetJsonLd(name: string, terms: { term?: string; shortDefinition?: string; definition?: string; sources?: string[] }[]): JsonLd | null {
+  const usable = terms.filter((term) => term.term?.trim() && term.shortDefinition?.trim());
+  if (!usable.length) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "DefinedTermSet",
+    name,
+    hasDefinedTerm: usable.map((term) => ({
+      "@type": "DefinedTerm",
+      name: term.term!.trim(),
+      description: [term.shortDefinition!.trim(), term.definition?.trim()].filter(Boolean).join(" "),
+      ...(term.sources?.length ? { subjectOf: term.sources.filter((source) => /^https:\/\//.test(source)) } : {}),
+    })),
+  };
+}
+
 export function breadcrumbJsonLd(items: { name: string; url: string }[]): JsonLd {
   return {
     "@context": "https://schema.org",

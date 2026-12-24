@@ -27,7 +27,7 @@ import { API_VERSION } from "./env";
  */
 
 /** Every type the marketing team edits (lists across types use it). */
-const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "designSettings", "navigation", "routeSeo", "post", "author", "category", "faq", "sectionBlock", "landingPage", "testimonial", "redirect"];
+const MARKETING_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "designSettings", "navigation", "routeSeo", "post", "author", "category", "faq", "sectionBlock", "landingPage", "testimonial", "redirect", "definition"];
 const TYPES = JSON.stringify(MARKETING_TYPES);
 
 
@@ -88,6 +88,7 @@ export const structure: StructureResolver = (S) => {
             .title("Questions and answers")
             .items([
               S.documentTypeListItem("faq").title("All questions and answers"),
+              S.documentTypeListItem("definition").title("Definitions"),
               filtered("faq-stale", "Needs checking (6+ months)", `_type == "faq" && (!defined(reviewedAt) || dateTime(reviewedAt + "T00:00:00Z") < dateTime(now()) - 60*60*24*183)`, ClockIcon, {}, [
                 { field: "reviewedAt", direction: "asc" },
               ]),

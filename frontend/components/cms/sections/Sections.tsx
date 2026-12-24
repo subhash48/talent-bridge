@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { JsonLd } from "@/components/cms/JsonLd";
 import { PortableText } from "@/components/cms/PortableText";
 import { AutoplayVideo } from "@/components/cms/sections/AutoplayVideo";
 import { AccentText } from "@/components/site/AccentText";
@@ -16,7 +17,9 @@ import { cmsConfig } from "@/lib/cms/config";
 import { resolveLink, type ResolvedLink } from "@/lib/cms/destinations";
 import { isPreview } from "@/lib/cms/fetch";
 import { hasImage, imageUrl } from "@/lib/cms/image";
-import { appearanceOf, columnsOf, pricingCategory, visibleSections, type Appearance } from "@/lib/cms/sections";
+import { definedTermSetJsonLd } from "@/lib/cms/json-ld";
+import { safeExternalUrl } from "@/lib/external-url";
+import { appearanceOf, columnsOf, comparisonTable, pricingCategory, usableDefinitions, visibleSections, type Appearance } from "@/lib/cms/sections";
 import { lines, text as textOr } from "@/lib/cms/shape";
 import type { CmsImage, CmsSection } from "@/lib/cms/types";
 import { cn } from "@/lib/utils";
@@ -263,6 +266,93 @@ function Pricing({ section, level, appearance }: { section: CmsSection; level: "
   );
 }
 
+function Sources({ links, appearance }: { links?: string[]; appearance: Appearance }) {
+  const usable = [...new Set((links ?? []).map((link) => safeExternalUrl(link)).filter((link): link is string => Boolean(link)))].slice(0, 12);
+  if (!usable.length) return null;
+  return (
+    <p className={cn("mt-6 text-[0.875rem] leading-relaxed text-stone", appearance.align === "center" && "mx-auto max-w-[46rem]")}>
+      Sources:{" "}
+      {usable.map((link, index) => (
+        <span key={link}>
+          {index > 0 && " · "}
+          <a href={link} {...NEW_TAB} className="underline underline-offset-4 hover:text-ink">
+            {new URL(link).hostname.replace(/^www\./, "")}
+            <span className="sr-only">{NEW_TAB_NOTE}</span>
+          </a>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function Definitions({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+  const definitions = usableDefinitions(section.definitions);
+  if (!definitions.length) return null;
+  const sources = definitions.flatMap((definition) => definition.sources ?? []);
+  return (
+    <>
+      <Headline section={section} level={level} appearance={appearance} />
+      <Lede value={section.intro} appearance={appearance} />
+      <dl className={cn("grid gap-x-10 gap-y-8 text-left md:grid-cols-2", (section.title || section.intro) && "mt-10")}>
+        {definitions.map((definition) => (
+          <div key={definition._id} className="border-t border-ink/[0.1] pt-5">
+            <dt className="text-[1.125rem] font-semibold text-ink">{definition.term}</dt>
+            <dd className="mt-2 text-[1rem] leading-relaxed text-charcoal">
+              <span className="text-ink">{definition.shortDefinition}</span>
+              {definition.definition?.trim() && <span className="mt-2 block">{definition.definition}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <Sources links={sources} appearance={appearance} />
+      <JsonLd data={definedTermSetJsonLd(section.title ? lines(section.title).join(" ") : "Definitions", definitions)} />
+    </>
+  );
+}
+
+function Comparison({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+  const table = comparisonTable(section);
+  if (!table) return null;
+  const caption = section.title ? lines(section.title).join(" ") : "Comparison";
+  return (
+    <>
+      <Headline section={section} level={level} appearance={appearance} />
+      <Lede value={section.intro} appearance={appearance} />
+      {/* Wide tables scroll sideways on a phone instead of squeezing; the region is focusable so the keyboard can too. */}
+      <div role="region" aria-label={caption} tabIndex={0} className={cn("overflow-x-auto rounded-[18px] ring-1 ring-ink/[0.1]", (section.title || section.intro) && "mt-10")}>
+        <table className="w-full min-w-[36rem] border-collapse text-left text-[0.9375rem]">
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            <tr className="bg-surface">
+              <td className="px-5 py-4" />
+              {table.columns.map((column, index) => (
+                <th key={index} scope="col" className={cn("px-5 py-4 font-semibold text-ink", index === 0 && "text-brand-ink")}>
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((row) => (
+              <tr key={row.key} className="border-t border-ink/[0.08]">
+                <th scope="row" className="px-5 py-4 font-medium text-ink">
+                  {row.criterion}
+                </th>
+                {row.values.map((value, index) => (
+                  <td key={index} className="px-5 py-4 align-top leading-relaxed text-charcoal">
+                    {value || <span className="text-stone">—</span>}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Sources links={section.sources} appearance={appearance} />
+    </>
+  );
+}
+
 /** The first heading level a section gets: the page's h1 when it's the page's first section and the page has none. */
 function levelFor(index: number, h1First: boolean): "h1" | "h2" {
   return index === 0 && h1First ? "h1" : "h2";
@@ -314,6 +404,12 @@ export async function Sections({ sections, document, h1First = false, renderExtr
         break;
       case "testimonialsSection":
         body = <Testimonials {...props} />;
+        break;
+      case "definitionsSection":
+        body = <Definitions {...props} />;
+        break;
+      case "comparisonSection":
+        body = <Comparison {...props} />;
         break;
       case "faqSection":
         // FaqSection is a whole section of its own (heading, questions, FAQPage structured data).

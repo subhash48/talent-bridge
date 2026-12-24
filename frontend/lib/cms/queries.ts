@@ -26,6 +26,8 @@ const SECTION_FIELDS = `_key, _type, hidden, section, appearance{background, ali
   "faqs": (faqs[]->{_id, question, shortAnswer, answer, reviewedAt})[defined(question) && defined(answer)],
   "testimonials": (testimonials[]->{_id, quote, name, role, company, consent, "image": image${IMAGE}})[consent == true && defined(quote) && defined(name)],
   "images": images[]{_key, ${IMAGE.slice(1, -1)}},
+  "definitions": (definitions[]->{_id, term, shortDefinition, definition, sources})[defined(term) && defined(shortDefinition)],
+  columnTitles, rows[]{_key, criterion, values}, sources,
   ${BODY},
   "video": video.asset->{url, mimeType}`;
 

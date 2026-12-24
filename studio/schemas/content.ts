@@ -1,9 +1,11 @@
+import { BookIcon } from "@sanity/icons/Book";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { HelpCircleIcon } from "@sanity/icons/HelpCircle";
 import { TagIcon } from "@sanity/icons/Tag";
 import { UserIcon } from "@sanity/icons/User";
 import { defineArrayMember, defineField, defineType } from "sanity";
 
+import { PRICE_MESSAGE, statesAPrice } from "../configuration/pricing";
 import { faqsField, httpsUrlList, imageField, lineField } from "./fields";
 
 /*
@@ -204,4 +206,40 @@ export const faq = defineType({
     defineField({ name: "review", title: "Review", type: "review" }),
   ],
   preview: { select: { title: "question", subtitle: "answer" } },
+});
+
+/** A term and what it means at Hirvello: product definitions and plain-language explanations, for people and answer engines. */
+export const definition = defineType({
+  name: "definition",
+  title: "Definition",
+  type: "document",
+  icon: BookIcon,
+  fields: [
+    lineField("term", "Term", 60, { description: "The word or phrase, as people search for it, e.g. Skills-based hiring." }),
+    defineField({
+      name: "shortDefinition",
+      title: "Short definition",
+      type: "string",
+      description: "One plain sentence that says what it is. Shown first and the part answer engines are likeliest to quote.",
+      validation: (rule) => [rule.required(), rule.min(20).warning("Too short to define anything."), rule.max(200), rule.custom((value: string | undefined) => (statesAPrice(value) ? PRICE_MESSAGE : true))],
+    }),
+    defineField({
+      name: "definition",
+      title: "More detail",
+      type: "text",
+      rows: 4,
+      description: "Optional: how it works or why it matters. Only what's true today; no promises or invented figures.",
+      validation: (rule) => [rule.max(800), rule.custom((value: string | undefined) => (statesAPrice(value) ? PRICE_MESSAGE : true))],
+    }),
+    httpsUrlList("sources", "Sources", "Where a figure or a claim comes from. Given to search engines with the definition."),
+    defineField({
+      name: "reviewedAt",
+      title: "Last checked",
+      type: "date",
+      description: "When someone last confirmed the definition is still accurate.",
+      initialValue: () => new Date().toISOString().slice(0, 10),
+    }),
+    defineField({ name: "review", title: "Review", type: "review" }),
+  ],
+  preview: { select: { title: "term", subtitle: "shortDefinition" } },
 });

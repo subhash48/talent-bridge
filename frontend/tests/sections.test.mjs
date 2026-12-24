@@ -65,3 +65,32 @@ test("the home page keeps the approved order until an editor lays it out, then f
   ]);
   assert.deepEqual(items.map((item) => (item.kind === "builtIn" ? item.id : item.section.title)), ["closing", "Spring offer", "faq"]);
 });
+
+test("definitions: each term once, only with a short definition, as DefinedTerm structured data", async () => {
+  const { usableDefinitions } = await import("../lib/cms/sections.ts");
+  const { definedTermSetJsonLd } = await import("../lib/cms/json-ld.ts");
+  const terms = usableDefinitions([
+    { _id: "a", term: "Skills-based hiring", shortDefinition: "Hiring on what people can do, shown by their work.", sources: ["https://example.org/a", "http://bad.example"] },
+    { _id: "b", term: "skills-based hiring", shortDefinition: "A duplicate." },
+    { _id: "c", term: "No definition" },
+    null,
+  ]);
+  assert.deepEqual(terms.map((term) => term._id), ["a"]);
+  const data = definedTermSetJsonLd("Glossary", terms);
+  assert.equal(data["@type"], "DefinedTermSet");
+  assert.equal(data.hasDefinedTerm[0]["@type"], "DefinedTerm");
+  assert.deepEqual(data.hasDefinedTerm[0].subjectOf, ["https://example.org/a"]);
+  assert.equal(definedTermSetJsonLd("Glossary", []), null);
+});
+
+test("comparisons: 2 to 4 columns, one cell per column, rows need a criterion", async () => {
+  const { comparisonTable } = await import("../lib/cms/sections.ts");
+  const table = comparisonTable({
+    columnTitles: ["Hirvello", "Spreadsheets"],
+    rows: [{ _key: "r1", criterion: "Candidate updates", values: ["Automatic", "Manual", "extra"] }, { _key: "r2", criterion: "Shortlist", values: ["Yes"] }, { _key: "r3", values: ["x", "y"] }],
+  });
+  assert.deepEqual(table.columns, ["Hirvello", "Spreadsheets"]);
+  assert.deepEqual(table.rows.map((row) => row.values), [["Automatic", "Manual"], ["Yes", ""]]);
+  assert.equal(comparisonTable({ columnTitles: ["Only one"], rows: [{ criterion: "x", values: ["y"] }] }), null);
+  assert.equal(comparisonTable({ columnTitles: ["A", "B"], rows: [] }), null);
+});

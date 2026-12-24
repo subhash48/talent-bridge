@@ -13,6 +13,7 @@ import { hasImage, imageUrl } from "@/lib/cms/image";
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/cms/json-ld";
 import { absoluteUrl, buildMetadata, canonicalUrl } from "@/lib/cms/metadata";
 import { formatDate } from "@/lib/cms/shape";
+import { enter } from "@/lib/motion";
 import { safeExternalUrl } from "@/lib/external-url";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -57,17 +58,26 @@ export default async function ArticlePage({ params }: Props) {
 
   return (
     <SitePage previewPath={`/blog/${slug}`}>
+      {/* How far down the page the reader is: a hairline under the header, moved by the browser's own scroll timeline
+          where it has one (globals.css: reading-progress). The cover and the article itself never move. */}
+      <div aria-hidden className="reading-progress" />
       <article className="px-5 py-10 sm:px-8 sm:py-14">
         <header className="mx-auto w-full max-w-[760px]">
-          <nav aria-label="Breadcrumb" className="text-[0.875rem] text-stone">
+          <nav aria-label="Breadcrumb" {...enter("rise")} className="text-[0.875rem] text-stone">
             <Link href="/blog" className="font-medium text-brand-ink hover:text-ink">
               Blog
             </Link>
             {post.categories?.[0]?.title && <span> · {post.categories[0].title}</span>}
           </nav>
-          <h1 className="mt-5 text-[clamp(2.25rem,4.4vw,3.5rem)] leading-[1.04] font-normal tracking-[-0.04em] text-balance text-ink">{post.title}</h1>
-          {post.excerpt && <p className="mt-5 text-[1.125rem] leading-relaxed text-pretty text-charcoal">{post.excerpt}</p>}
-          <p className="mt-5 text-[0.9375rem] text-stone">
+          <h1 {...enter("settle", 1)} className="mt-5 text-[clamp(2.25rem,4.4vw,3.5rem)] leading-[1.04] font-normal tracking-[-0.04em] text-balance text-ink">
+            {post.title}
+          </h1>
+          {post.excerpt && (
+            <p {...enter("rise", 2)} className="mt-5 text-[1.125rem] leading-relaxed text-pretty text-charcoal">
+              {post.excerpt}
+            </p>
+          )}
+          <p {...enter("rise", 3)} className="mt-5 text-[0.9375rem] text-stone">
             {post.author?.name && <span className="font-medium text-ink">{post.author.name}</span>}
             {post.author?.name && published && " · "}
             {published && <time dateTime={post.publishedAt}>{published}</time>}

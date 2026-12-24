@@ -10,6 +10,7 @@ import { getPosts, getRouteSeo, getSiteSettings } from "@/lib/cms/content";
 import { hasImage, imageUrl } from "@/lib/cms/image";
 import { buildMetadata } from "@/lib/cms/metadata";
 import { formatDate } from "@/lib/cms/shape";
+import { enter, listPart } from "@/lib/motion";
 
 const FALLBACK = { title: "Blog", description: "Articles and guides from Hirvello on hiring, candidate communication and running a clearer hiring process." };
 
@@ -27,11 +28,11 @@ export default async function BlogPage() {
     <SitePage previewPath="/blog">
       <section aria-labelledby="blog-title" className="py-14 sm:py-20">
         <div className={siteContainer}>
-          <Eyebrow>Blog</Eyebrow>
-          <h1 id="blog-title" className="mt-6 max-w-3xl text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.03] font-normal tracking-[-0.04em] text-balance text-ink">
+          <Eyebrow {...enter("rise")}>Blog</Eyebrow>
+          <h1 id="blog-title" {...enter("settle", 1)} className="mt-6 max-w-3xl text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.03] font-normal tracking-[-0.04em] text-balance text-ink">
             <AccentText text="Articles and guides" accent="guides" />
           </h1>
-          <p className="mt-4 max-w-2xl text-[1rem] leading-relaxed text-pretty text-charcoal sm:text-[1.0625rem]">
+          <p {...enter("rise", 2)} className="mt-4 max-w-2xl text-[1rem] leading-relaxed text-pretty text-charcoal sm:text-[1.0625rem]">
             How hiring works when nobody is left waiting: for recruiters, candidates and small businesses.
           </p>
 
@@ -39,11 +40,12 @@ export default async function BlogPage() {
             <p className="mt-12 text-[1rem] text-charcoal">The first articles are on their way.</p>
           ) : (
             <ul className="mt-12 grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-              {posts.map((post) => {
+              {posts.map((post, index) => {
                 const date = formatDate(post.publishedAt);
                 const cover = hasImage(post.mainImage) ? imageUrl(post.mainImage, 800, 500) : null;
                 return (
-                  <li key={post._id}>
+                  // The first row of articles comes in with the page; the rest as each scrolls into view.
+                  <li key={post._id} {...listPart(index, 3)}>
                     <article className="flex h-full flex-col">
                       {cover && post.mainImage?.alt && (
                         <div className="rounded-[20px] bg-accent-soft/55 p-2.5 ring-1 ring-accent-soft/80">

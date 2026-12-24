@@ -637,6 +637,39 @@
   }
 }
 
+/* A blog article's reading progress (app/blog/[slug]): a hairline just under the header that fills as the page is read,
+   driven by the page's own scroll. Hidden where the browser has no scroll timeline. */
+.reading-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .reading-progress {
+    display: block;
+    position: fixed;
+    inset-inline: 0;
+    top: 4rem;
+    z-index: 39;
+    height: 2px;
+    background: var(--color-brand-ink);
+    transform-origin: left;
+    animation: reading-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+  @media (min-width: 64rem) {
+    .reading-progress {
+      top: 5rem;
+    }
+  }
+}
+@keyframes reading-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* How it works (components/site/home/walkthrough): the rows of the screen that's on build in one after another, once
    its window has come in and again at each move to another screen. Only a movement: each row's own style is where it
    ends, so a still page shows them as they are. */

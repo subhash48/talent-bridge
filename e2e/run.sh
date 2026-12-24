@@ -8,14 +8,15 @@
 #   E2E_REPORT=results.json ... writes every check as JSON; E2E_COMMAND="node browsers.mjs" runs that instead.
 #
 # Nothing here reads backend/.env or frontend/.env.local, sends a real email or uses ports 3000 and 8000. The stack's
-# ports default to 3100, 8200, 8300 and 8400; E2E_WEB_PORT, E2E_AUTH_PORT, E2E_API_PORT and E2E_SANITY_PORT move it, so
-# two runs can share a machine.
+# ports default to 3100, 8200, 8300, 8400 and 3500 (the Marketing Studio); E2E_WEB_PORT, E2E_AUTH_PORT, E2E_API_PORT,
+# E2E_SANITY_PORT and E2E_STUDIO_PORT move it, so two runs can share a machine.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 PYTHON="${E2E_PYTHON:-python}"
 ADMIN_URL="${E2E_ADMIN_URL:-postgresql://postgres@127.0.0.1:5432/postgres}"
 AUTH_PORT="${E2E_AUTH_PORT:-8200}" API_PORT="${E2E_API_PORT:-8300}" WEB_PORT="${E2E_WEB_PORT:-3100}" SANITY_PORT="${E2E_SANITY_PORT:-8400}"
+STUDIO_PORT="${E2E_STUDIO_PORT:-3500}"
 
 export E2E_ADMIN_URL="$ADMIN_URL" E2E_PYTHON="$PYTHON" E2E_DATABASE_URL="${ADMIN_URL%/*}/${E2E_DB_NAME:-tb_e2e}"
 export E2E_AUTH_URL="http://localhost:$AUTH_PORT" E2E_WEB_URL="http://localhost:$WEB_PORT" E2E_AUTH_PORT="$AUTH_PORT" \
@@ -23,6 +24,9 @@ export E2E_AUTH_URL="http://localhost:$AUTH_PORT" E2E_WEB_URL="http://localhost:
 # The Marketing Studio's side (fake-sanity.mjs): made-up project, token and webhook secret, valid only on this stack.
 export E2E_SANITY_URL="http://localhost:$SANITY_PORT" E2E_SANITY_PROJECT=e2e-hirvello E2E_SANITY_TOKEN=e2e-sanity-read-token \
   E2E_REVALIDATE_SECRET=e2e-revalidate-secret FAKE_SANITY_PORT="$SANITY_PORT" FAKE_SANITY_TOKEN=e2e-sanity-read-token
+# The Studio's publishes reach the website the way Sanity's webhook brings them (journeys' own document loads don't).
+export FAKE_SANITY_PROJECT="$E2E_SANITY_PROJECT" FAKE_SANITY_WEBHOOK_URL="$E2E_WEB_URL/api/revalidate" \
+  FAKE_SANITY_WEBHOOK_SECRET="$E2E_REVALIDATE_SECRET" E2E_STUDIO_URL="http://localhost:$STUDIO_PORT"
 # The backend's settings all come from here: it runs from e2e/, where there's no .env to read.
 export PYTHONPATH="$ROOT/backend" DATABASE_URL="$E2E_DATABASE_URL" SUPABASE_URL="$E2E_AUTH_URL" \
   SUPABASE_SECRET_KEY=e2e-secret FRONTEND_URL="$E2E_WEB_URL" CORS_ORIGINS="$E2E_WEB_URL" AI_PROVIDER=mock \
@@ -34,7 +38,7 @@ stop() {
   for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
   # On Windows (Git Bash) a killed shell job can leave its program running: stop whatever holds the ports.
   if command -v taskkill > /dev/null; then
-    for port in $AUTH_PORT $API_PORT $WEB_PORT $SANITY_PORT; do
+    for port in $AUTH_PORT $API_PORT $WEB_PORT $SANITY_PORT $STUDIO_PORT; do
       for pid in $(netstat -ano | grep LISTENING | grep -E "[:.]$port +" | awk '{print $NF}' | sort -u); do
         taskkill //PID "$pid" //F > /dev/null 2>&1 || true
       done
@@ -82,6 +86,27 @@ if [ -z "${E2E_SKIP_BUILD:-}" ]; then npx next build "${build_flags[@]}" > "$HER
 }; fi
 npx next start -p "$WEB_PORT" > /dev/null 2>&1 & pids+=($!)
 ready "$E2E_WEB_URL"
+
+# The Marketing Studio itself, built against the stand-in content lake, when the studio journey runs (all journeys run
+# when none are named). Its preview opens this run's website.
+wants_studio() {
+  [ $# -eq 0 ] && return 0
+  for name in "$@"; do [ "$name" = studio ] && return 0; done
+  return 1
+}
+if [ -z "${E2E_COMMAND:-}" ] && wants_studio "$@"; then
+  cd "$ROOT/studio"
+  [ -d node_modules ] || npm ci --no-audit --no-fund
+  SANITY_STUDIO_PROJECT_ID="$E2E_SANITY_PROJECT" SANITY_STUDIO_DATASET=production SANITY_STUDIO_API_HOST="$E2E_SANITY_URL" \
+    SANITY_STUDIO_PREVIEW_ORIGIN="$E2E_WEB_URL" npx sanity build dist --yes > "$HERE/studio-build.log" 2>&1 || {
+    tail -30 "$HERE/studio-build.log"
+    exit 1
+  }
+  npx sanity preview dist --port "$STUDIO_PORT" > /dev/null 2>&1 & pids+=($!)
+  ready "$E2E_STUDIO_URL"
+else
+  export E2E_STUDIO_URL=""
+fi
 
 cd "$HERE"
 # E2E_COMMAND runs something else against the same stack instead of the journeys: CI uses it for the cross-browser

@@ -6,7 +6,8 @@ in Hirvello itself. Only Supabase Auth is replaced: `fake-auth.mjs` is a small s
 tokens and puts every email in an outbox the journeys read, so no one's inbox is involved. The Marketing Studio's
 Sanity project is replaced by `fake-sanity.mjs`, a stand-in content lake that answers the website's GROQ queries with
 [groq-js](https://github.com/sanity-io/groq-js) over documents the journeys put there, drafts and tokens handled the way
-Sanity's API handles them.
+Sanity's API handles them. The real Studio (`studio/`) is built against it (`SANITY_STUDIO_API_HOST`) and signed in as
+four made-up people, one per Sanity role (`studio-users.mjs`), with each role allowed exactly what Sanity allows it.
 
 | Journey           | What it checks                                                                                      |
 | ----------------- | --------------------------------------------------------------------------------------------------- |
@@ -36,11 +37,12 @@ Sanity's API handles them.
 | `accessLayout`    | The sign-in and admin pages fit a phone; every link on them answers                                 |
 | `headerDoors`     | The header's Recruiters and Small Business links lead a signed-in candidate to the right sign-in      |
 | `boardSamples`    | The sample employers, one per tab, and hiding them                                                  |
+| `studio`          | The Marketing Studio in the browser: missing documents created from the live copy (Administrators only), an edit, the private preview, a Contributor's review request, an Editor's approval and publish, the webhook, the change live, a restore from history that needs a new review, a design change approved with its affected pages, the SEO and AEO Managers, a phone, and what Contributors and Viewers are refused by the Studio and by Sanity's API |
 | `marketing`       | What the Marketing Studio publishes reaching the site: drafts private, the authorized preview, publish through the signed webhook only, metadata, structured data, sitemap, robots, the blog, a CMS outage, secrets out of the browser, a phone |
 
 `careerCopilot` to `accessibility` are in `platform-journeys.mjs`, `waysIn` to `headerDoors` in `access-journeys.mjs`,
-`marketing` in `marketing-journeys.mjs` (it runs last and
-leaves the content lake empty, as the other journeys expect). `screening` and `simpleHireSteps` build on the people the
+`studio` in `studio-journeys.mjs` and `marketing` in `marketing-journeys.mjs` (they run last, and each leaves the
+content lake empty, as the other journeys expect). `screening` and `simpleHireSteps` build on the people the
 journeys before them made, so run those on their own only on a database that has had a full run.
 
 ## Running them
@@ -63,9 +65,9 @@ into its report. `critical-journeys.txt` is the set every pull request runs (whi
 is the Firefox and WebKit smoke (after `npx playwright-core install firefox webkit` here), and CI's load test uses it
 too.
 
-The stack uses ports 8200 (auth), 8300 (backend), 8400 (content lake) and 3100 (frontend), so it runs beside a dev
-setup on 3000 and 8000. `E2E_AUTH_PORT`, `E2E_API_PORT`, `E2E_SANITY_PORT` and `E2E_WEB_PORT` move them, so two runs can
-share a machine. The backend runs from `e2e/` with every setting given by `run.sh`: `backend/.env` is never read,
+The stack uses ports 8200 (auth), 8300 (backend), 8400 (content lake), 3500 (the Studio, built only when the `studio`
+journey runs) and 3100 (frontend), so it runs beside a dev setup on 3000 and 8000. `E2E_AUTH_PORT`, `E2E_API_PORT`,
+`E2E_SANITY_PORT`, `E2E_STUDIO_PORT` and `E2E_WEB_PORT` move them, so two runs can share a machine. The backend runs from `e2e/` with every setting given by `run.sh`: `backend/.env` is never read,
 so no real Supabase project, Sanity project, AI provider or email service is used.
 
 | Setting          | Default                                          |                                               |

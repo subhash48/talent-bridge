@@ -18,5 +18,6 @@ escalation
 directAccess
 sessions
 headerDoors
+studio
 marketing
 billing

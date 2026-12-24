@@ -1,12 +1,14 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
+import { EvidenceSection } from "@/components/site/evidence/EvidenceSection";
 import { NEW_TAB, NEW_TAB_NOTE } from "@/components/site/nav";
 import { Section, subheading } from "@/components/site/Section";
 import { buttonStyles } from "@/components/ui/Button";
 import { loginPath } from "@/lib/auth";
 import { DEMO_BOOKING_URL } from "@/lib/booking";
 import { filled, list, text } from "@/lib/cms/shape";
+import { RECRUITER_EVIDENCE_DEFAULTS } from "@/lib/evidence-demo";
 import type { RecruitersPageContent } from "@/lib/cms/types";
 
 // The workspace in three parts, each a short list: the pipeline itself, keeping candidates informed, and the help
@@ -98,6 +100,10 @@ export function RecruitersSection({ content }: { content?: RecruitersPageContent
           </section>
         ))}
       </div>
+      {/* The evidence demo, as the Studio writes it, unless the team hid it there. */}
+      {content?.evidence?.hidden !== true && (
+        <EvidenceSection inset id="recruiters-evidence" content={content?.evidence} defaults={RECRUITER_EVIDENCE_DEFAULTS} className="mt-20 border-t border-ink/[0.16] pt-12 sm:mt-24" />
+      )}
       <section aria-labelledby="recruiters-onboarding" className="mt-16 border-t border-ink/[0.16] pt-8">
         <h2 id="recruiters-onboarding" className={subheading}>
           How your team gets started

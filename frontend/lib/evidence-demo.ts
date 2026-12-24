@@ -186,3 +186,21 @@ export function usableSample(input: CmsEvidenceSample | null | undefined): DemoS
   if (!role || !resume.length || requirements.length < 2 || requirements.length > 6) return BUILT_IN_SAMPLE;
   return { role, applicant: line(input.applicant, 40) || "Applicant A", resume, requirements };
 }
+
+/** The home page's words around the demo (studio/configuration/initial-content.ts starts the Studio with the same). */
+export const EVIDENCE_DEFAULTS = {
+  eyebrow: "Evidence, not keywords",
+  title: "Read the experience.\nNot just the keywords.",
+  accent: "Not just the keywords.",
+  intro:
+    "A keyword filter looks for a job’s exact words. Hirvello quotes what each applicant actually did, says how they used each skill, and leaves the decision to a person.",
+};
+
+/** For recruiters' words, likewise. */
+export const RECRUITER_EVIDENCE_DEFAULTS: typeof EVIDENCE_DEFAULTS = {
+  eyebrow: "See the evidence",
+  title: "Every requirement, beside\nthe line that shows it.",
+  accent: "the line that shows it.",
+  intro:
+    "Hirvello reads each application against the requirements you set. It quotes the résumé, says how each skill was used and marks what’s worth asking about. There’s no score: your team decides.",
+};

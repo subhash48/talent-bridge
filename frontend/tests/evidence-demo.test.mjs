@@ -68,3 +68,12 @@ test("the Studio's evidence demo reaches the website: home page, For recruiters 
   const shown = visibleSections([{ _key: "e", _type: "evidenceSection", role: "Product Designer" }, { _key: "h", _type: "evidenceSection", hidden: true }]);
   assert.deepEqual(shown.map((section) => section.path), ["e"]);
 });
+
+test("the Studio starts the demo's words where the website's are, and For recruiters can hide it", async () => {
+  const { EVIDENCE_DEFAULTS, RECRUITER_EVIDENCE_DEFAULTS } = await import("../lib/evidence-demo.ts");
+  const { homePageInitial, recruitersPageInitial } = await import("../../studio/configuration/initial-content.ts");
+  assert.deepEqual(homePageInitial.evidence, EVIDENCE_DEFAULTS);
+  const { hidden, ...recruiters } = recruitersPageInitial.evidence;
+  assert.equal(hidden, false);
+  assert.deepEqual(recruiters, RECRUITER_EVIDENCE_DEFAULTS);
+});

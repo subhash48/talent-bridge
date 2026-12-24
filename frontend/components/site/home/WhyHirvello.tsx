@@ -7,6 +7,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "rea
 import { BobbyAvatar } from "@/components/bobby/Bobby";
 import { HirvelloMark } from "@/components/shared/HirvelloLogo";
 import { panelLabel, SectionIntro } from "@/components/site/SectionIntro";
+import { reveal } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type Principle = {
@@ -160,6 +161,7 @@ export function WhyHirvello() {
           id={`${base}-panel`}
           role="tabpanel"
           aria-labelledby={`${base}-tab-${index}`}
+          {...reveal("rise")}
           className="mt-14 grid overflow-hidden rounded-[18px] border border-border bg-surface/50 lg:mt-16 lg:grid-cols-[minmax(0,0.68fr)_minmax(0,1fr)]"
         >
           <div key={index} className="flex animate-fade-in flex-col border-b border-border bg-surface-raised/70 px-6 py-7 sm:px-8 lg:border-r lg:border-b-0">
@@ -217,6 +219,7 @@ export function WhyHirvello() {
                 aria-controls={`${base}-panel`}
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setIndex(position)}
+                {...reveal("rise", 1 + position)}
                 className={cn(
                   "group relative flex cursor-pointer gap-4 border-b border-border px-1 py-5 text-left transition-colors last:border-b-0 sm:border-b-0 sm:border-l sm:px-5 sm:first:border-l-0 sm:first:pl-1",
                   selected && "max-sm:border-l-2 max-sm:border-l-brand-ink max-sm:pl-3",

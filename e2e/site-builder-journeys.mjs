@@ -2,9 +2,10 @@
 // builder, Design & Branding, SEO Manager and AEO Manager publish reaching the public website. fake-sanity.mjs holds
 // the published documents (plus drafts and broken values that must not get through); each check reads the site as a
 // visitor would. Checked: the home page's sections reordered, hidden and added, definitions and comparisons with their
-// structured data, design tokens (and a value that tries to inject CSS), landing pages, redirects, robots.txt
-// settings within safe limits, /llms.txt, the sitemap, accessibility and a phone's width. It leaves the content lake
-// empty, as the journeys after it expect.
+// structured data, design tokens (and a value that tries to inject CSS), Design & Branding's motion settings, a
+// section's own animation, the evidence demo as a section with the team's own sample, landing pages, redirects,
+// robots.txt settings within safe limits, /llms.txt, the sitemap, accessibility and a phone's width. It leaves the
+// content lake empty, as the journeys after it expect.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -30,6 +31,18 @@ const COMPARISON = {
   ],
 };
 
+// The evidence demo as a page builder section, with the team's own fictional sample, set to stay still.
+const EVIDENCE = {
+  _type: "evidenceSection", _key: "proof", title: "One application, two readings.", role: "Line cook", applicant: "Applicant B",
+  appearance: { motion: "none" },
+  resume: [{ _key: "x", heading: "Experience", lines: ["Line cook at Harbour Kitchen, 2022–present", "Ran the grill station on busy weekend services."] }],
+  requirements: [
+    { _key: "a", label: "Grill station", importance: "required", keyword: "grill", status: "evidenced", note: "Used professionally.",
+      quote: "Ran the grill station on busy weekend services.", match: "grill station" },
+    { _key: "b", label: "Food safety certificate", importance: "required", status: "not_evidenced", note: "Not shown in the résumé." },
+  ],
+};
+
 /** What the Studio would hold after the team built pages with it. */
 function contentLake() {
   const past = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
@@ -44,13 +57,16 @@ function contentLake() {
       _id: "designSettings", _type: "designSettings", brandColor: BRAND, buttonRadius: "soft", sectionSpacing: "compact",
       // Neither gets through: one isn't a colour, the other would make body text unreadable on the page.
       headingColor: "#111111;}</style><script>alert(1)</script>", textColor: "#d9e2e5",
+      // Motion: lively and quick, still on phones, demonstrations wait for a click. A value off the list is dropped.
+      motion: "on", motionIntensity: "expressive", motionSpeed: "quick", motionScroll: "spin;}</style>", motionMobile: "off", demoPlayback: "click",
     },
     {
       _id: "homePage", _type: "homePage",
       layout: [
         built("l1", "product"),
         built("l2", "howItWorks"),
-        { _type: "textSection", _key: "plain", title: "Hiring, in plain words.", body: [block("b1", "Every shortlist shows the work behind it.")] },
+        { _type: "textSection", _key: "plain", title: "Hiring, in plain words.", body: [block("b1", "Every shortlist shows the work behind it.")],
+          appearance: { motion: "fade", motionSequence: "together" } },
         built("l4", "audiences", { hidden: true }),
         { _type: "definitionsSection", _key: "terms", title: "Words we use", definitions: [ref("def-evidence", "d1"), ref("def-shortlist", "d2"), ref("def-unpublished", "d3")] },
         COMPARISON,
@@ -67,7 +83,7 @@ function contentLake() {
     { _id: "drafts.def-unpublished", _type: "definition", term: "A term still in draft", shortDefinition: "Nobody outside the Studio should read this definition." },
     {
       _id: "landing-spring", _type: "landingPage", title: "Spring hiring", slug: { _type: "slug", current: "spring-hiring" },
-      sections: [{ _type: "heroSection", _key: "h", title: "Spring hiring, with the evidence in view.", text: "Every match comes with the work behind it." }, COMPARISON],
+      sections: [{ _type: "heroSection", _key: "h", title: "Spring hiring, with the evidence in view.", text: "Every match comes with the work behind it." }, COMPARISON, EVIDENCE],
       seo: { _type: "seo", description: "Hire for spring with every match explained." },
     },
     {
@@ -117,8 +133,16 @@ export function siteBuilderJourneys({ WEB, SHOTS, check }) {
     page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((script) => [JSON.parse(script.textContent)].flat()));
   const meta = (page, name) => page.evaluate((key) => document.querySelector(`meta[name="${key}"]`)?.getAttribute("content") ?? null, name);
   const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+  /** Waits (up to 10 s) for the locator to show, then says whether it did. */
+  const shows = (locator) => locator.first().waitFor({ state: "visible", timeout: 10000 }).then(() => true, () => false);
 
   async function axe(page) {
+    // Contrast read mid-animation is wrong (a fading word is half transparent): wait for whatever is moving to settle.
+    // Loops and scroll-linked animations never finish, so they're left out; five seconds at most.
+    await page.evaluate(() => Promise.race([
+      Promise.all(document.getAnimations().filter((motion) => Number.isFinite(motion.effect?.getComputedTiming().endTime)).map((motion) => motion.finished.catch(() => null))),
+      new Promise((done) => setTimeout(done, 5000)),
+    ]));
     await page.addScriptTag({ content: AXE });
     const result = await page.evaluate(() => window.axe.run(document, { resultTypes: ["violations"] }));
     return result.violations.filter((violation) => ["serious", "critical"].includes(violation.impact)).map((violation) => violation.id);
@@ -149,6 +173,18 @@ export function siteBuilderJourneys({ WEB, SHOTS, check }) {
     check("home: an approved section listed twice shows once", order.filter((id) => id === "how-it-works").length === 1);
     check("home: an unknown kind of block renders nothing", !(await page.content()).includes("<script>alert(1)</script>"));
     check("home: an added text section", await page.locator("#section-plain").getByText("Every shortlist shows the work behind it.").isVisible());
+    check("home: the evidence demo, newer than this layout, comes in after How it works",
+      await page.evaluate(() => document.querySelector("#how-it-works")?.compareDocumentPosition(document.querySelector("#evidence")) === Node.DOCUMENT_POSITION_FOLLOWING));
+
+    // Design & Branding's motion, and a section's own: fixed choices only, read by the page's root.
+    const motion = await page.evaluate(() => ({ ...document.querySelector(".cms-site")?.dataset }));
+    check("motion: Design & Branding's choices reach the page",
+      motion.motion === "on" && motion.motionIntensity === "expressive" && motion.motionSpeed === "quick" && motion.motionMobile === "off" && motion.motionDemos === "click",
+      JSON.stringify(motion));
+    check("motion: a choice off the list falls back to the default", motion.motionScroll === "once" && !(await page.content()).includes("spin;}"), motion.motionScroll);
+    check("motion: a section fades in, all its parts together",
+      await page.locator("#section-plain [data-reveal]").evaluateAll((parts) => parts.length > 0 && parts.every((part) => part.dataset.reveal === "fade" && !part.style.getPropertyValue("--reveal-index"))));
+    check("motion: demonstrations wait for a click", await shows(page.locator("section[aria-labelledby=hero-title]").getByRole("button", { name: "Play the product demo" })));
 
     const terms = page.locator("#section-terms");
     check("definitions: each term and what it means",
@@ -191,9 +227,22 @@ export function siteBuilderJourneys({ WEB, SHOTS, check }) {
     await page.goto(`${WEB}/spring-hiring`);
     check("landing: its first section's headline is the page's", (await page.locator("h1").innerText()).replace(/\s+/g, " ").trim() === "Spring hiring, with the evidence in view.");
     check("landing: its comparison", (await page.locator("main table").count()) === 1);
+    // The evidence demo with the team's sample: its job and résumé, the product's statuses, no score; set to stay still.
+    const proof = page.locator("#section-proof");
+    check("evidence section: the team's sample", (await proof.getByText("The job · Line cook").isVisible()) && (await proof.getByText("The application · Applicant B").isVisible()));
+    check("evidence section: Hirvello's reading in the product's words", await shows(proof.getByText("1 shown, 1 not shown")));
+    // Still: it doesn't play by itself, it stays on Hirvello's reading and offers to play.
+    await proof.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    check("evidence section: still, as its appearance says",
+      (await proof.locator("xpath=..").getAttribute("data-still")) === "" && (await proof.locator("[role=tab][aria-selected=true]").innerText()) === "Hirvello evidence" &&
+        (await proof.getByRole("button", { name: "Play", exact: true }).isVisible()));
+    await proof.getByRole("tab", { name: "Keyword filter" }).click();
+    check("evidence section: the keyword filter reads the same résumé", await shows(proof.getByText("1 of 2 words found")));
     check("landing: indexable with its own description",
       !/noindex/.test((await meta(page, "robots")) ?? "") && (await meta(page, "description")) === "Hire for spring with every match explained.");
-    check("landing: no serious accessibility problems", (await axe(page)).length === 0);
+    const landingProblems = await axe(page);
+    check("landing: no serious accessibility problems", landingProblems.length === 0, landingProblems.join(", "));
     await page.screenshot({ path: path.join(SHOTS, "site-builder-landing.png"), fullPage: true });
     await page.goto(`${WEB}/pilot-terms`);
     check("landing: one hidden from search engines says so", /noindex/.test((await meta(page, "robots")) ?? ""));

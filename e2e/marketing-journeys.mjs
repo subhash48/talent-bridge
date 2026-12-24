@@ -49,7 +49,9 @@ function contentLake() {
     { _id: "drafts.homePage", _type: "homePage", hero: { title: DRAFT_TITLE, accent: "nobody outside should see." } },
     { _id: "faq-drafts", _type: "faq", question: "Does Hirvello post a job without asking me?",
       answer: "No. You describe the role and review the draft. Nothing is posted until you approve it." },
-    { _id: "recruitersPage", _type: "recruitersPage", title: "Recruiting with the evidence in view." },
+    // The evidence demo's words from the Studio; its sample left empty, so the built-in one shows.
+    { _id: "recruitersPage", _type: "recruitersPage", title: "Recruiting with the evidence in view.",
+      evidence: { title: "Each requirement, with its proof.", accent: "with its proof." } },
     { _id: "routeSeo-pricing", _type: "routeSeo", route: "/pricing", seo: { _type: "seo", title: "Pricing, hidden from search", noIndex: true } },
     { _id: "author-jordan", _type: "author", name: "Jordan Example", role: "Content lead", links: ["https://www.linkedin.com/in/e2e-example"] },
     { _id: "category-hiring", _type: "category", title: "Hiring", slug: { _type: "slug", current: "hiring" } },
@@ -178,7 +180,8 @@ export function marketingJourneys({ WEB, SHOTS, check, shows }) {
     await faq.scrollIntoViewIfNeeded();
     check("home: the FAQ shows", await faq.getByText("Does Hirvello post a job without asking me?").isVisible());
     await faq.getByText("Does Hirvello post a job without asking me?").click();
-    check("home: the answer opens", await faq.getByText("Nothing is posted until you approve it.").isVisible());
+    // It opens with a short animation: wait for it.
+    check("home: the answer opens", await shows(faq.getByText("Nothing is posted until you approve it.")));
     const faqData = homeHead.jsonLd.find((item) => item["@type"] === "FAQPage");
     check("home: FAQ structured data says only what the page shows",
       faqData?.mainEntity?.length === 1 && faqData.mainEntity[0].name === "Does Hirvello post a job without asking me?", JSON.stringify(faqData));
@@ -196,6 +199,9 @@ export function marketingJourneys({ WEB, SHOTS, check, shows }) {
     // Landing pages and per-page SEO.
     await page.goto(`${WEB}/for-recruiters`);
     check("recruiters page: the Studio's headline", (await headline(page)) === "Recruiting with the evidence in view.", await headline(page));
+    const recruiterEvidence = page.locator("#recruiters-evidence");
+    check("recruiters page: the evidence demo in the Studio's words, with the built-in sample",
+      (await recruiterEvidence.getByRole("heading", { name: "Each requirement, with its proof." }).isVisible()) && (await recruiterEvidence.getByText("The job · Product Designer").isVisible()));
     await page.goto(`${WEB}/pricing`);
     const pricingHead = await head(page);
     check("pricing: hidden from search engines when the SEO manager says so", /noindex/.test(pricingHead.robots ?? ""), pricingHead.robots);

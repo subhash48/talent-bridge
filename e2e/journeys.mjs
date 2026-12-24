@@ -155,7 +155,30 @@ async function website(browser) {
     "reduced motion: the laptop's picture, no video",
     (await stillHero.getByRole("img", { name: /on a laptop/ }).isVisible()) && (await stillHero.locator("video").count()) === 0 && (await stillHero.getByRole("button", { name: /product demo/ }).count()) === 0,
   );
+  // Reduced motion: nothing waits to come in, and the evidence demo rests on Hirvello's reading with nothing to replay.
+  const stillEvidence = stillPage.locator("#evidence");
+  await stillEvidence.scrollIntoViewIfNeeded();
+  await stillPage.waitForTimeout(1500);
+  check(
+    "reduced motion: every part of the page is simply there",
+    await stillPage.evaluate(() => [...document.querySelectorAll("[data-reveal], [data-enter]")].every((el) => getComputedStyle(el).opacity === "1" && getComputedStyle(el).transform === "none")),
+  );
+  check(
+    "reduced motion: the evidence demo shows Hirvello's reading, still",
+    (await stillEvidence.locator("[role=tab][aria-selected=true]").innerText()) === "Hirvello evidence" && (await stillEvidence.getByRole("button", { name: /^Play/ }).count()) === 0,
+  );
   await still.close();
+
+  // Without JavaScript every part still shows: nothing is hidden until the motion runtime is there to bring it in.
+  const noScript = await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false });
+  const noScriptPage = await noScript.newPage();
+  await noScriptPage.goto(WEB, { waitUntil: "load" });
+  await noScriptPage.waitForTimeout(1500);
+  check(
+    "without JavaScript, every part of the page shows",
+    await noScriptPage.evaluate(() => [...document.querySelectorAll("[data-reveal], [data-enter]")].every((el) => getComputedStyle(el).opacity === "1")),
+  );
+  await noScript.close();
 
   // The header: the logo; Product, How it works, Recruiters, Small Business, Candidates, Pricing; then My Hirvello.
   const banner = page.getByRole("banner");
@@ -201,7 +224,11 @@ async function website(browser) {
   // The approved sections, in order, then the FAQ and the closing panel.
   await page.goto(WEB);
   const sections = await page.locator("main > section, main section[aria-labelledby]").evaluateAll((els) => [...new Set(els.map((s) => s.getAttribute("aria-labelledby")))]);
-  check("the sections, in order", sections.join("|") === "hero-title|how-it-works-title|who-its-for-title|meet-bobby-title|why-hirvello-title|faq-title|closing-title", sections.join("|"));
+  check(
+    "the sections, in order",
+    sections.join("|") === "hero-title|how-it-works-title|evidence-title|who-its-for-title|meet-bobby-title|why-hirvello-title|faq-title|closing-title",
+    sections.join("|"),
+  );
 
   // How it works: one product window sliding between three screens, the steps as tabs beside it.
   const steps = page.locator("#how-it-works");
@@ -219,6 +246,24 @@ async function website(browser) {
   await page.keyboard.press("ArrowDown");
   check("arrow keys move between steps", (await stepTabs.nth(2).getAttribute("aria-selected")) === "true" && (await next.isDisabled()));
   check("the screens out of view can't be reached", (await steps.locator("[role=tabpanel][inert]").count()) === 2);
+
+  // Evidence, not keywords: one fictional application, read by a keyword filter and by Hirvello. Never a score.
+  const evidence = page.locator("#evidence");
+  await evidence.scrollIntoViewIfNeeded();
+  check("the evidence demo", await shows(page.getByRole("heading", { name: "Read the experience. Not just the keywords." })));
+  const readings = evidence.getByRole("tablist", { name: "Read the application with" }).getByRole("tab");
+  check("two readings of one application", (await readings.allInnerTexts()).map((t) => t.trim()).join("|") === "Keyword filter|Hirvello evidence");
+  check("labelled as illustrative, with a fictional applicant", await shows(evidence.getByText("Illustrative · a fictional applicant")));
+  await readings.nth(0).click();
+  check("the keyword filter finds two of the five words", (await shows(evidence.getByText("2 of 5 words found"))) && (await readings.nth(0).getAttribute("aria-selected")) === "true");
+  await readings.nth(1).click();
+  check("Hirvello's reading: what each requirement shows", await shows(evidence.getByText("3 shown, 1 partly shown, 1 related experience")));
+  check("in the product's own words", (await evidence.getByText("Led work using it.").count()) === 1 && (await evidence.getByText("Listed as a skill, but not described in use.").count()) === 1);
+  check("each quoted passage is marked in the résumé", (await evidence.locator("mark").count()) === 4, String(await evidence.locator("mark").count()));
+  check(
+    "no score anywhere in the demo",
+    (await shows(evidence.getByText("No score. The hiring team reads the evidence and decides."))) && !/\b\d+\s*%\s*(match|fit)|\bscore:|\b\d+\s*\/\s*10\b/i.test(await evidence.innerText()),
+  );
 
   // Who it's built for: each audience lights its path into the Hirvello mark and links to its page.
   const ecosystem = page.locator("#who-its-for");
@@ -276,6 +321,16 @@ async function website(browser) {
   check("three principles", (await principles.count()) === 3);
   await principles.nth(1).click();
   check("people decide", await page.getByText("Principle 02 / People").isVisible());
+
+  // Scrolled through at a reader's pace, every part has come in: nothing is left hidden.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  for (let y = 0; y < (await page.evaluate(() => document.documentElement.scrollHeight)); y += 450) {
+    await page.mouse.wheel(0, 450);
+    await page.waitForTimeout(60);
+  }
+  await page.waitForTimeout(1500);
+  const waiting = await page.evaluate(() => [...document.querySelectorAll("[data-reveal]:not([data-revealed])")].map((el) => el.outerHTML.slice(0, 80)));
+  check("scrolled through, every part has come in", waiting.length === 0, JSON.stringify(waiting.slice(0, 3)));
 
   // The FAQ, and structured data that says only what it shows.
   const faq = page.locator("#faq");

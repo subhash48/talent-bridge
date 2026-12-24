@@ -44,3 +44,19 @@ test("a testimonial can't be published without the person's recorded permission"
   const section = byName.get("testimonialsSection");
   assert.equal(section.fields.find((field) => field.name === "testimonials").of[0].options.filter, "consent == true");
 });
+
+test("a section's animation: the old choices still mean what they did, and the new ones are fixed lists", () => {
+  const fields = new Map(byName.get("sectionAppearance").fields.map((field) => [field.name, field]));
+  const values = (name) => fields.get(name).options.list.map((choice) => choice.value);
+  // Sections saved before (none, rise) keep their meaning.
+  assert.ok(values("motion").includes("none") && values("motion").includes("rise"));
+  assert.deepEqual(values("motionDirection"), ["below", "left", "right"]);
+  assert.deepEqual(values("motionSequence"), ["stagger", "together"]);
+  assert.deepEqual(values("motionIntensity"), ["site", "subtle", "standard", "expressive"]);
+  // The extra choices only show once the section moves at all.
+  assert.equal(fields.get("motionSequence").hidden({ parent: { motion: "none" } }), true);
+  assert.equal(fields.get("motionSequence").hidden({ parent: {} }), true);
+  assert.equal(fields.get("motionSequence").hidden({ parent: { motion: "fade" } }), false);
+  assert.equal(fields.get("motionDirection").hidden({ parent: { motion: "fade" } }), true);
+  assert.equal(fields.get("motionDirection").hidden({ parent: { motion: "rise" } }), false);
+});

@@ -35,17 +35,23 @@ export default defineConfig({
   studio: { components: { logo: StudioLogo } },
 
   plugins: [
-    structureTool({ title: "Content", structure, defaultDocumentNode }),
+    structureTool({ title: "Website Builder", structure, defaultDocumentNode }),
     presentationTool(presentationOptions),
     media(),
     // The query playground reads the raw dataset: engineering only (see tools below).
     visionTool({ defaultApiVersion: API_VERSION, title: "Queries" }),
   ],
 
-  // Administration is everyone's (read-only unless you're an Administrator); the query playground is for administrators.
+  // The top bar, in the Studio's sections: Website Builder, Preview, Media Library, SEO Manager, AEO Manager and
+  // Administration (everyone's, read-only unless you're an Administrator), then Sanity's own tools. The query
+  // playground is for administrators.
   tools: (previous, { currentUser }) => {
-    const tools = [...previous, seoManagerTool, aeoManagerTool, administrationTool];
-    return isAdministrator(currentUser?.roles) ? tools : tools.filter((tool) => tool.name !== "vision");
+    const ORDER = ["structure", "presentation", "media", "seo", "aeo", "administration"];
+    const all = [...previous, seoManagerTool, aeoManagerTool, administrationTool]
+      .map((tool) => (tool.name === "media" ? { ...tool, title: "Media Library" } : tool))
+      .filter((tool) => tool.name !== "vision" || isAdministrator(currentUser?.roles));
+    const rank = (name: string) => (ORDER.includes(name) ? ORDER.indexOf(name) : ORDER.length);
+    return all.map((tool, index) => ({ tool, index })).sort((a, b) => rank(a.tool.name) - rank(b.tool.name) || a.index - b.index).map(({ tool }) => tool);
   },
 
   schema: { types: schemaTypes },

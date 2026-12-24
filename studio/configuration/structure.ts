@@ -1,4 +1,6 @@
 import { ClockIcon } from "@sanity/icons/Clock";
+import { BlockContentIcon } from "@sanity/icons/BlockContent";
+import { BookIcon } from "@sanity/icons/Book";
 import { ColorWheelIcon } from "@sanity/icons/ColorWheel";
 import { CogIcon } from "@sanity/icons/Cog";
 import { ComposeIcon } from "@sanity/icons/Compose";
@@ -7,9 +9,11 @@ import { DocumentsIcon } from "@sanity/icons/Documents";
 import { EditIcon } from "@sanity/icons/Edit";
 import { HelpCircleIcon } from "@sanity/icons/HelpCircle";
 import { MenuIcon } from "@sanity/icons/Menu";
+import { RocketIcon } from "@sanity/icons/Rocket";
 import { PublishIcon } from "@sanity/icons/Publish";
 import { RestoreIcon } from "@sanity/icons/Restore";
 import { SearchIcon } from "@sanity/icons/Search";
+import { StarIcon } from "@sanity/icons/Star";
 import { TagIcon } from "@sanity/icons/Tag";
 import { UserIcon } from "@sanity/icons/User";
 import { WarningOutlineIcon } from "@sanity/icons/WarningOutline";
@@ -21,9 +25,11 @@ import { PAGE_SINGLETONS } from "./documents";
 import { API_VERSION } from "./env";
 
 /*
- * The Studio's left-hand navigation, in the order the marketing team works: the pages, SEO, questions and answers, the
- * blog, then what's unpublished, what's waiting for review, and what changed recently. Media (the image library) and
- * Preview (the live website with drafts) are tools in the top bar.
+ * The Website Builder's navigation, in the Studio's sections: the pages and their sections (Website Builder), Design &
+ * Branding, the SEO settings and redirects, the questions, answers and definitions (AEO), Blog & Resources, and
+ * Publishing (what's unpublished, waiting for review, approved, and recently changed). The top bar holds the rest:
+ * Preview (the website with drafts, at any width), Media Library, the SEO and AEO Managers (checks across every
+ * page), and Administration (setup, roles, the publish webhook).
  */
 
 /** Every type the marketing team edits (lists across types use it). */
@@ -40,7 +46,7 @@ export const structure: StructureResolver = (S) => {
       .child(S.documentList().id(id).title(title).apiVersion(API_VERSION).filter(filter).params(params).defaultOrdering(ordering));
 
   return S.list()
-    .title("Hirvello Marketing Studio")
+    .title("Website Builder")
     .items([
       S.listItem()
         .id("pages")
@@ -51,19 +57,22 @@ export const structure: StructureResolver = (S) => {
             .title("Website pages")
             .items(PAGE_SINGLETONS.map((singleton) => singletonItem(S, singleton))),
         ),
-
-      S.documentTypeListItem("landingPage").title("Landing pages"),
-      S.documentTypeListItem("sectionBlock").title("Reusable sections"),
+      S.documentTypeListItem("landingPage").title("Landing pages").icon(RocketIcon),
+      S.documentTypeListItem("sectionBlock").title("Reusable sections").icon(BlockContentIcon),
       singletonItem(S, { id: "navigation", title: "Navigation and footer" }).icon(MenuIcon),
+      S.documentTypeListItem("testimonial").title("Testimonials").icon(StarIcon),
+
+      S.divider(),
+
       singletonItem(S, { id: "designSettings", title: "Design & Branding" }).icon(ColorWheelIcon),
 
       S.listItem()
         .id("seo")
-        .title("SEO manager")
+        .title("SEO settings and redirects")
         .icon(SearchIcon)
         .child(
           S.list()
-            .title("SEO manager")
+            .title("SEO settings and redirects")
             .items([
               singletonItem(S, { id: "siteSettings", title: "Site settings and default SEO" }).icon(CogIcon),
               S.documentTypeListItem("routeSeo").title("SEO for other pages"),
@@ -81,14 +90,14 @@ export const structure: StructureResolver = (S) => {
 
       S.listItem()
         .id("aeo")
-        .title("Questions and answers (AEO)")
+        .title("Questions, answers and definitions (AEO)")
         .icon(HelpCircleIcon)
         .child(
           S.list()
-            .title("Questions and answers")
+            .title("Questions, answers and definitions")
             .items([
               S.documentTypeListItem("faq").title("All questions and answers"),
-              S.documentTypeListItem("definition").title("Definitions"),
+              S.documentTypeListItem("definition").title("Definitions").icon(BookIcon),
               filtered("faq-stale", "Needs checking (6+ months)", `_type == "faq" && (!defined(reviewedAt) || dateTime(reviewedAt + "T00:00:00Z") < dateTime(now()) - 60*60*24*183)`, ClockIcon, {}, [
                 { field: "reviewedAt", direction: "asc" },
               ]),
@@ -97,24 +106,21 @@ export const structure: StructureResolver = (S) => {
 
       S.listItem()
         .id("blog")
-        .title("Blog")
+        .title("Blog & Resources")
         .icon(DocumentTextIcon)
         .child(
           S.list()
-            .title("Blog")
+            .title("Blog & Resources")
             .items([
               S.documentTypeListItem("post").title("Articles"),
               filtered("post-scheduled", "Scheduled (future date)", `_type == "post" && publishedAt > now()`, ClockIcon, {}, [{ field: "publishedAt", direction: "asc" }]),
               S.divider(),
               S.documentTypeListItem("author").title("Authors").icon(UserIcon),
               S.documentTypeListItem("category").title("Categories").icon(TagIcon),
-              S.documentTypeListItem("testimonial").title("Testimonials"),
             ]),
         ),
 
       S.divider(),
-
-      filtered("drafts", "Drafts and previews", `_type in ${TYPES} && _id in path("drafts.**")`, EditIcon),
 
       S.listItem()
         .id("publishing")
@@ -124,13 +130,15 @@ export const structure: StructureResolver = (S) => {
           S.list()
             .title("Publishing")
             .items([
+              filtered("drafts", "Drafts (not on the website yet)", `_type in ${TYPES} && _id in path("drafts.**")`, EditIcon),
               filtered("in-review", "Waiting for review", `_type in ${TYPES} && _id in path("drafts.**") && review.status == "inReview"`, ComposeIcon),
               filtered("approved", "Approved, ready to publish", `_type in ${TYPES} && _id in path("drafts.**") && review.status == "approved"`, PublishIcon),
               filtered("changes", "Changes requested", `_type in ${TYPES} && _id in path("drafts.**") && review.status == "changesRequested"`, WarningOutlineIcon),
+              S.divider(),
+              // Every document's History (in its menu) lists its versions and restores any of them as a new draft.
+              filtered("history", "Recently changed (open one to see or restore its history)", `_type in ${TYPES}`, RestoreIcon),
             ]),
         ),
-
-      filtered("history", "Content history (recently changed)", `_type in ${TYPES}`, RestoreIcon),
     ]);
 };
 

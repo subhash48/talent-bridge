@@ -117,3 +117,11 @@ export type EnterKind = RevealKind | "settle";
 export function enter(kind: EnterKind = "rise", index = 0): { "data-enter": EnterKind; style?: CSSProperties } {
   return index > 0 ? { "data-enter": kind, style: { "--reveal-index": Math.min(Math.round(index), 12) } as CSSProperties } : { "data-enter": kind };
 }
+
+/**
+ * One row of the list under a page's opening (Product's features, About's chapters): the first rows come in with the
+ * page, just after its headline (SectionIntro's three parts), and the others as each scrolls into view.
+ */
+export function listPart(index: number, withThePage = 2): ReturnType<typeof enter> | ReturnType<typeof reveal> {
+  return index < withThePage ? enter("rise", 3 + index) : reveal("rise");
+}

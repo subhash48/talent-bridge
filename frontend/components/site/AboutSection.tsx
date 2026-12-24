@@ -5,6 +5,7 @@ import { FOUNDERS } from "@/components/site/contact";
 import { Section } from "@/components/site/Section";
 import { SOLUTIONS } from "@/components/site/nav";
 import { buttonStyles } from "@/components/ui/Button";
+import { listPart, reveal } from "@/lib/motion";
 
 // Who Hirvello is for, with a line each, in the words of their own pages.
 const SERVED = [
@@ -41,13 +42,13 @@ export function AboutSection() {
       intro="Hirvello works on one problem: people who apply, interview, and then hear nothing back. It shows recruiters who is waiting, helps them write the update, and tells candidates what happens next."
     >
       <div className="mt-14 border-t border-ink/[0.09]">
-        {CHAPTERS.map((chapter) => (
-          <div key={chapter.title} className="grid gap-3 border-b border-ink/[0.09] py-8 md:grid-cols-[16rem_1fr] md:gap-12">
+        {CHAPTERS.map((chapter, index) => (
+          <div key={chapter.title} {...listPart(index)} className="grid gap-3 border-b border-ink/[0.09] py-8 md:grid-cols-[16rem_1fr] md:gap-12">
             <h2 className="text-[1.125rem] font-medium tracking-[-0.015em] text-ink md:pt-0.5">{chapter.title}</h2>
             <p className="max-w-[640px] text-[1.0625rem] leading-relaxed text-pretty text-charcoal">{chapter.text}</p>
           </div>
         ))}
-        <div className="grid gap-3 border-b border-ink/[0.09] py-8 md:grid-cols-[16rem_1fr] md:gap-12">
+        <div {...reveal("rise")} className="grid gap-3 border-b border-ink/[0.09] py-8 md:grid-cols-[16rem_1fr] md:gap-12">
           <h2 className="text-[1.125rem] font-medium tracking-[-0.015em] text-ink md:pt-0.5">Who we serve</h2>
           <ul className="flex max-w-[640px] flex-col gap-4">
             {SERVED.map(({ href, who, line }) => (
@@ -62,7 +63,7 @@ export function AboutSection() {
             ))}
           </ul>
         </div>
-        <div className="grid gap-3 border-b border-ink/[0.09] py-8 md:grid-cols-[16rem_1fr] md:gap-12">
+        <div {...reveal("rise")} className="grid gap-3 border-b border-ink/[0.09] py-8 md:grid-cols-[16rem_1fr] md:gap-12">
           <h2 className="text-[1.125rem] font-medium tracking-[-0.015em] text-ink md:pt-0.5">The founders</h2>
           {/* Name, role and work address only: nothing personal. */}
           <ul className="grid max-w-[640px] grid-cols-1 gap-5 sm:grid-cols-2">
@@ -82,7 +83,7 @@ export function AboutSection() {
         </div>
       </div>
 
-      <div className="mt-10 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
+      <div {...reveal("rise")} className="mt-10 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-[34rem] text-[1.0625rem] leading-relaxed text-charcoal">
           Questions, feedback, or a pilot in mind? We&apos;d like to hear from you. And if this is work you&apos;d want to
           do, see{" "}

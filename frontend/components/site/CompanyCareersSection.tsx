@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Section } from "@/components/site/Section";
 import { buttonStyles } from "@/components/ui/Button";
+import { listPart } from "@/lib/motion";
 
 /**
  * Hirvello's own open positions. None are listed: add one here (its title, team, place and where to apply) and it
@@ -21,7 +22,7 @@ export function CompanyCareersSection() {
       accent="stop going quiet."
       intro="Hirvello is in beta and works on one problem: people who apply, interview, and then hear nothing back. If that bothers you too, we'd like to hear from you."
     >
-      <div className="mt-10 max-w-[720px]">
+      <div {...listPart(0)} className="mt-10 max-w-[720px]">
         <h2 className="text-[1.25rem] font-medium tracking-[-0.02em] text-ink">Open positions</h2>
         {OPENINGS.length ? (
           <ul className="mt-4 flex flex-col gap-3">
@@ -59,7 +60,7 @@ export function CompanyCareersSection() {
         </p>
       </div>
 
-      <div className="mt-10 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
+      <div {...listPart(1)} className="mt-10 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-[34rem] text-[1.0625rem] leading-relaxed text-charcoal">
           Interested in the work even so? Tell us what you&apos;d bring, and we&apos;ll keep it in mind when a role
           opens.

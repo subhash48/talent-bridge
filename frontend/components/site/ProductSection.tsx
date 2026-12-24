@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { rule, Section, subheading } from "@/components/site/Section";
 import { buttonStyles } from "@/components/ui/Button";
+import { listPart, reveal } from "@/lib/motion";
 
 // What Hirvello does, in the order it happens to a hire: the gap is noticed, the update drafted, the candidate kept
 // in the picture and prepared; and Simple Hire, the whole of it for a small business.
@@ -52,7 +53,7 @@ export function ProductSection() {
     >
       <ol className={`mt-14 border-t ${rule}`}>
         {FEATURES.map(({ title, text, href, more }, index) => (
-          <li key={title} className={`grid gap-3 border-b ${rule} py-7 md:grid-cols-[minmax(0,26rem)_1fr] md:gap-12 md:py-9`}>
+          <li key={title} {...listPart(index)} className={`grid gap-3 border-b ${rule} py-7 md:grid-cols-[minmax(0,26rem)_1fr] md:gap-12 md:py-9`}>
             <h2 className={`flex items-baseline gap-4 ${subheading}`}>
               <span aria-hidden className="text-[0.875rem] font-medium whitespace-nowrap text-brand-ink tabular-nums">
                 0{index + 1}
@@ -73,7 +74,7 @@ export function ProductSection() {
         ))}
       </ol>
 
-      <div className="mt-12 flex flex-wrap items-center gap-3">
+      <div className="mt-12 flex flex-wrap items-center gap-3" {...reveal("rise")}>
         <Link href="/start" className={buttonStyles({ size: "lg", className: "group" })}>
           Get started
           <ArrowRight aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />

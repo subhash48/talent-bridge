@@ -61,3 +61,11 @@ test("a part's entrance and its place in a sequence, capped so a long list never
   assert.deepEqual(enter("unveil", 1), { "data-enter": "unveil", style: { "--reveal-index": 1 } });
   assert.deepEqual(enter("settle", 1), { "data-enter": "settle", style: { "--reveal-index": 1 } });
 });
+
+test("a page's opening list: the first rows come in with the page, after its headline; the rest as they scroll in", async () => {
+  const { listPart } = await import("../lib/motion.ts");
+  assert.deepEqual(listPart(0), { "data-enter": "rise", style: { "--reveal-index": 3 } });
+  assert.deepEqual(listPart(1), { "data-enter": "rise", style: { "--reveal-index": 4 } });
+  assert.deepEqual(listPart(2), { "data-reveal": "rise" });
+  assert.deepEqual(listPart(2, 3), { "data-enter": "rise", style: { "--reveal-index": 5 } });
+});

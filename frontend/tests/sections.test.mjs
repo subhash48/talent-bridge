@@ -41,9 +41,33 @@ test("hidden sections and unknown kinds are dropped; reusable blocks show the se
 });
 
 test("appearance comes from the fixed choices; anything else is the default", () => {
-  assert.deepEqual(appearanceOf({ background: "brand", align: "center", width: "narrow", motion: "rise" }), { background: "brand", align: "center", width: "narrow", motion: "rise" });
-  assert.deepEqual(appearanceOf({ background: "url(x)", align: "justify;", width: 3, motion: "spin" }), { background: "page", align: "left", width: "standard", motion: "none" });
-  assert.deepEqual(appearanceOf(undefined), { background: "page", align: "left", width: "standard", motion: "none" });
+  const still = { motion: "none", direction: "below", sequence: "stagger", intensity: "site" };
+  // A section saved before the motion choices ("Rise in") keeps its meaning: move in from below, one part after another.
+  assert.deepEqual(appearanceOf({ background: "brand", align: "center", width: "narrow", motion: "rise" }), {
+    background: "brand",
+    align: "center",
+    width: "narrow",
+    motion: "rise",
+    direction: "below",
+    sequence: "stagger",
+    intensity: "site",
+  });
+  assert.deepEqual(appearanceOf({ motion: "zoom", motionDirection: "left", motionSequence: "together", motionIntensity: "subtle" }), {
+    background: "page",
+    align: "left",
+    width: "standard",
+    motion: "zoom",
+    direction: "left",
+    sequence: "together",
+    intensity: "subtle",
+  });
+  assert.deepEqual(appearanceOf({ background: "url(x)", align: "justify;", width: 3, motion: "spin", motionDirection: "up", motionSequence: 2, motionIntensity: "max" }), {
+    background: "page",
+    align: "left",
+    width: "standard",
+    ...still,
+  });
+  assert.deepEqual(appearanceOf(undefined), { background: "page", align: "left", width: "standard", ...still });
   assert.equal(pricingCategory("smallBusiness"), "small_business");
   assert.equal(pricingCategory("anything"), "candidate");
   assert.equal(columnsOf(4, [2, 3, 4], 3), 4);
@@ -93,4 +117,21 @@ test("comparisons: 2 to 4 columns, one cell per column, rows need a criterion", 
   assert.deepEqual(table.rows.map((row) => row.values), [["Automatic", "Manual"], ["Yes", ""]]);
   assert.equal(comparisonTable({ columnTitles: ["Only one"], rows: [{ criterion: "x", values: ["y"] }] }), null);
   assert.equal(comparisonTable({ columnTitles: ["A", "B"], rows: [] }), null);
+});
+
+test("a section's parts come in as its appearance says, in the order they appear", async () => {
+  const { partMotion } = await import("../lib/cms/sections.ts");
+  const look = (value) => appearanceOf(value);
+  assert.deepEqual(partMotion(look({ motion: "none" }))(3), {});
+  assert.deepEqual(partMotion(look(undefined))(0, "headline"), {});
+  const rise = partMotion(look({ motion: "rise" }));
+  assert.deepEqual(rise(0, "headline"), { "data-reveal": "rise" });
+  assert.deepEqual(rise(2), { "data-reveal": "rise", style: { "--reveal-index": 2 } });
+  assert.deepEqual(partMotion(look({ motion: "rise", motionDirection: "right" }))(1), { "data-reveal": "right", style: { "--reveal-index": 1 } });
+  const unveil = partMotion(look({ motion: "unveil" }));
+  assert.deepEqual(unveil(0, "headline"), { "data-reveal": "unveil" });
+  assert.deepEqual(unveil(1), { "data-reveal": "rise", style: { "--reveal-index": 1 } });
+  assert.deepEqual(partMotion(look({ motion: "fade", motionSequence: "together" }))(5), { "data-reveal": "fade" });
+  // A page's opening section comes in as the page loads.
+  assert.deepEqual(partMotion(look({ motion: "zoom" }), { onLoad: true })(1), { "data-enter": "zoom", style: { "--reveal-index": 1 } });
 });

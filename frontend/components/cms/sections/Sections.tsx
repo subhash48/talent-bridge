@@ -19,7 +19,7 @@ import { isPreview } from "@/lib/cms/fetch";
 import { hasImage, imageUrl } from "@/lib/cms/image";
 import { definedTermSetJsonLd } from "@/lib/cms/json-ld";
 import { safeExternalUrl } from "@/lib/external-url";
-import { appearanceOf, columnsOf, comparisonTable, pricingCategory, usableDefinitions, visibleSections, type Appearance } from "@/lib/cms/sections";
+import { appearanceOf, columnsOf, comparisonTable, partMotion, pricingCategory, usableDefinitions, visibleSections, type Appearance, type PartMotion } from "@/lib/cms/sections";
 import { lines, text as textOr } from "@/lib/cms/shape";
 import type { CmsImage, CmsSection } from "@/lib/cms/types";
 import { cn } from "@/lib/utils";
@@ -33,9 +33,13 @@ import { cn } from "@/lib/utils";
  *
  * In the Studio's Preview each section carries a data-sanity attribute naming its place in the document, so it can
  * be selected, and dragged to reorder, on the page itself.
+ *
+ * Each section comes in the way its appearance says (lib/cms/sections.ts partMotion): its headline, then its text,
+ * buttons, pictures and items, numbered as they appear, so the motion follows whatever the editor wrote.
  */
 
 type Editing = { id: string; type: string; field: string };
+type PartProps = { section: CmsSection; level: "h1" | "h2"; appearance: Appearance; motion: PartMotion };
 
 const BACKGROUNDS: Record<Appearance["background"], string> = {
   page: "",
@@ -56,20 +60,21 @@ function Shell({ appearance, label, editing, path, children, id }: { appearance:
       aria-label={label}
       data-sanity={dataSanity}
       data-section
-      className={cn("scroll-mt-24", padded, BACKGROUNDS[appearance.background], appearance.motion === "rise" && "reveal", appearance.align === "center" && "text-center")}
+      data-reveal-intensity={appearance.motion !== "none" && appearance.intensity !== "site" ? appearance.intensity : undefined}
+      className={cn("scroll-mt-24", padded, BACKGROUNDS[appearance.background], appearance.align === "center" && "text-center")}
     >
       <div className={cn("mx-auto w-full px-5 sm:px-8 lg:px-16", WIDTHS[appearance.width])}>{children}</div>
     </section>
   );
 }
 
-function Headline({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+function Headline({ section, level, appearance, motion }: PartProps) {
   const Heading = level;
   const eyebrow = section.eyebrow?.trim();
   const title = section.title?.trim();
   if (!title && !eyebrow) return null;
   return (
-    <div className={cn(appearance.align === "center" && "mx-auto flex flex-col items-center")}>
+    <div {...motion(0, "headline")} className={cn(appearance.align === "center" && "mx-auto flex flex-col items-center")}>
       {eyebrow && <Eyebrow tone={appearance.background === "brand" ? "dark" : "light"}>{eyebrow}</Eyebrow>}
       {title && (
         <Heading className={cn(eyebrow && "mt-6", sectionTitle, level === "h1" ? "text-[clamp(2.5rem,5vw,4.5rem)]" : "text-[clamp(2rem,3.6vw,3.25rem)]", "leading-[1.04]", appearance.align === "center" && "max-w-[20ch]")}>
@@ -80,9 +85,9 @@ function Headline({ section, level, appearance }: { section: CmsSection; level: 
   );
 }
 
-function Lede({ value, appearance }: { value?: string; appearance: Appearance }) {
+function Lede({ value, appearance, motion }: { value?: string; appearance: Appearance; motion: PartMotion }) {
   if (!value?.trim()) return null;
-  return <p className={cn("mt-5 max-w-[46ch] text-[1.0625rem] leading-relaxed text-pretty text-charcoal", appearance.align === "center" && "mx-auto")}>{textOr(value, "")}</p>;
+  return <p {...motion(1)} className={cn("mt-5 max-w-[46ch] text-[1.0625rem] leading-relaxed text-pretty text-charcoal", appearance.align === "center" && "mx-auto")}>{textOr(value, "")}</p>;
 }
 
 function CtaButton({ link, primary, onBrand }: { link: ResolvedLink; primary: boolean; onBrand: boolean }) {
@@ -102,11 +107,11 @@ function CtaButton({ link, primary, onBrand }: { link: ResolvedLink; primary: bo
   );
 }
 
-function Buttons({ section, appearance }: { section: CmsSection; appearance: Appearance }) {
+function Buttons({ section, appearance, motion }: { section: CmsSection; appearance: Appearance; motion: PartMotion }) {
   const links = [resolveLink(section.primaryCta), resolveLink(section.secondaryCta)];
   if (!links[0] && !links[1]) return null;
   return (
-    <div className={cn("mt-9 flex flex-wrap items-center gap-3", appearance.align === "center" && "justify-center")}>
+    <div {...motion(2)} className={cn("mt-9 flex flex-wrap items-center gap-3", appearance.align === "center" && "justify-center")}>
       {links.map((link, index) => link && <CtaButton key={index} link={link} primary={index === 0} onBrand={appearance.background === "brand"} />)}
     </div>
   );
@@ -119,31 +124,37 @@ function Picture({ image, width, height, sizes, priority = false, className }: {
   return <Image src={src} alt={image.alt} width={width} height={height} sizes={sizes} priority={priority} className={cn("h-auto w-full rounded-[20px] bg-ink/5 object-cover", className)} />;
 }
 
-function Hero({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+function Hero(props: PartProps) {
+  const { section, appearance, motion } = props;
   const picture = hasImage(section.image);
   return (
     <div className={cn("grid items-center gap-10", picture && appearance.align !== "center" && "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-14")}>
       <div>
-        <Headline section={section} level={level} appearance={appearance} />
-        <Lede value={section.text} appearance={appearance} />
-        <Buttons section={section} appearance={appearance} />
+        <Headline {...props} />
+        <Lede value={section.text} appearance={appearance} motion={motion} />
+        <Buttons section={section} appearance={appearance} motion={motion} />
       </div>
-      <Picture image={section.image} width={1200} height={900} sizes="(min-width: 768px) 50vw, 100vw" priority={level === "h1"} />
+      {hasImage(section.image) && (
+        <div {...motion(3)}>
+          <Picture image={section.image} width={1200} height={900} sizes="(min-width: 768px) 50vw, 100vw" priority={props.level === "h1"} />
+        </div>
+      )}
     </div>
   );
 }
 
-function Features({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+function Features(props: PartProps) {
+  const { section, appearance, motion } = props;
   const columns = columnsOf(section.columns, [2, 3, 4], 3);
   const items = (section.items ?? []).filter((item) => item.title?.trim() && item.text?.trim()).slice(0, 8);
-  const Item = level === "h1" ? "h2" : "h3";
+  const Item = props.level === "h1" ? "h2" : "h3";
   return (
     <>
-      <Headline section={section} level={level} appearance={appearance} />
-      <Lede value={section.intro} appearance={appearance} />
+      <Headline {...props} />
+      <Lede value={section.intro} appearance={appearance} motion={motion} />
       <ul className={cn("mt-12 grid gap-5 text-left sm:grid-cols-2", columns === 3 && "lg:grid-cols-3", columns === 4 && "lg:grid-cols-4")}>
         {items.map((item, index) => (
-          <li key={item._key ?? index} className="sky-card rounded-[20px] p-6">
+          <li key={item._key ?? index} {...motion(2 + index)} className="sky-card rounded-[20px] p-6">
             <Item className="text-[1.1875rem] leading-snug font-medium tracking-[-0.02em] text-ink">{item.title}</Item>
             <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-stone">{item.text}</p>
           </li>
@@ -153,7 +164,8 @@ function Features({ section, level, appearance }: { section: CmsSection; level: 
   );
 }
 
-function Media({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+function Media(props: PartProps) {
+  const { section, appearance, motion } = props;
   const image = section.image;
   const dimensions = image?.asset?.metadata?.dimensions;
   const width = 1600;
@@ -162,9 +174,9 @@ function Media({ section, level, appearance }: { section: CmsSection; level: "h1
   const poster = hasImage(image) ? (imageUrl(image, width) ?? undefined) : undefined;
   return (
     <>
-      <Headline section={section} level={level} appearance={appearance} />
-      <Lede value={section.text} appearance={appearance} />
-      <figure className={cn((section.title || section.text) && "mt-10")}>
+      <Headline {...props} />
+      <Lede value={section.text} appearance={appearance} motion={motion} />
+      <figure {...motion(2)} className={cn((section.title || section.text) && "mt-10")}>
         {video?.url && poster ? (
           section.autoplay ? (
             <AutoplayVideo src={video.url} type={video.mimeType} poster={poster} label={image?.alt ?? section.title ?? "Video"} width={width} height={height} />
@@ -182,15 +194,16 @@ function Media({ section, level, appearance }: { section: CmsSection; level: "h1
   );
 }
 
-function Gallery({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+function Gallery(props: PartProps) {
+  const { section, motion } = props;
   const columns = columnsOf(section.columns, [2, 3], 3);
   const images = (section.images ?? []).filter((image): image is CmsImage & { _key?: string; alt: string } => hasImage(image)).slice(0, 12);
   return (
     <>
-      <Headline section={section} level={level} appearance={appearance} />
+      <Headline {...props} />
       <ul className={cn("grid gap-4 sm:grid-cols-2", section.title && "mt-10", columns === 3 && "lg:grid-cols-3")}>
         {images.map((image, index) => (
-          <li key={image._key ?? index}>
+          <li key={image._key ?? index} {...motion(1 + index)}>
             <figure>
               <Picture image={image} width={900} height={675} sizes={columns === 3 ? "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" : "(min-width: 640px) 50vw, 100vw"} />
               {image.caption?.trim() && <figcaption className="mt-2 text-[0.875rem] text-stone">{image.caption}</figcaption>}
@@ -202,12 +215,13 @@ function Gallery({ section, level, appearance }: { section: CmsSection; level: "
   );
 }
 
-function TextBlock({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+function TextBlock(props: PartProps) {
+  const { section, appearance, motion } = props;
   return (
     <div className={cn(appearance.width !== "narrow" && "max-w-[46rem]", appearance.align === "center" && "mx-auto")}>
-      <Headline section={section} level={level} appearance={appearance} />
+      <Headline {...props} />
       {section.body?.length ? (
-        <div className={cn("text-left text-[1.0625rem] leading-[1.7] text-charcoal", section.title && "mt-8")}>
+        <div {...motion(1)} className={cn("text-left text-[1.0625rem] leading-[1.7] text-charcoal", section.title && "mt-8")}>
           <PortableText value={section.body} />
         </div>
       ) : null}
@@ -215,26 +229,28 @@ function TextBlock({ section, level, appearance }: { section: CmsSection; level:
   );
 }
 
-function CallToAction({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+function CallToAction(props: PartProps) {
+  const { section, appearance, motion } = props;
   return (
     <div className={cn(appearance.background === "page" && "sky-card rounded-[28px] px-7 py-12 sm:px-12 sm:py-14")}>
-      <Headline section={section} level={level} appearance={appearance} />
-      <Lede value={section.text} appearance={appearance} />
-      <Buttons section={section} appearance={appearance} />
+      <Headline {...props} />
+      <Lede value={section.text} appearance={appearance} motion={motion} />
+      <Buttons section={section} appearance={appearance} motion={motion} />
     </div>
   );
 }
 
 /** Real people's words, with their permission on record (the query keeps only those). No stars, no ratings. */
-function Testimonials({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+function Testimonials(props: PartProps) {
+  const { section, motion } = props;
   const items = (section.testimonials ?? []).filter((item) => item.quote?.trim() && item.name?.trim()).slice(0, 6);
   if (!items.length) return null;
   return (
     <>
-      <Headline section={section} level={level} appearance={appearance} />
+      <Headline {...props} />
       <ul className={cn("grid gap-5 text-left md:grid-cols-2", items.length >= 3 && "lg:grid-cols-3", (section.title || section.eyebrow) && "mt-12")}>
         {items.map((item) => (
-          <li key={item._id}>
+          <li key={item._id} {...motion(1 + items.indexOf(item))}>
             <figure className="sky-card flex h-full flex-col justify-between gap-6 rounded-[20px] p-7">
               <blockquote className="text-[1.0625rem] leading-relaxed text-pretty text-ink">
                 <p>“{item.quote}”</p>
@@ -254,12 +270,13 @@ function Testimonials({ section, level, appearance }: { section: CmsSection; lev
   );
 }
 
-function Pricing({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+function Pricing(props: PartProps) {
+  const { section, appearance, motion } = props;
   return (
     <>
-      <Headline section={section} level={level} appearance={appearance} />
-      <Lede value={section.intro} appearance={appearance} />
-      <div className={cn("text-left", (section.title || section.intro) && "mt-10")}>
+      <Headline {...props} />
+      <Lede value={section.intro} appearance={appearance} motion={motion} />
+      <div {...motion(2)} className={cn("text-left", (section.title || section.intro) && "mt-10")}>
         <PricingPlans initialCategory={pricingCategory(section.audience)} initialInterval="month" />
       </div>
     </>
@@ -285,17 +302,18 @@ function Sources({ links, appearance }: { links?: string[]; appearance: Appearan
   );
 }
 
-function Definitions({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+function Definitions(props: PartProps) {
+  const { section, appearance, motion } = props;
   const definitions = usableDefinitions(section.definitions);
   if (!definitions.length) return null;
   const sources = definitions.flatMap((definition) => definition.sources ?? []);
   return (
     <>
-      <Headline section={section} level={level} appearance={appearance} />
-      <Lede value={section.intro} appearance={appearance} />
+      <Headline {...props} />
+      <Lede value={section.intro} appearance={appearance} motion={motion} />
       <dl className={cn("grid gap-x-10 gap-y-8 text-left md:grid-cols-2", (section.title || section.intro) && "mt-10")}>
-        {definitions.map((definition) => (
-          <div key={definition._id} className="border-t border-ink/[0.1] pt-5">
+        {definitions.map((definition, index) => (
+          <div key={definition._id} {...motion(2 + index)} className="border-t border-ink/[0.1] pt-5">
             <dt className="text-[1.125rem] font-semibold text-ink">{definition.term}</dt>
             <dd className="mt-2 text-[1rem] leading-relaxed text-charcoal">
               <span className="text-ink">{definition.shortDefinition}</span>
@@ -310,16 +328,17 @@ function Definitions({ section, level, appearance }: { section: CmsSection; leve
   );
 }
 
-function Comparison({ section, level, appearance }: { section: CmsSection; level: "h1" | "h2"; appearance: Appearance }) {
+function Comparison(props: PartProps) {
+  const { section, appearance, motion } = props;
   const table = comparisonTable(section);
   if (!table) return null;
   const caption = section.title ? lines(section.title).join(" ") : "Comparison";
   return (
     <>
-      <Headline section={section} level={level} appearance={appearance} />
-      <Lede value={section.intro} appearance={appearance} />
+      <Headline {...props} />
+      <Lede value={section.intro} appearance={appearance} motion={motion} />
       {/* Wide tables scroll sideways on a phone instead of squeezing; the region is focusable so the keyboard can too. */}
-      <div role="region" aria-label={caption} tabIndex={0} className={cn("overflow-x-auto rounded-[18px] ring-1 ring-ink/[0.1]", (section.title || section.intro) && "mt-10")}>
+      <div role="region" aria-label={caption} tabIndex={0} {...motion(2)} className={cn("overflow-x-auto rounded-[18px] ring-1 ring-ink/[0.1]", (section.title || section.intro) && "mt-10")}>
         <table className="w-full min-w-[36rem] border-collapse text-left text-[0.9375rem]">
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -376,7 +395,7 @@ export async function Sections({ sections, document, h1First = false, renderExtr
   return visible.map((section, index) => {
     const appearance = appearanceOf(section.appearance);
     const level = levelFor(index, h1First);
-    const props = { section, level, appearance };
+    const props = { section, level, appearance, motion: partMotion(appearance, { onLoad: level === "h1" }) };
     const id = `section-${section._key ?? index}`.replace(/[^a-zA-Z0-9_-]/g, "");
     const label = section.title ? lines(section.title).join(" ") : undefined;
     let body: ReactNode = null;
@@ -414,7 +433,7 @@ export async function Sections({ sections, document, h1First = false, renderExtr
       case "faqSection":
         // FaqSection is a whole section of its own (heading, questions, FAQPage structured data).
         return (
-          <div key={section._key ?? index} data-section data-sanity={editing ? createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: editing.id, type: editing.type, path: `${editing.field}[_key=="${section.path}"]` }).toString() : undefined}>
+          <div key={section._key ?? index} data-section {...partMotion(appearance)(0)} data-sanity={editing ? createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: editing.id, type: editing.type, path: `${editing.field}[_key=="${section.path}"]` }).toString() : undefined}>
             <FaqSection faqs={section.faqs} id={id} title={section.title} />
           </div>
         );

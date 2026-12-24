@@ -5,6 +5,7 @@
  */
 import { clean } from "@/lib/cms/shape";
 import type { CmsSection } from "@/lib/cms/types";
+import { enter, reveal, type RevealKind } from "@/lib/motion";
 
 export const SECTION_KINDS = ["heroSection", "featuresSection", "mediaSection", "textSection", "gallerySection", "faqSection", "pricingSection", "ctaSection", "testimonialsSection", "definitionsSection", "comparisonSection"] as const;
 export type SectionKind = (typeof SECTION_KINDS)[number];
@@ -59,7 +60,16 @@ export function homeLayout(layout: readonly (CmsSection | null | undefined)[] | 
   return out;
 }
 
-export type Appearance = { background: "page" | "surface" | "tint" | "brand"; align: "left" | "center"; width: "narrow" | "standard" | "wide"; motion: "none" | "rise" };
+export type Appearance = {
+  background: "page" | "surface" | "tint" | "brand";
+  align: "left" | "center";
+  width: "narrow" | "standard" | "wide";
+  /** How the section comes in: "rise" (move in) is what sections saved before the other choices meant by "Rise in". */
+  motion: "none" | "rise" | "fade" | "zoom" | "unveil";
+  direction: "below" | "left" | "right";
+  sequence: "stagger" | "together";
+  intensity: "site" | "subtle" | "standard" | "expressive";
+};
 
 const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T => {
   const cleaned = clean(value);
@@ -72,8 +82,28 @@ export function appearanceOf(value: CmsSection["appearance"]): Appearance {
     background: pick(value?.background, ["page", "surface", "tint", "brand"] as const, "page"),
     align: pick(value?.align, ["left", "center"] as const, "left"),
     width: pick(value?.width, ["narrow", "standard", "wide"] as const, "standard"),
-    motion: pick(value?.motion, ["none", "rise"] as const, "none"),
+    motion: pick(value?.motion, ["none", "rise", "fade", "zoom", "unveil"] as const, "none"),
+    direction: pick(value?.motionDirection, ["below", "left", "right"] as const, "below"),
+    sequence: pick(value?.motionSequence, ["stagger", "together"] as const, "stagger"),
+    intensity: pick(value?.motionIntensity, ["site", "subtle", "standard", "expressive"] as const, "site"),
   };
+}
+
+/** A part of a section: its headline, or the parts after it (text, buttons, pictures, items), numbered in order. */
+export type PartMotion = (index: number, part?: "headline" | "part") => ReturnType<typeof reveal> | ReturnType<typeof enter> | Record<string, never>;
+
+/**
+ * How each part of a section comes in, from its appearance: nothing when it doesn't move; otherwise the chosen kind
+ * (the headline wiped in for "unveil", its other parts moving in under it), one after another or all together. The
+ * order follows the parts that are there, so a longer text, an extra item or a replaced picture needs no change. A
+ * page's opening section (`onLoad`, a landing page's first) comes in as the page loads instead.
+ */
+export function partMotion(appearance: Appearance, { onLoad = false }: { onLoad?: boolean } = {}): PartMotion {
+  if (appearance.motion === "none") return () => ({});
+  const kind: RevealKind =
+    appearance.motion === "rise" ? (appearance.direction === "below" ? "rise" : appearance.direction) : appearance.motion === "unveil" ? "rise" : appearance.motion;
+  const props = onLoad ? enter : reveal;
+  return (index, part = "part") => props(part === "headline" && appearance.motion === "unveil" ? "unveil" : kind, appearance.sequence === "stagger" ? index : 0);
 }
 
 /** The pricing catalog's category for a section's audience. */

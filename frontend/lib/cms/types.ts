@@ -163,7 +163,7 @@ export type CmsSection = {
   hidden?: boolean;
   /** A home page layout item's approved section (builtInSection). */
   section?: string;
-  appearance?: { background?: string; align?: string; width?: string; motion?: string };
+  appearance?: { background?: string; align?: string; width?: string; motion?: string; motionDirection?: string; motionSequence?: string; motionIntensity?: string };
   eyebrow?: string;
   title?: string;
   accent?: string;

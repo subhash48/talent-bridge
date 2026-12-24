@@ -31,14 +31,18 @@ field always means "use the built-in copy", so a half-finished document never le
 ## Building pages
 
 **Sections.** Pages are built from approved sections only: Hero, Features, Picture or video, Text, Gallery, Questions and
-answers, Pricing, Call to action, Testimonials, Definitions and Comparison. Each has an **appearance** chosen from fixed
-options: background (page, surface, tint, brand), alignment (left, centre), width (narrow, standard, wide) and motion
-(none, rise). There is no section, field or setting for HTML, scripts or CSS.
+answers, Pricing, Call to action, Testimonials, Definitions, Comparison and Evidence demo. Each has an **appearance**
+chosen from fixed options: background (page, surface, tint, brand), alignment (left, centre), width (narrow, standard,
+wide) and how it comes in (see [Motion](#motion)). There is no section, field or setting for HTML, scripts, CSS or
+animation code.
 
 - **Home page**: its **Page layout** lists the sections under the hero. Drag to reorder, switch one off with **Hidden**,
-  or add page builder sections between the approved ones. An approved section left out of the layout isn't shown; with no
-  layout, the page keeps its approved order.
-- **For recruiters, For candidates, For small businesses, Pricing**: extra sections after the page's own.
+  set one to **Still** (no entrance, no demonstration), or add page builder sections between the approved ones. An
+  approved section left out of the layout isn't shown; with no layout, the page keeps its approved order. A section
+  added to the website after a layout was saved (the **Evidence demo**, December 2026) shows after the section it
+  follows (How it works) until the layout lists it; to take it off, hide it in the layout.
+- **For recruiters, For candidates, For small businesses, Pricing**: extra sections after the page's own. For recruiters
+  also has its own **Evidence demo** under the feature groups, with a switch to hide it.
 - **Landing pages** at `www.hirvello.com/<address>`: built entirely from sections. The first should be a Hero, whose
   headline becomes the page's main heading. Addresses the website already uses (blog, jobs, login and the like) are
   refused.
@@ -46,6 +50,16 @@ options: background (page, surface, tint, brand), alignment (left, centre), widt
 - **Pricing sections** show the plans from the billing catalog (`backend/app/billing/catalog.py`, the one checkout
   charges); the Studio refuses any text that states an amount.
 - **Testimonials** show only when the person's permission to quote them is recorded.
+- **Picture or video** sections can have a separate **picture for phones**. With autoplay on, a video plays only while
+  it's on screen, has a pause button, and shows its picture instead when the visitor prefers reduced motion.
+- **Evidence demo** (Home page, For recruiters, or a section on any page): one fictional application, read first by a
+  keyword filter and then by Hirvello. Edit its words, or its whole sample: the job, a fictional résumé (one to four parts),
+  and two to six requirements, each with the product's own status (Shown, Partly shown, Related experience, Worth
+  clarifying, Not shown), one line on what the résumé shows and, optionally, the résumé line that shows it. The Studio
+  refuses a note that reads like a score, rank or rating, and a quoted passage that isn't one of the résumé's lines. The
+  website works out what the keyword filter finds by itself, from the résumé. Leave the sample empty to keep the built-in
+  one, which was checked against Hirvello's evidence engine; a sample that isn't complete shows the built-in one, whole.
+  Never use a real person's résumé.
 - **Buttons and links** (sections, header and footer) go only to approved destinations: the website's public pages, a
   landing page, a live article, or the demo booking. An editor chooses the destination, never types an address.
 
@@ -59,6 +73,50 @@ inject CSS. The typeface stays the website's own.
 
 Only Administrators can edit Design & Branding (the form is read-only for everyone else). Because it reaches every
 marketing page, approving it starts with the list of pages it affects (below).
+
+## Motion
+
+The marketing pages move in one consistent way, written in code (`frontend/lib/motion.ts`,
+`frontend/components/motion/`, the motion block of `frontend/app/globals.css`). Editors choose from presets; nobody types
+a duration, a curve or any code.
+
+**Design & Branding → Motion** (the whole website):
+
+| Setting | Choices (the default first) | What it does |
+| --- | --- | --- |
+| Animate the website | On; Off | Off: every part is simply there, and demonstrations wait for a click |
+| Intensity | Standard; Subtle; Expressive | How far parts travel as they come in, and how closely one part follows another |
+| Speed | Standard; Relaxed; Quick | How long an entrance takes |
+| Scrolling | Once, as each part comes into view; With the scroll | With the scroll ties entrances to the scroll, both ways, where the browser supports it; other browsers get Once |
+| On phones | Lighter; The same as on a computer; None | For screens under 768 px. Lighter means shorter moves |
+| Product demonstrations | Play by themselves when on screen; Wait for a click | The hero's laptop demo, the evidence demo, Meet Bobby's first conversation, videos set to autoplay |
+| In Preview | Keep the page still; Play the motion | The Studio's preview only. Still lets you click any text without it moving away |
+
+**Each section's appearance** (page builder): **Animation** None, Move in, Fade in, Zoom in or Unveil the headline; for
+Move in, **Comes in from** (below, the left, the right); **Its parts come in** (one after another, or all together); and
+**Intensity** (the site's, or subtle, standard or expressive for this section only). A section saved before these
+choices keeps its meaning: move in from below, one part after another.
+
+**Always, whatever the settings:**
+
+- Nothing is hidden until the page's motion script is running. Without JavaScript, in print, and for visitors who
+  prefer reduced motion, every part is simply there and demonstrations rest on their finished state.
+- A page's own opening comes in as it loads. Its largest text is never wiped in, so it's painted at once.
+- Demonstrations play only on screen, pause when the tab is hidden, and can always be replayed or paused by hand.
+- There's no scroll hijacking: the page always scrolls at the visitor's pace.
+- Changing the words changes nothing about the motion: entrances follow the parts, however many there are.
+
+**For the marketing team: common tasks**
+
+1. *Calmer site*: Design & Branding → Motion → Intensity **Subtle** (and Speed **Relaxed** for slower). Publish; every
+   marketing page follows.
+2. *No motion at all for a campaign*: Animate the website **Off**. Content and layout stay the same.
+3. *One section still* (a long legal text, a pricing table): its Appearance → Animation **None**. On the Home page, set
+   the layout item's Animation to **Still**.
+4. *Demonstrations only on request* (a page shown on a stand, say): Product demonstrations **Wait for a click**.
+5. *A different evidence sample* (for a campaign aimed at one trade): open the Evidence demo, fill in the job, the
+   résumé and its requirements, preview, then publish. Keep it fictional and say only what the résumé shows.
+6. *See the motion while editing*: In Preview **Play the motion**; set it back to still when done.
 
 ## SEO
 
@@ -260,6 +318,10 @@ Adding a field means adding it to the schema (`studio/schemas/`), the query (`fr
 
 ## Not verified, and known limits
 
+- **Motion** was checked in Chromium-based browsers (Edge and Chrome on Windows) at desktop and phone widths, with
+  reduced motion, without JavaScript and in the e2e suite. Safari's ::details-content (smooth FAQ answers) and scroll
+  timelines (Follow the scroll, the blog's reading line) depend on its version; where missing, answers simply open and
+  the reading line isn't shown.
 - **Not run against the live Sanity project.** Tests never sign in to it or write to it. The Studio was run end to end in
   a browser against the stand-in, which plays Sanity's API, roles, history and webhook; signing in with real Sanity
   accounts, real uploads and Sanity's own webhook delivery are untested. The stand-in can't restore a draft's very first

@@ -26,7 +26,7 @@ export const isSiteWide = (type: string | undefined) => Boolean(type && SITE_WID
 
 /** What changes when this kind of document changes, in a sentence for the approver. */
 export function impactSummary(type: string): string {
-  if (type === "designSettings") return "Colours, type, buttons and spacing change on every marketing page.";
+  if (type === "designSettings") return "Colours, type, buttons, spacing and motion change on every marketing page.";
   if (type === "navigation") return "The header and footer change on every marketing page.";
   if (type === "siteSettings") return "Default titles and descriptions, the organization's structured data, robots.txt and llms.txt change across the site.";
   return "This section changes on every page it's placed on.";

@@ -37,3 +37,17 @@ test("every design field is a colour, a fixed choice, or the review", () => {
     assert.ok(design.COLOR_FIELDS.includes(field.name) || fixed, `${field.name} is free-form`);
   }
 });
+
+test("Motion: every setting is a fixed choice, the defaults are among them, and nothing else validates", async () => {
+  const fields = designSettings.fields.filter((field) => field.group === "motion");
+  assert.deepEqual(fields.map((field) => field.name).sort(), Object.keys(design.MOTION_CHOICES).sort());
+  for (const field of fields) {
+    const values = field.options.list.map((choice) => choice.value);
+    assert.ok(values.includes(design.DEFAULT_MOTION[field.name]), `${field.name}'s default is a choice`);
+    assert.ok(design.isMotionChoice(field.name, undefined), "empty means the default");
+    for (const bad of ["", "spin", "on;}", 1]) assert.equal(design.isMotionChoice(field.name, bad), false, `${field.name} refuses ${bad}`);
+  }
+  // A new Design & Branding document starts with the approved motion.
+  assert.equal(designSettings.initialValue.motion, "on");
+  assert.equal(designSettings.initialValue.previewMotion, "still");
+});

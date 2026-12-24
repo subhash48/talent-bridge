@@ -59,6 +59,61 @@ export const THEMES = [
   { title: "Dark", value: "dark" },
 ];
 
+/*
+ * Motion: how the marketing pages move, from fixed choices only (the website checks them again: frontend/lib/motion.ts).
+ * The animations themselves live in the website's components; here an editor picks how much, how fast and where.
+ */
+export const MOTION_CHOICES = {
+  motion: [
+    { title: "On (as designed)", value: "on" },
+    { title: "Off: every page stays still", value: "off" },
+  ],
+  motionIntensity: [
+    { title: "Subtle", value: "subtle" },
+    { title: "Standard (as designed)", value: "standard" },
+    { title: "Expressive", value: "expressive" },
+  ],
+  motionSpeed: [
+    { title: "Relaxed", value: "relaxed" },
+    { title: "Standard (as designed)", value: "standard" },
+    { title: "Quick", value: "quick" },
+  ],
+  motionScroll: [
+    { title: "Once, as each part comes into view (as designed)", value: "once" },
+    { title: "With the scroll: parts move as the page moves, both ways", value: "scroll" },
+  ],
+  motionMobile: [
+    { title: "The same as on a computer", value: "same" },
+    { title: "Lighter: shorter moves (as designed)", value: "lighter" },
+    { title: "None: phones see still pages", value: "off" },
+  ],
+  demoPlayback: [
+    { title: "Play by themselves when on screen (as designed)", value: "auto" },
+    { title: "Wait for a click", value: "click" },
+  ],
+  previewMotion: [
+    { title: "Keep the page still, so text is easy to select (recommended)", value: "still" },
+    { title: "Play the motion", value: "play" },
+  ],
+} as const;
+
+export type MotionField = keyof typeof MOTION_CHOICES;
+
+export const DEFAULT_MOTION: Record<MotionField, string> = {
+  motion: "on",
+  motionIntensity: "standard",
+  motionSpeed: "standard",
+  motionScroll: "once",
+  motionMobile: "lighter",
+  demoPlayback: "auto",
+  previewMotion: "still",
+};
+
+/** Whether a motion setting is one of its listed choices (empty means the default). */
+export function isMotionChoice(field: MotionField, value: unknown): boolean {
+  return value === undefined || MOTION_CHOICES[field].some((choice) => choice.value === value);
+}
+
 const HEX = /^#[0-9a-f]{6}$/i;
 
 export function isHex(value: unknown): value is string {

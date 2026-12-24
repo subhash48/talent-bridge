@@ -7,20 +7,36 @@ import {
   BUTTON_RADII,
   contrastProblems,
   DEFAULT_DESIGN,
+  DEFAULT_MOTION,
   HEADING_WEIGHTS,
   isHex,
+  isMotionChoice,
+  MOTION_CHOICES,
   SECTION_SPACINGS,
   THEMES,
   type ColorField,
   type Design,
+  type MotionField,
 } from "../configuration/design";
 import { isAdministrator } from "../configuration/workflow";
 
 /*
- * Design & Branding: the website's colours, type size, heading weight, button shape, section spacing and default
- * theme, from fixed choices and checked colours (configuration/design.ts). It changes every marketing page at once,
- * so only an Administrator can edit it, and publishing it goes through review with every affected page previewed.
+ * Design & Branding: the website's colours, type size, heading weight, button shape, section spacing, default theme
+ * and motion, from fixed choices and checked colours (configuration/design.ts). It changes every marketing page at
+ * once, so only an Administrator can edit it, and publishing it goes through review with every affected page previewed.
  */
+
+function motionField(name: MotionField, title: string, description: string) {
+  return defineField({
+    name,
+    title,
+    type: "string",
+    group: "motion",
+    description,
+    options: { list: MOTION_CHOICES[name].map(({ title, value }) => ({ title, value })), layout: "radio" },
+    validation: (rule: StringRule) => rule.custom((value: string | undefined) => (isMotionChoice(name, value) ? true : "Choose one of the options.")),
+  });
+}
 
 function colorField(name: ColorField, title: string, description: string, group: string) {
   return defineField({
@@ -52,9 +68,10 @@ export const designSettings = defineType({
     { name: "type", title: "Type" },
     { name: "shape", title: "Buttons and spacing" },
     { name: "theme", title: "Theme" },
+    { name: "motion", title: "Motion" },
     { name: "publishing", title: "Publishing" },
   ],
-  initialValue: { ...DEFAULT_DESIGN },
+  initialValue: { ...DEFAULT_DESIGN, ...DEFAULT_MOTION },
   fields: [
     colorField("brandColor", "Brand colour", "Buttons, links and the teal headline words across the site. Approved: #08636c.", "colors"),
     colorField("heroTone", "Hero colour", "The home page's header and opening, in the approved muted teal (#477781).", "colors"),
@@ -104,7 +121,22 @@ export const designSettings = defineType({
       description: "For visitors who haven't chosen light or dark themselves. Dark keeps the approved night palette.",
       options: { list: THEMES, layout: "radio" },
     }),
+    motionField(
+      "motion",
+      "Animate the website",
+      "How parts of each marketing page come in as visitors scroll, and the product demonstrations. Visitors who ask their device for less motion always see still pages.",
+    ),
+    motionField("motionIntensity", "Intensity", "How far parts travel as they come in. Each section can choose its own in its Appearance."),
+    motionField("motionSpeed", "Speed", "How long each entrance takes."),
+    motionField("motionScroll", "Scrolling", "Once is calmer and works in every browser. With the scroll needs a recent browser; the others get Once."),
+    motionField("motionMobile", "On phones", "For screens under 768 pixels wide."),
+    motionField(
+      "demoPlayback",
+      "Product demonstrations",
+      "The home page's laptop demo, the evidence demo, Bobby's sample conversations and videos set to play by themselves. Each has its own pause button either way.",
+    ),
+    motionField("previewMotion", "In Preview", "While editing in Preview, a still page lets you click any text without it moving away."),
     defineField({ name: "review", title: "Review", type: "review", group: "publishing" }),
   ],
-  preview: { prepare: () => ({ title: "Design & Branding", subtitle: "Colours, type, buttons and theme for every marketing page" }) },
+  preview: { prepare: () => ({ title: "Design & Branding", subtitle: "Colours, type, buttons, theme and motion for every marketing page" }) },
 });

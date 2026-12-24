@@ -30,8 +30,14 @@ export function visibleSections(sections: readonly (CmsSection | null | undefine
 }
 
 /** The home page's approved sections under the hero, in their approved order. */
-export const HOME_BUILT_INS = ["howItWorks", "audiences", "product", "why", "faq", "closing"] as const;
+export const HOME_BUILT_INS = ["howItWorks", "evidence", "audiences", "product", "why", "faq", "closing"] as const;
 export type HomeBuiltIn = (typeof HOME_BUILT_INS)[number];
+
+/**
+ * Sections added after editors could save a layout, each with the section it follows. A layout saved before one existed
+ * doesn't list it, so it comes in after that section (or last) until the layout lists it; its own hide switch turns it off.
+ */
+const NEWER_BUILT_INS: readonly [HomeBuiltIn, HomeBuiltIn][] = [["evidence", "howItWorks"]];
 
 /** `still`: the editor switched the section's animation off in the layout. */
 export type HomeItem = { kind: "builtIn"; id: HomeBuiltIn; key: string; still?: boolean } | { kind: "section"; section: CmsSection; key: string };
@@ -39,25 +45,38 @@ export type HomeItem = { kind: "builtIn"; id: HomeBuiltIn; key: string; still?: 
 /**
  * The home page under its hero, in the editor's order: approved sections (each at most once) and page builder sections
  * between them. With no layout (no document yet, or an empty list), the approved order. A hidden item, an approved
- * section left out of the layout, or anything unknown isn't shown.
+ * section left out of the layout (except a newer one, see NEWER_BUILT_INS), or anything unknown isn't shown.
  */
 export function homeLayout(layout: readonly (CmsSection | null | undefined)[] | null | undefined): HomeItem[] {
   if (!layout?.length) return HOME_BUILT_INS.map((id) => ({ kind: "builtIn", id, key: id }));
   const seen = new Set<string>();
+  const listed = new Set<unknown>();
+  const after = new Map<unknown, number>();
   const out: HomeItem[] = [];
   layout.forEach((item, index) => {
-    if (!item || clean(item.hidden) === true) return;
+    if (item && clean(item._type) === "builtInSection") listed.add(clean(item.section));
+    if (!item || clean(item.hidden) === true) {
+      if (item && clean(item._type) === "builtInSection" && !after.has(clean(item.section))) after.set(clean(item.section), out.length);
+      return;
+    }
     const key = clean(item._key) ?? `item-${index}`;
     if (clean(item._type) === "builtInSection") {
       const id = clean(item.section);
       if (typeof id === "string" && (HOME_BUILT_INS as readonly string[]).includes(id) && !seen.has(id)) {
         seen.add(id);
         out.push(clean(item.motion) === "none" ? { kind: "builtIn", id: id as HomeBuiltIn, key, still: true } : { kind: "builtIn", id: id as HomeBuiltIn, key });
+        after.set(id, out.length);
       }
       return;
     }
     if (visibleSections([item]).length) out.push({ kind: "section", section: item, key });
   });
+  for (const [id, anchor] of NEWER_BUILT_INS) {
+    if (listed.has(id)) continue;
+    const at = after.get(anchor) ?? out.length;
+    out.splice(at, 0, { kind: "builtIn", id, key: id });
+    for (const [other, position] of after) if (position >= at && other !== anchor) after.set(other, position + 1);
+  }
   return out;
 }
 

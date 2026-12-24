@@ -574,6 +574,34 @@
   }
 }
 
+/* The evidence demo (components/site/evidence): a highlighter drawn across a quoted passage, and the keyword filter's
+   scan down the résumé. Each element's own style is its end state, so with motion off they simply show. */
+@keyframes highlight-in {
+  from {
+    background-size: 0% 100%;
+  }
+}
+@keyframes scan-down {
+  from {
+    top: 0%;
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 1;
+  }
+  to {
+    top: calc(100% - 2.5rem);
+    opacity: 0;
+  }
+}
+.cms-site[data-motion="off"] :is(.evidence-mark, .evidence-chip) {
+  animation: none;
+}
+.cms-site[data-motion="off"] .evidence-scan {
+  display: none;
+}
+
 @media print {
   [data-reveal],
   [data-enter] {

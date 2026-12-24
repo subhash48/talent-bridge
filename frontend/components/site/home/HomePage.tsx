@@ -8,6 +8,7 @@ import { MotionRuntime } from "@/components/motion/MotionRuntime";
 import { Sections } from "@/components/cms/sections/Sections";
 import { BUSINESS_EMAIL } from "@/components/site/contact";
 import { FaqSection } from "@/components/site/FaqSection";
+import { EvidenceSection } from "@/components/site/evidence/EvidenceSection";
 import { ClosingCta } from "@/components/site/home/ClosingCta";
 import { Ecosystem } from "@/components/site/home/Ecosystem";
 import { Hero } from "@/components/site/home/Hero";
@@ -31,8 +32,9 @@ import { motionAttributes, motionSettings } from "@/lib/motion";
 
 /**
  * The home page (/) and Business HQ (/business), as approved in December 2026: the hero with a laptop playing the
- * product demo, How it works (a sliding product window), Who it's built for (the connected ecosystem), Meet Bobby (a
- * sample conversation with its human checkpoint), Why Hirvello (three principles), then a compact FAQ, a closing
+ * product demo, How it works (a sliding product window), the evidence demo (one application read by a keyword filter
+ * and by Hirvello), Who it's built for (the connected ecosystem), Meet Bobby (a sample conversation with its human
+ * checkpoint), Why Hirvello (three principles), then a compact FAQ, a closing
  * invitation and the footer. Both pages share every section; Business HQ's hero, walkthrough and first Bobby sample
  * speak to employers. The page sits on the ice; the header shares the hero's muted teal (`hero-tone`).
  *
@@ -76,6 +78,7 @@ export async function HomePage({
           }
           const built: Record<HomeBuiltIn, ReactNode> = {
             howItWorks: <HowItWorks experience={experience} content={content?.howItWorks} />,
+            evidence: <EvidenceSection />,
             audiences: <Ecosystem content={content?.audiences} />,
             product: <MeetBobby initial={EXPERIENCES[experience].bobbyScenario} content={content?.product} />,
             why: <WhyHirvello />,

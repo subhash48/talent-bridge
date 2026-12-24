@@ -87,7 +87,24 @@ test("the home page keeps the approved order until an editor lays it out, then f
     { _key: "x", _type: "builtInSection", section: "pricingTable" },
     { _key: "z", _type: "featuresSection", hidden: true },
   ]);
-  assert.deepEqual(items.map((item) => (item.kind === "builtIn" ? item.id : item.section.title)), ["closing", "Spring offer", "faq"]);
+  // The evidence demo came after this layout was saved: it comes in where How it works is listed, hidden or not.
+  assert.deepEqual(items.map((item) => (item.kind === "builtIn" ? item.id : item.section.title)), ["closing", "Spring offer", "evidence", "faq"]);
+});
+
+test("a newer home section comes in after the section it follows until the layout lists it", async () => {
+  const { homeLayout } = await import("../lib/cms/sections.ts");
+  const ids = (layout) => homeLayout(layout).map((item) => (item.kind === "builtIn" ? item.id : item.section.title));
+  const saved = [
+    { _key: "h", _type: "builtInSection", section: "howItWorks" },
+    { _key: "a", _type: "builtInSection", section: "audiences" },
+    { _key: "c", _type: "builtInSection", section: "closing" },
+  ];
+  assert.deepEqual(ids(saved), ["howItWorks", "evidence", "audiences", "closing"]);
+  // Without the section it follows, it comes last.
+  assert.deepEqual(ids(saved.slice(1)), ["audiences", "closing", "evidence"]);
+  // Listed, it goes where the editor put it, and listed hidden, it isn't shown.
+  assert.deepEqual(ids([...saved, { _key: "e", _type: "builtInSection", section: "evidence" }]), ["howItWorks", "audiences", "closing", "evidence"]);
+  assert.deepEqual(ids([{ _key: "e", _type: "builtInSection", section: "evidence", hidden: true }, ...saved]), ["howItWorks", "audiences", "closing"]);
 });
 
 test("definitions: each term once, only with a short definition, as DefinedTerm structured data", async () => {
@@ -142,6 +159,8 @@ test("a home page section the editor made still says so; the others move as desi
     { _key: "h", _type: "builtInSection", section: "howItWorks", motion: "none" },
     { _key: "a", _type: "builtInSection", section: "audiences", motion: "designed" },
     { _key: "p", _type: "builtInSection", section: "product", motion: "spin" },
+    { _key: "e", _type: "builtInSection", section: "evidence", motion: "none" },
   ]);
-  assert.deepEqual(items.map((item) => [item.id, Boolean(item.still)]), [["howItWorks", true], ["audiences", false], ["product", false]]);
+  const moves = items.map((item) => [item.id, Boolean(item.still)]);
+  assert.deepEqual(moves, [["howItWorks", true], ["audiences", false], ["product", false], ["evidence", true]]);
 });

@@ -212,3 +212,16 @@ test("a shared card can have its own title and description; the page type is one
   assert.equal(webPageJsonLd({ type: "AboutPage", name: "About", url: "https://www.hirvello.com/a", base: "https://www.hirvello.com" })["@type"], "AboutPage");
   assert.equal(webPageJsonLd({ type: "Product", name: "X", url: "https://www.hirvello.com/x", base: "https://www.hirvello.com" })["@type"], "WebPage");
 });
+
+test("a short answer leads the answer, on the page and in the structured data alike", () => {
+  const [faq] = shape.usableFaqs([{ _id: "a", question: "Is Hirvello free for candidates?", shortAnswer: "Yes, candidates never pay.", answer: "Finding and applying for jobs costs nothing." }]);
+  assert.equal(faq.answer, "Yes, candidates never pay.\n\nFinding and applying for jobs costs nothing.");
+  const [same] = shape.usableFaqs([{ _id: "b", question: "Q?", shortAnswer: "Yes.", answer: "Yes. And more detail." }]);
+  assert.equal(same.answer, "Yes. And more detail.", "not repeated when the answer already starts with it");
+});
+
+test("an article's sources become its citations", () => {
+  const article = articleJsonLd({ title: "T", description: "D", url: "https://www.hirvello.com/blog/t", base: "https://www.hirvello.com", sources: ["https://example.org/study"] });
+  assert.deepEqual(article.citation, ["https://example.org/study"]);
+  assert.equal(articleJsonLd({ title: "T", description: "D", url: "u", base: "https://www.hirvello.com" }).citation, undefined);
+});

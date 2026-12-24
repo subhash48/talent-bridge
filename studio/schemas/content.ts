@@ -85,6 +85,23 @@ export const post = defineType({
           return updatedAt && published && updatedAt < published ? "An update can't come before the publication date." : true;
         }),
     }),
+    { ...httpsUrlList("sources", "Sources", "Where the article's figures and claims come from. Listed at the end of the article and given to search engines."), group: "details" },
+    defineField({
+      name: "reviewedAt",
+      title: "Last reviewed",
+      type: "date",
+      group: "details",
+      description: "When someone last confirmed the article is still accurate. Shown as \"Reviewed\"; the AEO Manager lists articles unreviewed for a year.",
+      validation: (rule) => rule.custom((date: string | undefined) => (date && date > new Date().toISOString().slice(0, 10) ? "A review can't be in the future." : true)),
+    }),
+    defineField({
+      name: "reviewedBy",
+      title: "Checked by",
+      type: "reference",
+      to: [{ type: "author" }],
+      group: "details",
+      description: "The person who reviewed it. Shown next to the date.",
+    }),
     defineField({
       name: "related",
       title: "Read next",
@@ -161,6 +178,13 @@ export const faq = defineType({
       description: "Lead with the direct answer in the first sentence, then the detail. Only what's true of Hirvello today: no promises, rankings or claims about others. A blank line starts a new paragraph.",
       validation: (rule) => [rule.required(), rule.min(20).warning("Too short to answer anything."), rule.max(1500).error("Too long for an answer: write an article and link it."), rule.max(600).warning("Answers people (and answer engines) can quote are usually under 600 characters.")],
     }),
+    defineField({
+      name: "shortAnswer",
+      title: "Short answer",
+      type: "string",
+      description: "The answer in one plain sentence, shown first on the page and the part AI assistants and search engines are likeliest to quote. Leave empty if the answer's first sentence already does this.",
+      validation: (rule) => [rule.max(200), rule.min(20).warning("Too short to answer anything.")],
+    }),
     httpsUrlList("sources", "Sources", "Where a figure or a claim in the answer comes from. Kept for the team; not shown on the page."),
     defineField({
       name: "reviewedAt",
@@ -168,6 +192,14 @@ export const faq = defineType({
       type: "date",
       description: "When someone last confirmed the answer is still true. Answers unchecked for six months appear under Needs checking.",
       initialValue: () => new Date().toISOString().slice(0, 10),
+    }),
+    defineField({
+      name: "reviewedBy",
+      title: "Checked by",
+      type: "reference",
+      to: [{ type: "author" }],
+      
+      description: "Who confirmed it. Kept for the team.",
     }),
     defineField({ name: "review", title: "Review", type: "review" }),
   ],

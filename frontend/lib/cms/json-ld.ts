@@ -59,6 +59,7 @@ export function articleJsonLd(post: {
   publishedAt?: string;
   updatedAt?: string;
   authorName?: string;
+  sources?: string[];
   base: string;
 }): JsonLd {
   return {
@@ -73,6 +74,7 @@ export function articleJsonLd(post: {
     ...(post.updatedAt || post.publishedAt ? { dateModified: post.updatedAt ?? post.publishedAt } : {}),
     ...(post.authorName ? { author: [{ "@type": "Person", name: post.authorName }] } : { author: [{ "@type": "Organization", name: SITE_NAME }] }),
     publisher: { "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: absoluteUrl("/icon.svg", post.base) } },
+    ...(post.sources?.length ? { citation: post.sources } : {}),
   };
 }
 

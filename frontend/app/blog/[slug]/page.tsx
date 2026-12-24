@@ -52,6 +52,8 @@ export default async function ArticlePage({ params }: Props) {
   const cover = hasImage(post.mainImage) ? imageUrl(post.mainImage, 1600, 900) : null;
   const takeaways = (post.keyTakeaways ?? []).map((line) => line?.trim()).filter(Boolean);
   const authorLinks = (post.author?.links ?? []).map((link) => safeExternalUrl(link)).filter((link): link is string => Boolean(link));
+  const sources = [...new Set((post.sources ?? []).map((link) => safeExternalUrl(link)).filter((link): link is string => Boolean(link)))];
+  const reviewed = formatDate(post.reviewedAt);
 
   return (
     <SitePage previewPath={`/blog/${slug}`}>
@@ -73,6 +75,13 @@ export default async function ArticlePage({ params }: Props) {
               <>
                 {" · Updated "}
                 <time dateTime={post.updatedAt}>{updated}</time>
+              </>
+            )}
+            {reviewed && (
+              <>
+                {" · Reviewed "}
+                <time dateTime={post.reviewedAt}>{reviewed}</time>
+                {post.reviewedBy && ` by ${post.reviewedBy}`}
               </>
             )}
           </p>
@@ -101,6 +110,24 @@ export default async function ArticlePage({ params }: Props) {
             </aside>
           )}
           <PortableText value={post.body} />
+
+          {sources.length > 0 && (
+            <section aria-labelledby="sources-title" className="mt-10">
+              <h2 id="sources-title" className="text-[1rem] font-semibold text-ink">
+                Sources
+              </h2>
+              <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[0.9375rem] leading-relaxed text-charcoal">
+                {sources.map((link) => (
+                  <li key={link}>
+                    <a href={link} target="_blank" rel="noopener noreferrer" className="break-words text-brand-ink underline underline-offset-4 hover:text-ink">
+                      {link.replace(/^https:\/\/(www\.)?/, "")}
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
 
           {post.author?.name && (
             <section aria-label="About the author" className="mt-14 border-t border-ink/[0.1] pt-6">
@@ -158,6 +185,7 @@ export default async function ArticlePage({ params }: Props) {
             publishedAt: post.publishedAt,
             updatedAt: post.updatedAt ?? post._updatedAt,
             authorName: post.author?.name,
+            sources,
             base,
           }),
           breadcrumbJsonLd([

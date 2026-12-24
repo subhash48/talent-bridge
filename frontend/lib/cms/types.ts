@@ -23,7 +23,7 @@ export type CmsSeo = {
   socialImage?: CmsImage;
 };
 
-export type CmsFaq = { _id: string; question?: string; answer?: string; reviewedAt?: string };
+export type CmsFaq = { _id: string; question?: string; shortAnswer?: string; answer?: string; reviewedAt?: string };
 
 export type SiteSettings = {
   organizationName?: string;
@@ -143,6 +143,9 @@ export type PostSummary = {
 
 export type Post = PostSummary & {
   keyTakeaways?: string[];
+  reviewedAt?: string;
+  reviewedBy?: string | null;
+  sources?: string[];
   body?: PortableTextBlock[];
   faqs?: CmsFaq[];
   related?: PostSummary[];

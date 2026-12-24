@@ -59,7 +59,10 @@ export function usableFaqs(faqs: readonly (CmsFaq | null | undefined)[] | null |
   const out: { id: string; question: string; answer: string }[] = [];
   for (const faq of faqs ?? []) {
     const question = faq?.question ? trimKeep(faq.question) : "";
-    const answer = faq?.answer ? trimKeep(faq.answer) : "";
+    const full = faq?.answer ? trimKeep(faq.answer) : "";
+    const short = faq?.shortAnswer ? trimKeep(faq.shortAnswer) : "";
+    // The short answer leads, as the page shows it (and so the structured data says exactly what the page says).
+    const answer = full && short && !stegaClean(full).startsWith(stegaClean(short)) ? `${short}\n\n${full}` : full;
     const key = stegaClean(question).toLowerCase();
     if (!faq || !question || !answer || seen.has(key)) continue;
     seen.add(key);

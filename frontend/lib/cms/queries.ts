@@ -23,7 +23,7 @@ const SECTION_FIELDS = `_key, _type, hidden, section, appearance{background, ali
   "image": image${IMAGE},
   primaryCta${CTA}, secondaryCta${CTA},
   items[]{_key, title, text},
-  "faqs": (faqs[]->{_id, question, answer, reviewedAt})[defined(question) && defined(answer)],
+  "faqs": (faqs[]->{_id, question, shortAnswer, answer, reviewedAt})[defined(question) && defined(answer)],
   "testimonials": (testimonials[]->{_id, quote, name, role, company, consent, "image": image${IMAGE}})[consent == true && defined(quote) && defined(name)],
   "images": images[]{_key, ${IMAGE.slice(1, -1)}},
   ${BODY},
@@ -39,7 +39,7 @@ const SEO = `"seo": seo{title, description, socialTitle, socialDescription, page
 
 // References to FAQs that aren't published (or were deleted) come back null: drop them here. The parentheses matter:
 // without them GROQ applies a filter at the end of a `list[]->{...}` chain to each element, not to the list.
-const FAQS = `"faqs": (faqs[]->{_id, question, answer, reviewedAt})[defined(question) && defined(answer)]`;
+const FAQS = `"faqs": (faqs[]->{_id, question, shortAnswer, answer, reviewedAt})[defined(question) && defined(answer)]`;
 
 export const SITE_SETTINGS_QUERY = `*[_id == "siteSettings"][0]{
   organizationName,
@@ -131,6 +131,9 @@ export const POST_QUERY = `*[${LIVE_POST} && slug.current == $slug][0]{
   ${POST_SUMMARY},
   _updatedAt,
   keyTakeaways,
+  reviewedAt,
+  "reviewedBy": reviewedBy->name,
+  sources,
   body[]{
     ...,
     markDefs[]{..., _type == "internalLink" => {"target": reference->{_type, "slug": slug.current}}},

@@ -105,6 +105,7 @@ export const review = defineType({
     defineField({ name: "requestedBy", type: "string", hidden: true }),
     defineField({ name: "decidedBy", type: "string", hidden: true }),
     defineField({ name: "approvedHash", type: "string", hidden: true }),
+    defineField({ name: "publishedRev", type: "string", hidden: true }),
   ],
 });
 

@@ -22,6 +22,8 @@ export type Review = {
   decidedByName?: string;
   decidedAt?: string;
   approvedHash?: string;
+  /** The published version's revision when the approval was given ("" when the page wasn't published yet). */
+  publishedRev?: string;
 };
 type Doc = Record<string, unknown> & { review?: Review | null };
 
@@ -66,13 +68,21 @@ export function contentHash(doc: Doc | null | undefined): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
 }
 
-export type ReviewState = "noChanges" | "draft" | "inReview" | "changesRequested" | "approved" | "changedSinceApproval";
+export type ReviewState = "noChanges" | "draft" | "inReview" | "changesRequested" | "approved" | "changedSinceApproval" | "approvalUsed";
 
-/** Where a document's unpublished changes stand. */
-export function reviewState(draft: Doc | null | undefined): ReviewState {
+/**
+ * Where a document's unpublished changes stand. An approval publishes once: it names the published version it was
+ * given against, and once the page is published again (a version restored from history brings its old approval with
+ * it) the approval no longer matches the live version and needs a new review.
+ */
+export function reviewState(draft: Doc | null | undefined, published?: Doc | null): ReviewState {
   if (!draft) return "noChanges";
   const review = draft.review;
-  if (review?.status === "approved") return review.approvedHash === contentHash(draft) ? "approved" : "changedSinceApproval";
+  if (review?.status === "approved") {
+    if (review.approvedHash !== contentHash(draft)) return "changedSinceApproval";
+    const live = typeof published?._rev === "string" ? published._rev : "";
+    return (review.publishedRev ?? "") === live ? "approved" : "approvalUsed";
+  }
   if (review?.status === "inReview") return "inReview";
   if (review?.status === "changesRequested") return "changesRequested";
   return "draft";
@@ -94,15 +104,17 @@ export function approvalCheck(
 }
 
 /** Whether the Publish button is open, and why not if it isn't. */
-export function publishCheck(draft: Doc | null | undefined, roles: readonly Role[] | null | undefined): { ok: true } | { ok: false; reason: string } {
+export function publishCheck(draft: Doc | null | undefined, roles: readonly Role[] | null | undefined, published?: Doc | null): { ok: true } | { ok: false; reason: string } {
   if (!isPublisher(roles)) return { ok: false, reason: "Your role can save drafts and ask for a review. A publisher publishes." };
-  switch (reviewState(draft)) {
+  switch (reviewState(draft, published)) {
     case "noChanges":
       return { ok: false, reason: "There are no unpublished changes." };
     case "approved":
       return { ok: true };
     case "changedSinceApproval":
       return { ok: false, reason: "This draft changed after it was approved. Ask for a review again." };
+    case "approvalUsed":
+      return { ok: false, reason: "This version's approval came before the page was last published (it was restored from history, for example). Ask for a review again." };
     case "inReview":
       return { ok: false, reason: "Waiting for a publisher to approve this draft." };
     default:

@@ -25,7 +25,7 @@ import { approvalCheck, contentHash, isPublisher, publishCheck, reviewState, typ
 /** Documents that go through review: every type an editor can publish. */
 export const REVIEWED_TYPES = ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage", "siteSettings", "designSettings", "navigation", "routeSeo", "post", "faq", "author", "category", "sectionBlock", "landingPage", "testimonial", "redirect", "definition"];
 
-/** Writes the review record onto the draft (the hash ignores it, so this doesn't count as an edit). */
+/** Writes the review record onto the draft in one write (the hash ignores it, so this doesn't count as an edit). */
 function useSetReview(props: DocumentActionProps) {
   const client = useClient({ apiVersion: API_VERSION });
   return async (review: Review) => {
@@ -38,10 +38,10 @@ export const RequestReviewAction: DocumentActionComponent = (props) => {
   const user = useCurrentUser();
   const setReview = useSetReview(props);
   const [busy, setBusy] = useState(false);
-  const state = reviewState(props.draft);
+  const state = reviewState(props.draft, props.published);
   if (state === "noChanges" || state === "inReview" || state === "approved") return null;
   return {
-    label: state === "changedSinceApproval" ? "Ask for review again" : "Ask for review",
+    label: state === "changedSinceApproval" || state === "approvalUsed" ? "Ask for review again" : "Ask for review",
     icon: UsersIcon,
     tone: "primary",
     disabled: busy || !user,
@@ -117,7 +117,7 @@ export const ApproveAction: DocumentActionComponent = (props) => {
   const setReview = useSetReview(props);
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
-  if (reviewState(props.draft) !== "inReview" || !isPublisher(user?.roles)) return null;
+  if (reviewState(props.draft, props.published) !== "inReview" || !isPublisher(user?.roles)) return null;
   const check = approvalCheck(props.draft, user ? { id: user.id, roles: user.roles } : null, { requireSecondApprover });
   const approve = async () => {
     setBusy(true);
@@ -129,6 +129,8 @@ export const ApproveAction: DocumentActionComponent = (props) => {
         decidedByName: user!.name,
         decidedAt: new Date().toISOString(),
         approvedHash: contentHash(props.draft),
+        // The live version this approval was given against (workflow.ts reviewState): it publishes once.
+        publishedRev: typeof props.published?._rev === "string" ? props.published._rev : "",
       });
     } finally {
       setBusy(false);
@@ -157,7 +159,7 @@ ApproveAction.displayName = "ApproveAction";
 export const RequestChangesAction: DocumentActionComponent = (props) => {
   const user = useCurrentUser();
   const setReview = useSetReview(props);
-  const state = reviewState(props.draft);
+  const state = reviewState(props.draft, props.published);
   if ((state !== "inReview" && state !== "approved") || !isPublisher(user?.roles)) return null;
   return {
     label: "Request changes",
@@ -178,7 +180,7 @@ function gatePublish(publish: DocumentActionComponent): DocumentActionComponent 
     const user = useCurrentUser();
     const description = publish(props);
     if (!description) return description;
-    const check = publishCheck(props.draft, user?.roles);
+    const check = publishCheck(props.draft, user?.roles, props.published);
     return check.ok ? description : { ...description, disabled: true, title: check.reason };
   };
   Gated.action = publish.action;
@@ -206,11 +208,12 @@ const BADGES = {
   approved: { label: "Approved", color: "success" },
   changesRequested: { label: "Changes requested", color: "danger" },
   changedSinceApproval: { label: "Changed since approval", color: "warning" },
+  approvalUsed: { label: "Needs a new review", color: "warning" },
 } as const;
 
 /** Where the draft stands in review, next to the document's title. */
 export const ReviewBadge: DocumentBadgeComponent = (props) => {
-  const state = reviewState(props.draft);
+  const state = reviewState(props.draft, props.published);
   const badge = state in BADGES ? BADGES[state as keyof typeof BADGES] : null;
   if (!badge) return null;
   const review = props.draft?.review as Review | undefined;

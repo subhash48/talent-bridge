@@ -112,3 +112,22 @@ test("length advice matches what search results show", () => {
   assert.equal(lengthAdvice("description", "x".repeat(161)).tone, "critical");
   assert.equal(lengthAdvice("description", "   ").message, "Empty: the page's own description is used.");
 });
+
+test("an approval publishes once: a version restored from history needs a new review", () => {
+  const approved = approvedDraft();
+  approved.review.publishedRev = "rev-live";
+  // Approved against the version that's live now: ready.
+  assert.equal(reviewState(approved, { _id: "homePage", _rev: "rev-live" }), "approved");
+  assert.deepEqual(publishCheck(approved, editor, { _id: "homePage", _rev: "rev-live" }), { ok: true });
+  // The page was published since (the approval was used, then this version came back from history): review again.
+  const later = { _id: "homePage", _rev: "rev-later" };
+  assert.equal(reviewState(approved, later), "approvalUsed");
+  assert.match(publishCheck(approved, editor, later).reason, /restored from history/);
+  // An approval that doesn't name the live version can't show it was given against it.
+  assert.equal(reviewState(approvedDraft(), later), "approvalUsed");
+  // Approved before the page was ever published: it stands until the first publish, then it's used.
+  const first = approvedDraft();
+  first.review.publishedRev = "";
+  assert.equal(reviewState(first, null), "approved");
+  assert.equal(reviewState(first, { _id: "homePage", _rev: "rev-first" }), "approvalUsed");
+});

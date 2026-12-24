@@ -4,6 +4,7 @@ import Link from "next/link";
 import { rule, Section } from "@/components/site/Section";
 import { buttonStyles } from "@/components/ui/Button";
 import { filled, list, text } from "@/lib/cms/shape";
+import { enter, reveal } from "@/lib/motion";
 import type { SmallBusinessPageContent } from "@/lib/cms/types";
 
 // What a small business does with Simple Hire, in the order it happens.
@@ -48,7 +49,7 @@ export function SmallBusinessSection({ content }: { content?: SmallBusinessPageC
       <div className="mt-14 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-12">
         <ol className={`self-start border-t ${rule}`}>
           {actions.map(({ label, text: line }, index) => (
-            <li key={index} className={`reveal grid grid-cols-[2.25rem_1fr] border-b ${rule} py-5`}>
+            <li key={index} {...enter("rise", 3 + index)} className={`grid grid-cols-[2.25rem_1fr] border-b ${rule} py-5`}>
               <span aria-hidden className="pt-0.5 text-[0.875rem] font-medium text-brand-ink tabular-nums">
                 0{index + 1}
               </span>
@@ -59,8 +60,9 @@ export function SmallBusinessSection({ content }: { content?: SmallBusinessPageC
             </li>
           ))}
         </ol>
-        <figure className="reveal sky-card rounded-[24px] p-5 sm:p-7" aria-label="An example">
-          <div className="flex items-start gap-3">
+        {/* The example plays out as it would: the owner speaks, then the draft arrives, its facts one by one. */}
+        <figure {...enter("zoom", 4)} className="sky-card rounded-[24px] p-5 sm:p-7" aria-label="An example">
+          <div {...enter("left", 6)} className="flex items-start gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand">
               <Mic aria-hidden className="size-4" />
             </span>
@@ -68,12 +70,12 @@ export function SmallBusinessSection({ content }: { content?: SmallBusinessPageC
               &ldquo;{text(content?.example?.quote, SMALL_BUSINESS_DEFAULTS.quote)}&rdquo;
             </blockquote>
           </div>
-          <div className="mt-5 rounded-[18px] bg-overlay p-5 ring-1 ring-ink/[0.06]">
+          <div {...enter("rise", 8)} className="mt-5 rounded-[18px] bg-overlay p-5 ring-1 ring-ink/[0.06]">
             <p className="text-[13px] font-medium text-brand-ink">{text(content?.example?.draftLabel, SMALL_BUSINESS_DEFAULTS.draftLabel)}</p>
             <p className="mt-1 text-lg font-medium tracking-[-0.015em] text-ink">{text(content?.example?.jobTitle, SMALL_BUSINESS_DEFAULTS.jobTitle)}</p>
             <ul className="mt-3 flex flex-wrap gap-2">
-              {facts.map((fact) => (
-                <li key={fact} className="rounded-full bg-muted px-3 py-1 text-[13px] font-medium text-charcoal">
+              {facts.map((fact, index) => (
+                <li key={fact} {...enter("zoom", 9 + index)} className="rounded-full bg-muted px-3 py-1 text-[13px] font-medium text-charcoal">
                   {fact}
                 </li>
               ))}
@@ -90,7 +92,7 @@ export function SmallBusinessSection({ content }: { content?: SmallBusinessPageC
           </figcaption>
         </figure>
       </div>
-      <div className="mt-12 flex flex-wrap gap-3">
+      <div className="mt-12 flex flex-wrap gap-3" {...reveal("rise")}>
         <Link href="/signup/business" className={buttonStyles({ size: "lg" })}>
           {text(content?.primaryCtaLabel, SMALL_BUSINESS_DEFAULTS.primaryCtaLabel)}
         </Link>

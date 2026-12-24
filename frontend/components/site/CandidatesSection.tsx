@@ -5,6 +5,7 @@ import { JOBS_LINK } from "@/components/site/nav";
 import { rule, Section } from "@/components/site/Section";
 import { buttonStyles } from "@/components/ui/Button";
 import { filled, list, text } from "@/lib/cms/shape";
+import { enter, reveal } from "@/lib/motion";
 import type { CandidatesPageContent } from "@/lib/cms/types";
 
 // What a candidate finds in the portal, as plain lines.
@@ -59,19 +60,21 @@ export function CandidatesSection({ content }: { content?: CandidatesPageContent
     >
       <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-[1.3fr_1fr]">
         <ul className={`grid grid-cols-1 content-start border-t ${rule} sm:grid-cols-2 sm:gap-x-10`}>
-          {features.map((label) => (
-            <li key={label} className={`flex items-center gap-3 border-b ${rule} py-4 text-[1rem] text-ink`}>
+          {features.map((label, index) => (
+            <li key={label} {...enter("rise", 3 + index)} className={`flex items-center gap-3 border-b ${rule} py-4 text-[1rem] text-ink`}>
               <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-brand-ink" />
               {label}
             </li>
           ))}
         </ul>
-        <figure className="reveal sky-card self-start rounded-[24px] p-5 sm:p-6">
+        {/* The example comes in with the page, then its applications one after another, as a list fills in. */}
+        <figure {...enter("zoom", 4)} className="sky-card self-start rounded-[24px] p-5 sm:p-6">
           <p className="text-[0.875rem] font-medium text-ink">{text(content?.example?.title, CANDIDATES_DEFAULTS.exampleTitle)}</p>
           <ul className="mt-3 flex flex-col gap-2">
             {applications.map((application, index) => (
               <li
                 key={index}
+                {...enter("rise", 6 + index)}
                 className="flex items-center justify-between gap-3 rounded-[14px] bg-overlay px-4 py-3 ring-1 ring-ink/[0.06]"
               >
                 <span className="min-w-0 text-sm text-charcoal">
@@ -89,7 +92,7 @@ export function CandidatesSection({ content }: { content?: CandidatesPageContent
           </figcaption>
         </figure>
       </div>
-      <div className="mt-12 flex flex-wrap gap-3">
+      <div className="mt-12 flex flex-wrap gap-3" {...reveal("rise")}>
         <Link href="/signup" className={buttonStyles({ size: "lg" })}>
           {text(content?.primaryCtaLabel, CANDIDATES_DEFAULTS.primaryCtaLabel)}
         </Link>

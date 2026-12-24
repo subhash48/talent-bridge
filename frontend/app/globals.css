@@ -535,6 +535,9 @@
     :root[data-motion-ready="scroll"] .cms-site[data-motion="on"] [data-reveal] {
       animation: reveal-in linear both;
       animation-timeline: view();
+      &:where([data-still] *) {
+        animation: none;
+      }
       animation-range: entry calc(var(--reveal-index) * 4%) cover calc(26% + var(--reveal-index) * 4%);
     }
   }
@@ -551,6 +554,10 @@
   .cms-site[data-motion="on"] [data-enter] [data-accent] {
     animation: accent-in 900ms var(--motion-ease) both;
     animation-delay: calc(90ms + var(--reveal-delay) + var(--motion-duration) * 0.5);
+  }
+  /* A section the editor made still (the home page's layout): no entrance at all. */
+  .cms-site[data-motion="on"] [data-still] :is([data-enter], [data-enter] [data-accent]) {
+    animation: none;
   }
 }
 

@@ -163,6 +163,8 @@ export type CmsSection = {
   hidden?: boolean;
   /** A home page layout item's approved section (builtInSection). */
   section?: string;
+  /** A home page section's animation, in its layout: "designed" or "none". */
+  motion?: string;
   appearance?: { background?: string; align?: string; width?: string; motion?: string; motionDirection?: string; motionSequence?: string; motionIntensity?: string };
   eyebrow?: string;
   title?: string;

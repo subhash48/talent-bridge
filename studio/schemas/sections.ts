@@ -481,10 +481,28 @@ export const builtInSection = defineType({
   fields: [
     defineField({ name: "section", title: "Section", type: "string", options: { list: HOME_BUILT_INS }, validation: (rule) => rule.required() }),
     defineField({ name: "hidden", title: "Hide this section", type: "boolean", initialValue: false }),
+    defineField({
+      name: "motion",
+      title: "Animation",
+      type: "string",
+      initialValue: "designed",
+      description: "As designed: it comes in as it scrolls into view, and its demonstration plays. Still: it's simply there.",
+      options: {
+        list: [
+          { title: "As designed", value: "designed" },
+          { title: "Still", value: "none" },
+        ],
+        layout: "radio",
+        direction: "horizontal",
+      },
+    }),
   ],
   preview: {
-    select: { section: "section", hidden: "hidden" },
-    prepare: ({ section, hidden }) => ({ title: HOME_BUILT_INS.find((option) => option.value === section)?.title ?? "Home page section", subtitle: `Approved section${hidden ? " · hidden" : ""}` }),
+    select: { section: "section", hidden: "hidden", motion: "motion" },
+    prepare: ({ section, hidden, motion }) => ({
+      title: HOME_BUILT_INS.find((option) => option.value === section)?.title ?? "Home page section",
+      subtitle: `Approved section${hidden ? " · hidden" : ""}${motion === "none" ? " · still" : ""}`,
+    }),
   },
 });
 

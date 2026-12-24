@@ -50,6 +50,11 @@ export function MotionRuntime() {
       const onScreen: HTMLElement[] = [];
       for (const element of elements) {
         if (element.dataset.revealed) continue;
+        // In a section the editor made still: simply there.
+        if (element.closest("[data-still]")) {
+          element.dataset.revealed = "instant";
+          continue;
+        }
         // On screen or already above it: there as the page was sent, or coming in now as a new page arrives.
         if (element.getBoundingClientRect().top < window.innerHeight * 0.92) onScreen.push(element);
         else observer.observe(element);

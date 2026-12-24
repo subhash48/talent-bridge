@@ -33,7 +33,8 @@ export function visibleSections(sections: readonly (CmsSection | null | undefine
 export const HOME_BUILT_INS = ["howItWorks", "audiences", "product", "why", "faq", "closing"] as const;
 export type HomeBuiltIn = (typeof HOME_BUILT_INS)[number];
 
-export type HomeItem = { kind: "builtIn"; id: HomeBuiltIn; key: string } | { kind: "section"; section: CmsSection; key: string };
+/** `still`: the editor switched the section's animation off in the layout. */
+export type HomeItem = { kind: "builtIn"; id: HomeBuiltIn; key: string; still?: boolean } | { kind: "section"; section: CmsSection; key: string };
 
 /**
  * The home page under its hero, in the editor's order: approved sections (each at most once) and page builder sections
@@ -51,7 +52,7 @@ export function homeLayout(layout: readonly (CmsSection | null | undefined)[] | 
       const id = clean(item.section);
       if (typeof id === "string" && (HOME_BUILT_INS as readonly string[]).includes(id) && !seen.has(id)) {
         seen.add(id);
-        out.push({ kind: "builtIn", id: id as HomeBuiltIn, key });
+        out.push(clean(item.motion) === "none" ? { kind: "builtIn", id: id as HomeBuiltIn, key, still: true } : { kind: "builtIn", id: id as HomeBuiltIn, key });
       }
       return;
     }

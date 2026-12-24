@@ -82,9 +82,10 @@ export async function HomePage({
             faq: <FaqSection faqs={content?.faqs} fallback={HOME_FAQS} />,
             closing: <ClosingCta content={content?.closing} />,
           };
-          // In the Studio's Preview, each approved section can be selected and dragged too.
-          return preview ? (
-            <div key={item.key} data-sanity={layoutAttribute(item.key)}>
+          // In the Studio's Preview, each approved section can be selected and dragged too. One the editor made still
+          // sits in a data-still wrapper: its parts are simply there and its demonstration waits for a click.
+          return preview || item.still ? (
+            <div key={item.key} data-sanity={preview ? layoutAttribute(item.key) : undefined} data-still={item.still ? "" : undefined}>
               {built[item.id]}
             </div>
           ) : (

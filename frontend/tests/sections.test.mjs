@@ -135,3 +135,13 @@ test("a section's parts come in as its appearance says, in the order they appear
   // A page's opening section comes in as the page loads.
   assert.deepEqual(partMotion(look({ motion: "zoom" }), { onLoad: true })(1), { "data-enter": "zoom", style: { "--reveal-index": 1 } });
 });
+
+test("a home page section the editor made still says so; the others move as designed", async () => {
+  const { homeLayout } = await import("../lib/cms/sections.ts");
+  const items = homeLayout([
+    { _key: "h", _type: "builtInSection", section: "howItWorks", motion: "none" },
+    { _key: "a", _type: "builtInSection", section: "audiences", motion: "designed" },
+    { _key: "p", _type: "builtInSection", section: "product", motion: "spin" },
+  ]);
+  assert.deepEqual(items.map((item) => [item.id, Boolean(item.still)]), [["howItWorks", true], ["audiences", false], ["product", false]]);
+});

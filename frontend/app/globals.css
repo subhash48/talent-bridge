@@ -574,6 +574,55 @@
   }
 }
 
+/* The website's header (components/site/SiteHeader): a hairline that grows under a link from its left, and the phone
+   menu unfolding from under the bar with its places one after another. Reduced motion shows both at once. */
+.site-link::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.375rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.site-link:is(:hover, :focus-visible, [aria-current])::after {
+  transform: scaleX(1);
+}
+@keyframes menu-unfold {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-menu {
+    animation: menu-unfold 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .site-menu li {
+    animation: var(--animate-rise) both;
+  }
+  .site-menu li:nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .site-menu li:nth-child(3) {
+    animation-delay: 60ms;
+  }
+  .site-menu li:nth-child(4) {
+    animation-delay: 90ms;
+  }
+  .site-menu li:nth-child(5) {
+    animation-delay: 120ms;
+  }
+  .site-menu li:nth-child(n + 6) {
+    animation-delay: 150ms;
+  }
+}
+
 /* How it works (components/site/home/walkthrough): the rows of the screen that's on build in one after another, once
    its window has come in and again at each move to another screen. Only a movement: each row's own style is where it
    ends, so a still page shows them as they are. */

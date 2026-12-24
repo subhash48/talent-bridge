@@ -12,8 +12,9 @@ import { buttonStyles } from "@/components/ui/Button";
 import { useSignedIn } from "@/lib/signed-in";
 import { cn } from "@/lib/utils";
 
+// A hairline grows under a link from its left as it's pointed at or focused, and stays under the current page's.
 const linkStyles =
-  "inline-flex h-10 items-center gap-1.5 rounded-md text-[1.0313rem] tracking-[-0.01em] whitespace-nowrap text-ink/85 transition-colors duration-200 hover:text-ink [&[aria-current]]:text-ink [&[aria-current]]:font-medium";
+  "site-link relative inline-flex h-10 items-center gap-1.5 rounded-md text-[1.0313rem] tracking-[-0.01em] whitespace-nowrap text-ink/85 transition-colors duration-200 hover:text-ink [&[aria-current]]:text-ink [&[aria-current]]:font-medium";
 const menuLinkStyles =
   "flex min-h-12 items-center gap-2 rounded-[10px] px-3 text-[1rem] text-ink transition-colors hover:bg-muted [&[aria-current]]:font-medium [&[aria-current]]:text-brand-ink";
 /** The one filled pill in the bar: My Hirvello, the way into every account. */
@@ -139,9 +140,10 @@ export function SiteHeader({ links }: { links?: Place[] | null } = {}) {
       </div>
 
       {open && (
+        // The menu unfolds from under the bar, its places following one after another (globals.css: site-menu).
         <div
           id="site-menu"
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-border bg-mist shadow-raised lg:hidden"
+          className="site-menu absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-border bg-mist shadow-raised lg:hidden"
         >
           <div className="mx-auto w-full max-w-[1440px] px-5 pt-2 pb-5 sm:px-8">
             <nav aria-label="Website">

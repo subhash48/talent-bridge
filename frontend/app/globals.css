@@ -408,6 +408,175 @@
   }
 }
 
+/*
+ * Motion on the marketing pages (lib/motion.ts). The page's root (.cms-site) carries the Marketing Studio's choices
+ * as data attributes; a part of a page carries data-reveal (how it comes in as it scrolls into view) or data-enter
+ * (how it comes in as the page loads), and --reveal-index (its place in a sequence). Nothing is hidden until the
+ * motion runtime (components/motion/MotionRuntime.tsx) has started and marked what is already on screen: without
+ * JavaScript, with reduced motion, when printing or with motion off, every part is simply there. Only opacity,
+ * transform and clip-path move, so nothing shifts the layout and the browser can run it off the main thread.
+ */
+@property --reveal-index {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.cms-site {
+  --motion-distance: 1.5rem;
+  --motion-scale: 0.955;
+  --motion-duration: 760ms;
+  --motion-stagger: 85ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cms-site[data-motion-intensity="subtle"],
+.cms-site [data-reveal-intensity="subtle"] {
+  --motion-distance: 0.75rem;
+  --motion-scale: 0.985;
+  --motion-stagger: 55ms;
+}
+.cms-site[data-motion-intensity="expressive"],
+.cms-site [data-reveal-intensity="expressive"] {
+  --motion-distance: 2.5rem;
+  --motion-scale: 0.92;
+  --motion-stagger: 115ms;
+}
+.cms-site [data-reveal-intensity="standard"] {
+  --motion-distance: 1.5rem;
+  --motion-scale: 0.955;
+  --motion-stagger: 85ms;
+}
+.cms-site[data-motion-speed="relaxed"] {
+  --motion-duration: 1050ms;
+}
+.cms-site[data-motion-speed="quick"] {
+  --motion-duration: 480ms;
+}
+@media (max-width: 767px) {
+  .cms-site[data-motion-mobile="lighter"],
+  .cms-site[data-motion-mobile="lighter"] [data-reveal-intensity] {
+    --motion-distance: 0.625rem;
+    --motion-scale: 0.985;
+    --motion-stagger: 45ms;
+  }
+}
+
+/* Where each kind of entrance starts from. */
+:where([data-reveal], [data-enter]) {
+  --reveal-from: translate3d(0, var(--motion-distance), 0);
+  --reveal-delay: calc(var(--reveal-index) * var(--motion-stagger));
+}
+:where([data-reveal="fade"], [data-enter="fade"]) {
+  --reveal-from: none;
+}
+:where([data-reveal="left"], [data-enter="left"]) {
+  --reveal-from: translate3d(calc(var(--motion-distance) * -1.6), 0, 0);
+}
+:where([data-reveal="right"], [data-enter="right"]) {
+  --reveal-from: translate3d(calc(var(--motion-distance) * 1.6), 0, 0);
+}
+:where([data-reveal="zoom"], [data-enter="zoom"]) {
+  --reveal-from: scale(var(--motion-scale));
+}
+/* A headline wiped in from the top, rising a little as it comes: the clip reaches past the box (by 0.3em), so a
+   tight headline's ascenders and descenders are never cut. */
+:where([data-reveal="unveil"], [data-enter="unveil"]) {
+  --reveal-from: translate3d(0, calc(var(--motion-distance) * 0.5), 0);
+  --reveal-clip: inset(-0.3em -0.3em calc(100% + 0.3em) -0.3em);
+  --reveal-clip-to: inset(-0.3em -0.3em -0.3em -0.3em);
+}
+/* A card fades in where it stands: moving a whole card as the page loads blocked Pricing for a third of a second in the
+   lab (Lighthouse, three plan cards), where fading them cost nothing measurable. The words inside still rise. */
+.sky-card:is([data-reveal], [data-enter]) {
+  --reveal-from: none;
+}
+
+@keyframes settle-in {
+  from {
+    transform: var(--reveal-from);
+  }
+}
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: var(--reveal-from);
+    clip-path: var(--reveal-clip, none);
+  }
+  to {
+    clip-path: var(--reveal-clip-to, none);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Once (the default): hidden until it comes into view, then in, after the parts before it in its sequence. */
+  :root[data-motion-ready="once"] .cms-site[data-motion="on"] [data-reveal]:not([data-revealed]) {
+    opacity: 0;
+    transform: var(--reveal-from);
+    clip-path: var(--reveal-clip, none);
+  }
+  :root[data-motion-ready="once"] .cms-site[data-motion="on"] [data-reveal][data-revealed="in"] {
+    clip-path: var(--reveal-clip-to, none);
+    transition:
+      opacity calc(var(--motion-duration) * 0.75) var(--motion-ease) var(--reveal-delay),
+      transform var(--motion-duration) var(--motion-ease) var(--reveal-delay),
+      clip-path var(--motion-duration) var(--motion-ease) var(--reveal-delay);
+  }
+
+  /* A headline's teal words light up just after it arrives: the evidence, highlighted. */
+  :root[data-motion-ready="once"] .cms-site[data-motion="on"] [data-reveal]:not([data-revealed]) [data-accent] {
+    color: var(--color-ink);
+  }
+  :root[data-motion-ready="once"] .cms-site[data-motion="on"] [data-reveal][data-revealed="in"] [data-accent] {
+    transition: color 900ms var(--motion-ease) calc(var(--reveal-delay) + var(--motion-duration) * 0.5);
+  }
+
+  /* Follow the scroll: tied to where the part is on screen, both ways, by the browser itself. */
+  @supports (animation-timeline: view()) {
+    :root[data-motion-ready="scroll"] .cms-site[data-motion="on"] [data-reveal] {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--reveal-index) * 4%) cover calc(26% + var(--reveal-index) * 4%);
+    }
+  }
+
+  /* A page's opening, as the page loads (and again after each move to another page of the site). */
+  .cms-site[data-motion="on"] [data-enter] {
+    animation: reveal-in var(--motion-duration) var(--motion-ease) both;
+    animation-delay: calc(90ms + var(--reveal-delay));
+  }
+  /* The page's largest text: there at the first paint, it only moves into place (lib/motion.ts, enter("settle")). */
+  .cms-site[data-motion="on"] [data-enter="settle"] {
+    animation-name: settle-in;
+  }
+  .cms-site[data-motion="on"] [data-enter] [data-accent] {
+    animation: accent-in 900ms var(--motion-ease) both;
+    animation-delay: calc(90ms + var(--reveal-delay) + var(--motion-duration) * 0.5);
+  }
+}
+
+@keyframes accent-in {
+  from {
+    color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
+  .cms-site[data-motion-mobile="off"] [data-enter],
+  .cms-site[data-motion-mobile="off"] [data-enter] [data-accent] {
+    animation: none;
+  }
+}
+
+@media print {
+  [data-reveal],
+  [data-enter] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

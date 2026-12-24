@@ -11,7 +11,11 @@ export function AccentText({ text, accent }: { text: string; accent?: string | n
     <Fragment key={index}>
       {index > 0 && <br />}
       {line.before}
-      {line.accent && <span className="text-accent">{line.accent}</span>}
+      {line.accent && (
+        <span data-accent className="text-accent">
+          {line.accent}
+        </span>
+      )}
       {line.after}
     </Fragment>
   ));

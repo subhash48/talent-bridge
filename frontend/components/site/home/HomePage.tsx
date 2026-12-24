@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { DesignTokens } from "@/components/cms/DesignTokens";
 import { JsonLd } from "@/components/cms/JsonLd";
 import { PreviewBar } from "@/components/cms/PreviewBar";
+import { MotionRuntime } from "@/components/motion/MotionRuntime";
 import { Sections } from "@/components/cms/sections/Sections";
 import { BUSINESS_EMAIL } from "@/components/site/contact";
 import { FaqSection } from "@/components/site/FaqSection";
@@ -26,6 +27,7 @@ import { homeLayout, type HomeBuiltIn } from "@/lib/cms/sections";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/cms/json-ld";
 import type { HomePageContent, SiteSettings } from "@/lib/cms/types";
 import { EXPERIENCES, type ExperienceId } from "@/lib/experiences";
+import { DEFAULT_MOTION, motionAttributes } from "@/lib/motion";
 
 /**
  * The home page (/) and Business HQ (/business), as approved in December 2026: the hero with a laptop playing the
@@ -53,13 +55,15 @@ export async function HomePage({
   const content = main ? home : null;
   const base = siteUrl();
   const profiles = [...(settings?.sameAs ?? []), ...socialLinks().map((link) => link.href)];
-  const preview = main && (await isPreview());
+  const editing = await isPreview();
+  const preview = main && editing;
   const navigation = await getNavigation();
   const layoutAttribute = (key: string) =>
     createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: "homePage", type: "homePage", path: `layout[_key=="${key}"]` }).toString();
   return (
-    <div className="cms-site home-sky flex min-h-dvh flex-col">
+    <div className="cms-site home-sky flex min-h-dvh flex-col" {...motionAttributes(DEFAULT_MOTION, { preview: editing })}>
       <DesignTokens />
+      <MotionRuntime />
       <SkipLink />
       <div className="hero-tone contents">
         <SiteHeader links={headerLinksFrom(navigation)} />

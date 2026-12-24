@@ -624,6 +624,33 @@
   }
 }
 
+/* An FAQ answer (components/site/FaqSection) opens and closes smoothly where the browser can animate to its height
+   (::details-content and interpolate-size); elsewhere it simply opens. The answer settles in as it opens. */
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -0.375rem, 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cms-site[data-motion="on"] .faq-item {
+    interpolate-size: allow-keywords;
+    &::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 420ms var(--motion-ease),
+        content-visibility 420ms allow-discrete;
+    }
+    &[open]::details-content {
+      block-size: auto;
+    }
+    &[open] .faq-answer {
+      animation: answer-in 420ms var(--motion-ease) 60ms both;
+    }
+  }
+}
+
 /* The evidence demo (components/site/evidence): a highlighter drawn across a quoted passage, and the keyword filter's
    scan down the résumé. Each element's own style is its end state, so with motion off they simply show. */
 @keyframes highlight-in {

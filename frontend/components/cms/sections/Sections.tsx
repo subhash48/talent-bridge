@@ -440,17 +440,19 @@ export async function Sections({ sections, document, h1First = false, renderExtr
         body = <Comparison {...props} />;
         break;
       case "evidenceSection":
-        // The evidence demo is a whole section of its own; a section set to no motion keeps its demonstration still too.
+        // The evidence demo is a whole section of its own, with its own entrance; a section set to no motion keeps it,
+        // and its demonstration, still.
         return (
-          <div key={section._key ?? index} data-section data-still={appearance.motion === "none" ? "" : undefined} {...partMotion(appearance)(0)} data-sanity={editing ? createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: editing.id, type: editing.type, path: `${editing.field}[_key=="${section.path}"]` }).toString() : undefined}>
+          <div key={section._key ?? index} data-section data-still={appearance.motion === "none" ? "" : undefined} data-sanity={editing ? createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: editing.id, type: editing.type, path: `${editing.field}[_key=="${section.path}"]` }).toString() : undefined}>
             {/* Its window is light: on deep teal it would lose its words, so a deep teal choice sits on the tint. */}
             <EvidenceSection content={section} id={id} className={BACKGROUNDS[appearance.background === "brand" ? "tint" : appearance.background]} />
           </div>
         );
       case "faqSection":
-        // FaqSection is a whole section of its own (heading, questions, FAQPage structured data).
+        // FaqSection is a whole section of its own (heading, questions, FAQPage structured data). Like the evidence demo,
+        // it brings its parts in itself; a section set to no motion keeps them still.
         return (
-          <div key={section._key ?? index} data-section {...partMotion(appearance)(0)} data-sanity={editing ? createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: editing.id, type: editing.type, path: `${editing.field}[_key=="${section.path}"]` }).toString() : undefined}>
+          <div key={section._key ?? index} data-section data-still={appearance.motion === "none" ? "" : undefined} data-sanity={editing ? createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: editing.id, type: editing.type, path: `${editing.field}[_key=="${section.path}"]` }).toString() : undefined}>
             <FaqSection faqs={section.faqs} id={id} title={section.title} />
           </div>
         );

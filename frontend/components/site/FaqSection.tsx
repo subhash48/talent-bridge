@@ -7,6 +7,7 @@ import { Eyebrow, sectionTitle } from "@/components/site/SectionIntro";
 import { faqJsonLd } from "@/lib/cms/json-ld";
 import { paragraphs, usableFaqs } from "@/lib/cms/shape";
 import type { CmsFaq } from "@/lib/cms/types";
+import { reveal } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type Faq = { question: string; answer: string };
@@ -38,8 +39,8 @@ export function FaqSection({
     <section id={id} aria-labelledby={`${id}-title`} className={cn("scroll-mt-24 px-5 py-16 sm:px-8 sm:py-20 lg:px-16 lg:py-24", className)}>
       <div className="mx-auto grid w-full max-w-[1320px] gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
         <div>
-          <Eyebrow>FAQ</Eyebrow>
-          <h2 id={`${id}-title`} className={cn("mt-6", sectionTitle, "text-[clamp(2rem,3.4vw,3rem)]")}>
+          <Eyebrow {...reveal("rise")}>FAQ</Eyebrow>
+          <h2 id={`${id}-title`} {...reveal("unveil", 1)} className={cn("mt-6", sectionTitle, "text-[clamp(2rem,3.4vw,3rem)]")}>
             {title?.trim() ? (
               <AccentText text={title} />
             ) : (
@@ -50,7 +51,7 @@ export function FaqSection({
               </>
             )}
           </h2>
-          <p className="mt-5 max-w-[34ch] text-[0.9375rem] leading-relaxed text-stone">
+          <p {...reveal("rise", 2)} className="mt-5 max-w-[34ch] text-[0.9375rem] leading-relaxed text-stone">
             Something else on your mind?{" "}
             <Link href="/contact" className="text-brand-ink underline decoration-brand-ink/40 underline-offset-4 hover:decoration-brand-ink">
               Write to the team
@@ -59,13 +60,14 @@ export function FaqSection({
           </p>
         </div>
         <div className="border-t border-line/60">
-          {items.map((faq) => (
-            <details key={faq.id} className="group border-b border-line/60">
+          {/* Each question comes in after the one above it; an answer opens smoothly where the browser can (globals.css). */}
+          {items.map((faq, index) => (
+            <details key={faq.id} {...reveal("rise", 1 + index)} className="faq-item group border-b border-line/60">
               <summary className="flex cursor-pointer list-none items-start justify-between gap-6 rounded-md py-5 text-[1.0625rem] leading-snug tracking-[-0.01em] text-ink transition-colors hover:text-brand-ink [&::-webkit-details-marker]:hidden">
                 {faq.question}
                 <Plus aria-hidden className="mt-0.5 size-5 shrink-0 text-brand-ink transition-transform duration-300 group-open:rotate-45" strokeWidth={1.6} />
               </summary>
-              <div className="flex max-w-[62ch] flex-col gap-3 pb-6 text-[0.9375rem] leading-relaxed text-pretty text-stone">
+              <div className="faq-answer flex max-w-[62ch] flex-col gap-3 pb-6 text-[0.9375rem] leading-relaxed text-pretty text-stone">
                 {paragraphs(faq.answer).map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>
                 ))}

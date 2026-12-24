@@ -76,5 +76,6 @@ Details: [docs/billing.md](docs/billing.md).
 ## Product guardrails
 
 - One authentication system (Supabase Auth). Recruiters join by invitation only: no self-serve recruiter sign-up.
-- `www.hirvello.com` is a separate site, not this repository: don't change or redeploy it from here.
+- `www.hirvello.com` is this repository's website (production, Vercel, `main`); `hirvello.com` redirects to it. The
+  Marketing Studio is `studio.hirvello.com`. Changing or redeploying either still needs the owner's request.
 - Keep untracked work you didn't create (e.g. `candidate-dino/`) as it is: don't commit, move or delete it.

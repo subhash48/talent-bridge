@@ -4,10 +4,10 @@ Hirvello runs in three places. Each has its own database, auth, API and content,
 
 | | Local | Staging | Production |
 | --- | --- | --- | --- |
-| Website | `npm run dev` in `frontend/` (:3000) | Vercel, the `staging` branch at `https://staging.hirvello.com` | Vercel, `main` |
+| Website | `npm run dev` in `frontend/` (:3000) | Vercel, the `staging` branch at `https://staging.hirvello.com` | Vercel, `main`, at `https://www.hirvello.com` (`hirvello.com` redirects there with a 308) |
 | API | uvicorn (:8000) or `docker compose up` | Railway, environment `staging` | Railway, environment `production` |
 | Database and auth | SQLite, or a local Postgres; Supabase CLI or a dev project | its own Supabase project | Supabase project `tvnngwhrhsaztaseyrpz` |
-| Content | Sanity dataset of your choice, or none | Sanity dataset `staging` | Sanity dataset `production` |
+| Content | Sanity dataset of your choice, or none | Sanity dataset `staging` | Sanity dataset `production`, edited in the Marketing Studio at `https://studio.hirvello.com` |
 | AI | `mock` | the real provider with its own key and a low request limit | the real provider |
 | Email | none (messages stay in the portal) | none, or a sandbox sender to the team only | Resend |
 | Search engines | – | `noindex`, robots closed | indexed |
@@ -160,9 +160,9 @@ Set on each platform per environment. *Secret* means it must never reach a brows
 | --- | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | | staging's API | production's API |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | | staging's project (public) | production's (public) |
-| `NEXT_PUBLIC_SITE_URL` | | `https://staging.hirvello.com` | the production address |
+| `NEXT_PUBLIC_SITE_URL` | | `https://staging.hirvello.com` | `https://www.hirvello.com` |
 | `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET` | | project, `staging` | project, `production` |
-| `NEXT_PUBLIC_SANITY_STUDIO_URL` | | the Studio's address | the Studio's address |
+| `NEXT_PUBLIC_SANITY_STUDIO_URL` | | the Studio's address | `https://studio.hirvello.com` |
 | `SANITY_API_READ_TOKEN` | yes | a Viewer token | a Viewer token |
 | `SANITY_REVALIDATE_SECRET` | yes | its own | its own |
 | `HIRVELLO_NOINDEX` | | (Preview is never indexed) | unset |
@@ -178,7 +178,9 @@ prefix or a server secret's value reaches the bundle (`scripts/ci/check_env_expo
 
 `SANITY_STUDIO_PROJECT_ID`, `SANITY_STUDIO_DATASET`, `SANITY_STUDIO_PREVIEW_ORIGIN`,
 `SANITY_STUDIO_REQUIRE_SECOND_APPROVER`: all public. The Studio holds no token; editors sign in with their own Sanity
-accounts. A staging Studio uses the `staging` dataset and previews on `https://staging.hirvello.com`.
+accounts. Production's previews on `https://www.hirvello.com`; a staging Studio uses the `staging` dataset and previews
+on `https://staging.hirvello.com`. `SANITY_STUDIO_API_HOST` is for the e2e run only (a loopback address; anything else
+is ignored).
 
 ## Branch protection
 

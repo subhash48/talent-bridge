@@ -5,6 +5,7 @@ import { BookIcon } from "@sanity/icons/Book";
 import { CommentIcon } from "@sanity/icons/Comment";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { HelpCircleIcon } from "@sanity/icons/HelpCircle";
+import { HighlightIcon } from "@sanity/icons/Highlight";
 import { ImagesIcon } from "@sanity/icons/Images";
 import { LaunchIcon } from "@sanity/icons/Launch";
 import { PlayIcon } from "@sanity/icons/Play";
@@ -16,6 +17,7 @@ import { defineArrayMember, defineField, defineType, type FileRule, type Validat
 import { APPROVED_DESTINATIONS, isApprovedDestination } from "../configuration/destinations";
 import { API_VERSION } from "../configuration/env";
 import { PRICE_MESSAGE, statesAPrice } from "../configuration/pricing";
+import { evidenceFields } from "./evidence";
 import { httpsUrlList, imageField, lineField } from "./fields";
 
 /*
@@ -28,10 +30,10 @@ import { httpsUrlList, imageField, lineField } from "./fields";
 export const ACCEPTED_VIDEO_TYPES = ["video/mp4", "video/webm"];
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
-const LOOK = { name: "look", title: "Appearance and visibility", options: { collapsible: true, collapsed: true } };
+export const LOOK = { name: "look", title: "Appearance and visibility", options: { collapsible: true, collapsed: true } };
 
 /** Hide and Appearance, last in every section. */
-const look = [
+export const look = [
   defineField({
     name: "hidden",
     title: "Hide this section",
@@ -473,6 +475,7 @@ export const reusableSection = defineType({
 /** The home page's own sections, which stay in code but can be reordered or hidden (frontend/components/site/home). */
 export const HOME_BUILT_INS = [
   { title: "How it works", value: "howItWorks" },
+  { title: "Evidence demo", value: "evidence" },
   { title: "Who it's built for", value: "audiences" },
   { title: "Meet Bobby", value: "product" },
   { title: "Why Hirvello", value: "why" },
@@ -603,6 +606,24 @@ function findSection(document: unknown, path: ValidationContext["path"]): unknow
   return section;
 }
 
+/** The evidence demo (schemas/evidence.ts) as a page builder section: the same fields, then Hide and Appearance. */
+export const evidenceSection = defineType({
+  name: "evidenceSection",
+  title: "Evidence demo",
+  type: "object",
+  icon: HighlightIcon,
+  description: "One fictional application, read by a keyword filter and by Hirvello. Leave the sample empty to keep the built-in one.",
+  fieldsets: [LOOK],
+  fields: [...evidenceFields, ...look],
+  preview: {
+    select: { title: "title", role: "role", hidden: "hidden" },
+    prepare: ({ title, role, hidden }) => ({
+      title: title?.split("\n").join(" ") || "Evidence demo",
+      subtitle: `Evidence demo · ${role || "built-in sample"}${hidden ? " · hidden" : ""}`,
+    }),
+  },
+});
+
 export const SECTION_TYPES = [
   "heroSection",
   "featuresSection",
@@ -613,6 +634,7 @@ export const SECTION_TYPES = [
   "faqSection",
   "definitionsSection",
   "comparisonSection",
+  "evidenceSection",
   "pricingSection",
   "ctaSection",
 ];

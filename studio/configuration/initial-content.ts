@@ -26,6 +26,14 @@ export const homePageInitial = {
       { _key: "step3", title: "Never left guessing", text: "Keep track of applications, interviews and what happens next." },
     ],
   },
+  // The evidence demo (frontend/components/site/evidence): its words. The sample stays empty, so the website keeps the
+  // built-in one, which was checked against the evidence engine.
+  evidence: {
+    eyebrow: "Evidence, not keywords",
+    title: "Read the experience.\nNot just the keywords.",
+    accent: "Not just the keywords.",
+    intro: "A keyword filter looks for a job’s exact words. Hirvello quotes what each applicant actually did, says how they used each skill, and leaves the decision to a person.",
+  },
   audiences: {
     eyebrow: "Who it’s built for",
     title: "Different needs.\nOne connected platform.",
@@ -40,7 +48,7 @@ export const homePageInitial = {
     intro: "Tell Bobby what you need in plain language. See the work behind each suggestion, and decide what happens next.",
   },
   // The approved order under the hero (frontend/components/site/home/HomePage.tsx).
-  layout: ["howItWorks", "audiences", "product", "why", "faq", "closing"].map((section) => ({ _key: section, _type: "builtInSection", section, hidden: false })),
+  layout: ["howItWorks", "evidence", "audiences", "product", "why", "faq", "closing"].map((section) => ({ _key: section, _type: "builtInSection", section, hidden: false })),
   closing: {
     title: "Ready to hire with\nmore clarity?",
     accent: "more clarity?",
@@ -84,6 +92,14 @@ export const recruitersPageInitial = {
       ],
     },
   ],
+  // Under the feature groups (frontend/components/site/RecruitersSection.tsx), with the built-in sample.
+  evidence: {
+    hidden: false,
+    eyebrow: "See the evidence",
+    title: "Every requirement, beside\nthe line that shows it.",
+    accent: "the line that shows it.",
+    intro: "Hirvello reads each application against the requirements you set. It quotes the résumé, says how each skill was used and marks what’s worth asking about. There’s no score: your team decides.",
+  },
   primaryCtaLabel: "Book a demo",
   secondaryCtaLabel: "Existing customer? Sign in",
 };

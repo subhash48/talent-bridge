@@ -117,6 +117,13 @@ export const homePage = defineType({
       ],
     }),
     defineField({
+      name: "evidence",
+      title: "Evidence demo",
+      description: "One fictional application, read by a keyword filter and by Hirvello. Move or hide it in the Page layout.",
+      type: "evidenceDemo",
+      group: "content",
+    }),
+    defineField({
       name: "audiences",
       title: "Who it's built for",
       description: "The home page (/): Recruiters, Small Business and Candidates, each with its path into the Hirvello mark.",
@@ -225,6 +232,13 @@ export const recruitersPage = defineType({
         ),
       ],
       validation: (rule) => rule.min(1).max(4),
+    }),
+    defineField({
+      name: "evidence",
+      title: "Evidence demo",
+      description: "Under the feature groups: one fictional application, read by a keyword filter and by Hirvello.",
+      type: "evidenceDemo",
+      group: "content",
     }),
     ctaLabelField("primaryCtaLabel", "Main button (Book a demo)", "content"),
     ctaLabelField("secondaryCtaLabel", "Second button (existing customers sign in)", "content"),

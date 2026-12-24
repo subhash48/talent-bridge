@@ -1,5 +1,6 @@
 import { author, category, definition, faq, post } from "./content";
 import { designSettings } from "./design";
+import { evidenceDemo } from "./evidence";
 import { landingPage } from "./landing";
 import { navigation } from "./navigation";
 import { redirect } from "./redirect";
@@ -10,6 +11,7 @@ import {
   comparisonSection,
   ctaSection,
   definitionsSection,
+  evidenceSection,
   faqSection,
   featuresSection,
   gallerySection,
@@ -58,6 +60,8 @@ export const schemaTypes = [
   faqSection,
   definitionsSection,
   comparisonSection,
+  evidenceSection,
+  evidenceDemo,
   pricingSection,
   ctaSection,
   reusableSection,

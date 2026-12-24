@@ -586,6 +586,25 @@
   }
 }
 
+/* Who it's built for (components/site/home/Ecosystem): the chosen audience's path drawn from its node into the mark,
+   once the diagram has come in and again at each choice. The clip reaches past the line, so its stroke is never cut. */
+@keyframes path-draw {
+  from {
+    clip-path: inset(-0.5rem 100% -0.5rem 0);
+  }
+  to {
+    clip-path: inset(-0.5rem 0 -0.5rem 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cms-site[data-motion="on"] [data-revealed] .ecosystem-path {
+    animation: path-draw 900ms var(--motion-ease) 120ms both;
+    &:where([data-still] *) {
+      animation: none;
+    }
+  }
+}
+
 /* The evidence demo (components/site/evidence): a highlighter drawn across a quoted passage, and the keyword filter's
    scan down the résumé. Each element's own style is its end state, so with motion off they simply show. */
 @keyframes highlight-in {

@@ -11,6 +11,7 @@ import { CANDIDATES_LINK, RECRUITERS_LINK, SMALL_BUSINESS_LINK } from "@/compone
 import { panelLabel, SectionIntro } from "@/components/site/SectionIntro";
 import { text } from "@/lib/cms/shape";
 import type { HomePageContent } from "@/lib/cms/types";
+import { reveal } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type Audience = {
@@ -130,6 +131,7 @@ export function Ecosystem({ content }: { content?: HomePageContent["audiences"] 
                       aria-controls={`${base}-panel`}
                       tabIndex={selected ? 0 : -1}
                       onClick={() => setIndex(position)}
+                      {...reveal("rise", position)}
                       className={cn(
                         "group col-span-2 block w-full cursor-pointer border-b border-line/60 py-6 pr-16 pl-2 text-left transition-colors duration-300 sm:pl-3",
                         selected && "bg-surface-raised/45",
@@ -189,7 +191,8 @@ export function Ecosystem({ content }: { content?: HomePageContent["audiences"] 
             <p className="mt-6 text-[12px] text-stone">Three perspectives. A shared hiring experience.</p>
           </div>
 
-          <div>
+          {/* The diagram comes in, then the chosen audience's path draws into the mark, and again at each choice. */}
+          <div {...reveal("zoom", 1)}>
             <div
               id={`${base}-panel`}
               role="tabpanel"
@@ -227,7 +230,7 @@ export function Ecosystem({ content }: { content?: HomePageContent["audiences"] 
                       {PATHS.map((d, position) =>
                         position === index ? null : <path key={d} d={d} fill="none" className="stroke-line/70" strokeWidth={1} vectorEffect="non-scaling-stroke" />,
                       )}
-                      <path key={index} d={PATHS[index]} fill="none" className="animate-fade-in stroke-brand-ink" strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
+                      <path key={index} d={PATHS[index]} fill="none" className="ecosystem-path stroke-brand-ink" strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
                     </svg>
                     <span className="absolute top-1/2 left-[62%] size-2 -translate-1/2 rounded-full bg-brand-ink" />
                   </div>

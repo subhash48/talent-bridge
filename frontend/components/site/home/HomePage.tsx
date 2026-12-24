@@ -78,7 +78,7 @@ export async function HomePage({
           }
           const built: Record<HomeBuiltIn, ReactNode> = {
             howItWorks: <HowItWorks experience={experience} content={content?.howItWorks} />,
-            evidence: <EvidenceSection />,
+            evidence: <EvidenceSection content={content?.evidence} />,
             audiences: <Ecosystem content={content?.audiences} />,
             product: <MeetBobby initial={EXPERIENCES[experience].bobbyScenario} content={content?.product} />,
             why: <WhyHirvello />,

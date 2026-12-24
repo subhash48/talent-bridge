@@ -4,6 +4,8 @@
  */
 import type { PortableTextBlock } from "@portabletext/react";
 
+import type { CmsEvidenceDemo, CmsEvidenceSample } from "@/lib/evidence-demo";
+
 export type CmsImage = {
   alt?: string;
   caption?: string;
@@ -41,6 +43,7 @@ export type HomePageContent = {
     secondaryCtaLabel?: string;
   };
   howItWorks?: { eyebrow?: string; title?: string; intro?: string; steps?: { title?: string; text?: string }[] };
+  evidence?: CmsEvidenceDemo;
   audiences?: {
     eyebrow?: string;
     title?: string;
@@ -69,6 +72,8 @@ export type RecruitersPageContent = {
   title?: string;
   intro?: string;
   groups?: { title?: string; items?: { name?: string; text?: string }[] }[];
+  /** The evidence demo under the feature groups, with its own hide switch. */
+  evidence?: CmsEvidenceDemo;
   primaryCtaLabel?: string;
   secondaryCtaLabel?: string;
   /** Page builder sections after the page's own content. */
@@ -157,7 +162,8 @@ export type Post = PostSummary & {
 export type CmsCta = { label?: string; kind?: string; page?: string; post?: { slug?: string | null; live?: boolean } | null; landing?: { slug?: string | null } | null };
 
 /** One page builder section (studio/schemas/sections.ts). Which fields it has depends on its _type. */
-export type CmsSection = {
+/** A page builder section: each kind has only its own fields (an Evidence demo section has the sample's). */
+export type CmsSection = CmsEvidenceSample & {
   _key?: string;
   _type?: string;
   hidden?: boolean;

@@ -7,7 +7,7 @@ import { clean } from "@/lib/cms/shape";
 import type { CmsSection } from "@/lib/cms/types";
 import { enter, reveal, type RevealKind } from "@/lib/motion";
 
-export const SECTION_KINDS = ["heroSection", "featuresSection", "mediaSection", "textSection", "gallerySection", "faqSection", "pricingSection", "ctaSection", "testimonialsSection", "definitionsSection", "comparisonSection"] as const;
+export const SECTION_KINDS = ["heroSection", "featuresSection", "mediaSection", "textSection", "gallerySection", "faqSection", "pricingSection", "ctaSection", "testimonialsSection", "definitionsSection", "comparisonSection", "evidenceSection"] as const;
 export type SectionKind = (typeof SECTION_KINDS)[number];
 
 const isKind = (value: unknown): value is SectionKind => typeof value === "string" && (SECTION_KINDS as readonly string[]).includes(value);

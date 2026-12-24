@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/cms/JsonLd";
 import { PortableText } from "@/components/cms/PortableText";
 import { AutoplayVideo } from "@/components/cms/sections/AutoplayVideo";
 import { AccentText } from "@/components/site/AccentText";
+import { EvidenceSection } from "@/components/site/evidence/EvidenceSection";
 import { FaqSection } from "@/components/site/FaqSection";
 import { NEW_TAB, NEW_TAB_NOTE } from "@/components/site/nav";
 import { PricingPlans } from "@/components/site/pricing/PricingPlans";
@@ -437,6 +438,13 @@ export async function Sections({ sections, document, h1First = false, renderExtr
       case "comparisonSection":
         body = <Comparison {...props} />;
         break;
+      case "evidenceSection":
+        // The evidence demo is a whole section of its own; a section set to no motion keeps its demonstration still too.
+        return (
+          <div key={section._key ?? index} data-section data-still={appearance.motion === "none" ? "" : undefined} {...partMotion(appearance)(0)} data-sanity={editing ? createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: editing.id, type: editing.type, path: `${editing.field}[_key=="${section.path}"]` }).toString() : undefined}>
+            <EvidenceSection content={section} id={id} className={BACKGROUNDS[appearance.background]} />
+          </div>
+        );
       case "faqSection":
         // FaqSection is a whole section of its own (heading, questions, FAQPage structured data).
         return (

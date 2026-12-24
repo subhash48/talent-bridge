@@ -143,6 +143,9 @@ export type CmsEvidenceSample = {
   requirements?: { _key?: string; label?: string; importance?: string; keyword?: string; status?: string; note?: string; quote?: string; match?: string }[] | null;
 };
 
+/** The evidence demo's words and sample as the Marketing Studio writes them (studio/schemas/evidence.ts). */
+export type CmsEvidenceDemo = CmsEvidenceSample & { eyebrow?: string; title?: string; accent?: string; intro?: string; hidden?: boolean };
+
 const line = (value: unknown, max: number) => {
   const cleaned = clean(value);
   return typeof cleaned === "string" ? cleaned.replace(/\s+/g, " ").trim().slice(0, max) : "";

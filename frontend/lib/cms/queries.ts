@@ -17,6 +17,9 @@ const BODY = `body[]{
     _type == "figure" => ${IMAGE}
   }`;
 
+// The evidence demo's sample (studio/schemas/evidence.ts), on a page of its own and as a section.
+const EVIDENCE_SAMPLE = `role, applicant, resume[]{heading, lines}, requirements[]{_key, label, importance, keyword, status, note, quote, match}`;
+
 // Every page builder section's fields (studio/schemas/sections.ts). Each section only has its own kind's fields.
 const SECTION_FIELDS = `_key, _type, hidden, section, motion, appearance{background, align, width, motion, motionDirection, motionSequence, motionIntensity},
   eyebrow, title, accent, text, intro, columns, audience, mediaType, autoplay,
@@ -28,6 +31,7 @@ const SECTION_FIELDS = `_key, _type, hidden, section, motion, appearance{backgro
   "images": images[]{_key, ${IMAGE.slice(1, -1)}},
   "definitions": (definitions[]->{_id, term, shortDefinition, definition, sources})[defined(term) && defined(shortDefinition)],
   columnTitles, rows[]{_key, criterion, values}, sources,
+  ${EVIDENCE_SAMPLE},
   ${BODY},
   "video": video.asset->{url, mimeType}`;
 
@@ -70,6 +74,7 @@ export const NAVIGATION_QUERY = `*[_id == "navigation"][0]{
 export const HOME_PAGE_QUERY = `*[_id == "homePage"][0]{
   hero{eyebrow, title, accent, description, primaryCtaLabel, secondaryCtaLabel},
   howItWorks{eyebrow, title, intro, steps[]{title, text}},
+  evidence{eyebrow, title, accent, intro, ${EVIDENCE_SAMPLE}},
   audiences{
     eyebrow, title, intro,
     recruiters{line, "image": image${IMAGE}},
@@ -84,7 +89,9 @@ export const HOME_PAGE_QUERY = `*[_id == "homePage"][0]{
 }`;
 
 export const RECRUITERS_PAGE_QUERY = `*[_id == "recruitersPage"][0]{
-  eyebrow, title, intro, groups[]{title, items[]{name, text}}, primaryCtaLabel, secondaryCtaLabel, ${sectionsProjection("sections")}, ${FAQS}, ${SEO}
+  eyebrow, title, intro, groups[]{title, items[]{name, text}},
+  evidence{hidden, eyebrow, title, accent, intro, ${EVIDENCE_SAMPLE}},
+  primaryCtaLabel, secondaryCtaLabel, ${sectionsProjection("sections")}, ${FAQS}, ${SEO}
 }`;
 
 export const CANDIDATES_PAGE_QUERY = `*[_id == "candidatesPage"][0]{

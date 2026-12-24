@@ -1,11 +1,8 @@
 import { EvidenceDemo } from "@/components/site/evidence/EvidenceDemo";
 import { SectionIntro } from "@/components/site/SectionIntro";
 import { text } from "@/lib/cms/shape";
-import { usableSample, type CmsEvidenceSample } from "@/lib/evidence-demo";
+import { usableSample, type CmsEvidenceDemo } from "@/lib/evidence-demo";
 import { cn } from "@/lib/utils";
-
-/** The evidence demo's words and sample as the Marketing Studio writes them (studio/schemas/evidence.ts). */
-export type CmsEvidenceDemo = CmsEvidenceSample & { eyebrow?: string; title?: string; accent?: string; intro?: string; hidden?: boolean };
 
 export const EVIDENCE_DEFAULTS = {
   eyebrow: "Evidence, not keywords",

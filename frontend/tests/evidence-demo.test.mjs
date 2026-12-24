@@ -57,3 +57,14 @@ test("the editor's sample is used whole when it's usable, otherwise the built-in
   // One usable requirement isn't a comparison: the built-in sample instead.
   assert.equal(usableSample({ role: "Barista", resume: [{ heading: "Skills", lines: ["Espresso"] }], requirements: [{ label: "Espresso", status: "evidenced", note: "Listed." }] }), BUILT_IN_SAMPLE);
 });
+
+test("the Studio's evidence demo reaches the website: home page, For recruiters and the page builder", async () => {
+  const { HOME_PAGE_QUERY, RECRUITERS_PAGE_QUERY, LANDING_PAGE_QUERY } = await import("../lib/cms/queries.ts");
+  const { visibleSections } = await import("../lib/cms/sections.ts");
+  const sample = "requirements[]{_key, label, importance, keyword, status, note, quote, match}";
+  assert.match(HOME_PAGE_QUERY, /evidence\{eyebrow, title, accent, intro, role, applicant, resume\[\]\{heading, lines\}/);
+  assert.match(RECRUITERS_PAGE_QUERY, /evidence\{hidden, eyebrow/);
+  for (const query of [HOME_PAGE_QUERY, RECRUITERS_PAGE_QUERY, LANDING_PAGE_QUERY]) assert.ok(query.includes(sample));
+  const shown = visibleSections([{ _key: "e", _type: "evidenceSection", role: "Product Designer" }, { _key: "h", _type: "evidenceSection", hidden: true }]);
+  assert.deepEqual(shown.map((section) => section.path), ["e"]);
+});

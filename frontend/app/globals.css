@@ -555,6 +555,37 @@
   }
 }
 
+/* How it works (components/site/home/walkthrough): the rows of the screen that's on build in one after another, once
+   its window has come in and again at each move to another screen. Only a movement: each row's own style is where it
+   ends, so a still page shows them as they are. */
+@keyframes build-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.5rem, 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cms-site[data-motion="on"] [data-revealed] [aria-hidden="false"] [data-build] > * {
+    animation: build-in 560ms var(--motion-ease) both;
+    animation-delay: calc(140ms + var(--build-index, 0) * 75ms);
+    &:where([data-still] *) {
+      animation: none;
+    }
+  }
+  [data-build] > :nth-child(2) {
+    --build-index: 1;
+  }
+  [data-build] > :nth-child(3) {
+    --build-index: 2;
+  }
+  [data-build] > :nth-child(4) {
+    --build-index: 3;
+  }
+  [data-build] > :nth-child(n + 5) {
+    --build-index: 4;
+  }
+}
+
 /* The evidence demo (components/site/evidence): a highlighter drawn across a quoted passage, and the keyword filter's
    scan down the résumé. Each element's own style is its end state, so with motion off they simply show. */
 @keyframes highlight-in {

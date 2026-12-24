@@ -7,6 +7,7 @@ import { WALKTHROUGH_SLIDES } from "@/components/site/home/walkthrough/slides";
 import { SectionIntro } from "@/components/site/SectionIntro";
 import { filled, list, text } from "@/lib/cms/shape";
 import type { HomePageContent } from "@/lib/cms/types";
+import { reveal } from "@/lib/motion";
 import type { ExperienceId } from "@/lib/experiences";
 import { cn } from "@/lib/utils";
 
@@ -116,6 +117,7 @@ export function HowItWorks({ experience, content }: { experience: ExperienceId; 
                   aria-controls={`${base}-panel-${position}`}
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setIndex(position)}
+                  {...reveal("rise", 1 + position)}
                   className="group relative block w-full cursor-pointer border-b border-border py-5 text-left"
                 >
                   <span
@@ -141,8 +143,8 @@ export function HowItWorks({ experience, content }: { experience: ExperienceId; 
             })}
           </div>
 
-          {/* The window, sliding between the screens. */}
-          <div className="order-1 lg:order-2">
+          {/* The window, sliding between the screens. It comes in first; each screen's rows build as it comes on. */}
+          <div className="order-1 lg:order-2" {...reveal("zoom")}>
             <div className="rounded-[22px] border border-surface-raised/70 bg-mist-deep/60 p-3 shadow-[0_30px_60px_-40px_rgb(11_50_60/0.35)] sm:p-4">
               <div className="flex items-center justify-between px-1.5 pb-3 text-[12px] text-stone">
                 <span className="flex items-center gap-2">

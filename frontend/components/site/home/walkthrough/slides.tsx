@@ -8,6 +8,7 @@ import type { ExperienceId } from "@/lib/experiences";
  * The walkthrough's screens (How it works): three for the home page, following a candidate (roles, résumé match,
  * applications), and three for Business HQ, following an employer (a job draft, applicants' evidence, updates). Each
  * is a drawing with sample content, read out as one picture with a description; the section says it's illustrative.
+ * The rows of a screen's list (data-build) build in one after another each time it comes on (globals.css).
  */
 
 const CANDIDATE_NAV: readonly WindowNavItem[] = [
@@ -44,7 +45,7 @@ const CANDIDATE_SLIDES: Slide[] = [
     screen: (
       <AppWindow nav={CANDIDATE_NAV} active="Find jobs">
         <WindowHeading label="Your job feed" title="Roles for you" line="Relevant opportunities, all in one place." />
-        <div className="mt-4 flex flex-col gap-2">
+        <div data-build className="mt-4 flex flex-col gap-2">
           <WindowRow initials="LS" title="Electrical Apprentice" line="Lone Star Electric · Fort Worth, TX" tag="Career site" />
           <WindowRow initials="AR" title="Firefighter Trainee" line="City of Arlington · Arlington, TX" tag="Career site" />
           <WindowRow initials="SA" title="Staff Accountant" line="Example opportunity · Dallas, TX" tag="Saved" tone="neutral" />
@@ -57,7 +58,7 @@ const CANDIDATE_SLIDES: Slide[] = [
     screen: (
       <AppWindow nav={CANDIDATE_NAV} active="Résumé match">
         <WindowHeading label="Résumé match" title="Electrical Apprentice" line="What they ask for, beside your résumé. No scores." />
-        <div className="mt-3 rounded-[10px] border border-border bg-surface px-3">
+        <div data-build className="mt-3 rounded-[10px] border border-border bg-surface px-3">
           <Evidence ask="OSHA 10 training" found="Listed under Certifications" met />
           <Evidence ask="Hand and power tools" found="2 years of residential work" met />
           <Evidence ask="Valid driver’s license" found="Not mentioned in your résumé" met={false} />
@@ -70,7 +71,7 @@ const CANDIDATE_SLIDES: Slide[] = [
     screen: (
       <AppWindow nav={CANDIDATE_NAV} active="Applications">
         <WindowHeading label="Your applications" title="Where things stand" line="Every application, with what happens next." />
-        <div className="mt-4 flex flex-col gap-2">
+        <div data-build className="mt-4 flex flex-col gap-2">
           <WindowRow initials="LS" title="Electrical Apprentice" line="Interview on Mon 17 · confirm your time" tag="Interview" />
           <WindowRow initials="AR" title="Firefighter Trainee" line="The team is reviewing applications" tag="In review" tone="caution" />
           <WindowRow initials="SA" title="Staff Accountant" line="Applied 2 days ago" tag="Applied" tone="neutral" />
@@ -86,7 +87,7 @@ const EMPLOYER_SLIDES: Slide[] = [
     screen: (
       <AppWindow nav={EMPLOYER_NAV} active="Jobs">
         <WindowHeading label="Job draft · Ready for review" title="Weekend cashier" line="Written from: “cashier, $16 an hour, weekends”." />
-        <div className="mt-3 rounded-[10px] border border-border bg-surface p-3">
+        <div data-build className="mt-3 rounded-[10px] border border-border bg-surface p-3">
           <p className="text-[11px] text-stone">Part-time · Saturdays and Sundays · $16 an hour · On-site</p>
           <ul className="mt-2 flex flex-col gap-1 text-[11.5px] text-charcoal">
             <li>· Greet customers and take payments</li>
@@ -106,7 +107,7 @@ const EMPLOYER_SLIDES: Slide[] = [
     screen: (
       <AppWindow nav={EMPLOYER_NAV} active="Applicants">
         <WindowHeading label="Applicants · Weekend cashier" title="See the real ones" line="Evidence from each applicant’s own words." />
-        <div className="mt-3 flex flex-col gap-2">
+        <div data-build className="mt-3 flex flex-col gap-2">
           {[
             { initials: "MA", name: "Applicant A", weekends: true, service: true },
             { initials: "JO", name: "Applicant B", weekends: true, service: false },
@@ -130,7 +131,7 @@ const EMPLOYER_SLIDES: Slide[] = [
     screen: (
       <AppWindow nav={EMPLOYER_NAV} active="Messages">
         <WindowHeading label="Drafted update · Waiting for you" title="Keep everyone informed" line="Updates are drafted at each stage. You send them." />
-        <div className="mt-3 rounded-[10px] border border-border bg-surface p-3">
+        <div data-build className="mt-3 rounded-[10px] border border-border bg-surface p-3">
           <p className="flex items-center gap-1.5 text-[11px] text-stone">
             <Mail className="size-3" aria-hidden /> To Applicant A · Weekend cashier
           </p>

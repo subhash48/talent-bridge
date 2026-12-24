@@ -115,6 +115,41 @@ Short and purposeful: 180–300ms for UI, up to 650ms for the walkthrough's slid
 Bobby floats and blinks. `prefers-reduced-motion` stops every loop and turns transitions into cuts (global rule in
 `globals.css`); Meet Bobby skips its typing.
 
+**The marketing pages' motion system** (`lib/motion.ts`, `components/motion/`, the motion block of `globals.css`). It is
+CSS first. The marketing root (`.cms-site`) carries Design & Branding's settings as data attributes: `data-motion`,
+`-intensity`, `-speed`, `-scroll`, `-mobile`, `-demos`. Each part says how it comes in:
+
+- `reveal(kind, index)` as it scrolls into view, `enter(kind, index)` as the page loads, and `listPart(index)` for the
+  rows under a page's opening (the first rows with the page, the rest on scroll). Kinds: `rise`, `fade`, `left`,
+  `right`, `zoom`, `unveil` (a headline wiped in from the top). `index` is its place in a sequence, capped at 12.
+- `SectionIntro` brings its three parts in on its own: label, headline (unveil), paragraph. On a page's own opening
+  (h1) the label rises in as the page loads, and the headline and paragraph, the page's largest text, are there at the
+  first paint and only settle into place (`enter("settle")`), so a fade never holds back the largest paint (LCP).
+  Headline accents (`data-accent`) light up from the headline's colour (`--accent-from` on dark panels).
+- `MotionRuntime` (one per page) hides nothing until it runs. It marks parts already on screen as there at once, so
+  there's no flash, and brings the rest in once with an IntersectionObserver. Chosen "With the scroll", supporting
+  browsers use `animation-timeline: view()` instead.
+- `data-still` on a wrapper keeps everything inside still (a section set to no motion, a home layout item set to Still,
+  the Studio's preview by default).
+- Demonstrations (the evidence demo, Meet Bobby's first conversation, page builder videos set to play on their own) ask
+  `demosMayPlay()` first: not with reduced motion, inside `data-still`, or with demonstrations set to wait for a click.
+  They play only on screen (`useOnScreen`), pause with the tab hidden, and always have a way to replay or pause.
+- Small pieces built on the same rules: How it works' screen rows build in (`data-build`), the ecosystem path and the
+  closing orbits draw, FAQ answers open to their height (`::details-content`, `interpolate-size`), the header link
+  underline, the phone menu unfolding, marketing buttons' one-pixel lift (`ui-button`, inside `.cms-site` only), pricing's
+  sliding period switch, the blog's reading line (`animation-timeline: scroll()`).
+
+Rules: only `opacity`, `transform`, `clip-path` and stroke offsets move (no layout shift); a card (`sky-card`) fades in
+where it stands, since moving whole cards as a page loads blocked it in the lab; no scroll hijacking, no
+parallax on text, no new loops (Bobby and the hero's demo are the only ones); every motion has a still equivalent; content changes
+never need a motion change.
+
+**The evidence demo** (`components/site/evidence/`, `lib/evidence-demo.ts`) is the site's signature piece. One
+fictional application is read first by a keyword filter, which the site runs on the résumé itself and which finds two of
+five words. Hirvello's reading follows: it quotes the résumé lines, uses the product's own status words and notes (the
+built-in sample was run through the backend's evidence engine), and never shows a score. It plays once when seen, then
+rests on Hirvello's reading. With reduced motion it simply shows that reading.
+
 The home page hero's laptop plays a 20-second product demo on its display, and only the display moves: the laptop,
 the cup and the page stay still, and nothing in the hero animates in. The demo shows the recruiter workspace as it is
 (each step is mapped to its code in `media/hero-demo/README.md`, which also says how to render it). It is silent and
@@ -139,7 +174,8 @@ portraits in the hero's product demo, as sample people with invented names (`med
 
 ## Honesty
 
-- Demos are labelled illustrative. Sample people are "Applicant A" or role-only, never invented customers.
+- Demos are labelled illustrative. Sample people are "Applicant A" or role-only, never invented customers. The evidence
+  demo's sample is fictional and says only what the résumé shows, in the product's own words.
 - No invented prices, metrics, scores, testimonials or logos. Hirvello is free during the beta; say so, nothing more.
 - Bobby never acts on his own in any copy: a person approves every post, message and decision.
 

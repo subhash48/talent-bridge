@@ -505,7 +505,7 @@
 
   /* A headline's teal words light up just after it arrives: the evidence, highlighted. */
   :root[data-motion-ready="once"] .cms-site[data-motion="on"] [data-reveal]:not([data-revealed]) [data-accent] {
-    color: var(--color-ink);
+    color: var(--accent-from, var(--color-ink));
   }
   :root[data-motion-ready="once"] .cms-site[data-motion="on"] [data-reveal][data-revealed="in"] [data-accent] {
     transition: color 900ms var(--motion-ease) calc(var(--reveal-delay) + var(--motion-duration) * 0.5);
@@ -542,9 +542,28 @@
   }
 }
 
+/* From the headline's own colour: ink on the light page, the panel's pale text on deep teal (--accent-from). */
 @keyframes accent-in {
   from {
-    color: var(--color-ink);
+    color: var(--accent-from, var(--color-ink));
+  }
+}
+
+/* The closing panel's orbits (components/site/home/ClosingCta), drawn around Bobby once the panel has come in. */
+@keyframes orbit-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.closing-orbit {
+  stroke-dasharray: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cms-site[data-motion="on"] [data-revealed] .closing-orbit {
+    animation: orbit-draw 1800ms var(--motion-ease) both;
+    &:where([data-still] *) {
+      animation: none;
+    }
   }
 }
 

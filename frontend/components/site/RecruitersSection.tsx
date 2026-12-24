@@ -7,6 +7,7 @@ import { Section, subheading } from "@/components/site/Section";
 import { buttonStyles } from "@/components/ui/Button";
 import { loginPath } from "@/lib/auth";
 import { DEMO_BOOKING_URL } from "@/lib/booking";
+import { enter, reveal } from "@/lib/motion";
 import { filled, list, text } from "@/lib/cms/shape";
 import { RECRUITER_EVIDENCE_DEFAULTS } from "@/lib/evidence-demo";
 import type { RecruitersPageContent } from "@/lib/cms/types";
@@ -85,7 +86,7 @@ export function RecruitersSection({ content }: { content?: RecruitersPageContent
     >
       <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-10">
         {groups.map(({ title, items }, index) => (
-          <section key={title} aria-labelledby={`recruiters-group-${index}`} className="reveal">
+          <section key={title} aria-labelledby={`recruiters-group-${index}`} {...enter("rise", 3 + index)}>
             <h2 id={`recruiters-group-${index}`} className={`border-b border-ink/[0.16] pb-3 ${subheading}`}>
               {title}
             </h2>
@@ -105,13 +106,17 @@ export function RecruitersSection({ content }: { content?: RecruitersPageContent
         <EvidenceSection inset id="recruiters-evidence" content={content?.evidence} defaults={RECRUITER_EVIDENCE_DEFAULTS} className="mt-20 border-t border-ink/[0.16] pt-12 sm:mt-24" />
       )}
       <section aria-labelledby="recruiters-onboarding" className="mt-16 border-t border-ink/[0.16] pt-8">
-        <h2 id="recruiters-onboarding" className={subheading}>
+        <h2 id="recruiters-onboarding" {...reveal("rise")} className={subheading}>
           How your team gets started
         </h2>
+        {/* The four steps in order, each number arriving just before its words. */}
         <ol className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {ONBOARDING_STEPS.map((step, index) => (
-            <li key={step.title} className="flex gap-3">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[13px] font-semibold text-brand-ink">
+            <li key={step.title} {...reveal("rise", 1 + index)} className="flex gap-3">
+              <span
+                {...reveal("zoom", 1 + index)}
+                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[13px] font-semibold text-brand-ink"
+              >
                 {index + 1}
               </span>
               <span>
@@ -122,7 +127,7 @@ export function RecruitersSection({ content }: { content?: RecruitersPageContent
           ))}
         </ol>
       </section>
-      <div className="mt-12 flex flex-wrap gap-3" data-testid="recruiters-cta">
+      <div className="mt-12 flex flex-wrap gap-3" data-testid="recruiters-cta" {...reveal("rise")}>
         <a href={DEMO_BOOKING_URL} {...NEW_TAB} className={buttonStyles({ size: "lg" })}>
           {text(content?.primaryCtaLabel, RECRUITERS_DEFAULTS.primaryCtaLabel)}
           <ArrowUpRight aria-hidden />

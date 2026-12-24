@@ -399,7 +399,14 @@ export const mediaSection = defineType({
       initialValue: "image",
       options: { list: [{ title: "A picture", value: "image" }, { title: "A video", value: "video" }], layout: "radio", direction: "horizontal" },
     }),
-    imageField("image", "Picture", { caption: true, description: "For a video, this is its poster: the frame shown before it plays, and its size." }),
+    imageField("image", "Picture", {
+      caption: true,
+      description: "For a video, this is its poster: the frame shown before it plays, its size, and the still picture for visitors who ask for less motion.",
+    }),
+    imageField("mobileImage", "Picture for phones (optional)", {
+      required: false,
+      description: "Phones (under 768 pixels wide) see this still picture instead, for example a taller crop, or a lighter page than a video. Leave it empty to show the same everywhere.",
+    }),
     defineField({
       name: "video",
       title: "Video",
@@ -416,7 +423,8 @@ export const mediaSection = defineType({
       type: "boolean",
       initialValue: false,
       hidden: ({ parent }) => (parent as { mediaType?: string } | undefined)?.mediaType !== "video",
-      description: "Otherwise it waits for the play button. Never plays by itself for visitors who ask for less motion.",
+      description:
+        "Only while it's on screen, with a pause button over its corner. Otherwise it waits for the play button. Never plays by itself for visitors who ask for less motion or to save data, or when Design & Branding has demonstrations wait for a click.",
     }),
     ...look,
   ],

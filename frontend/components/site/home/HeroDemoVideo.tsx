@@ -3,6 +3,7 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
+import { useDemoAutoplay } from "@/components/motion/playback";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 
@@ -16,17 +17,16 @@ function whenIdle(callback: () => void): () => void {
   return () => window.clearTimeout(id);
 }
 
-const savesData = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
-
 /**
  * The product demo on the hero laptop's display: 20 seconds of the recruiter workspace, silent and looping, in the
  * display's own perspective (media/hero-demo renders it). It plays over the picture of its first frame and fades in
  * once it runs, so nothing jumps.
  *
- * Not at all for reduced motion, nor when the browser asks to save data: the picture stays. Otherwise it is fetched
- * after the page has loaded, once the browser is idle and the laptop is on or near the screen, so it never competes
- * with the page itself. It pauses off screen and in a background tab, and the button under the laptop pauses it for
- * good (WCAG 2.2.2): it plays again only when asked.
+ * Not at all for reduced motion: the picture stays. When the browser asks to save data, or Design & Branding has
+ * product demonstrations wait for a click, the picture stays with a play button on it. Otherwise it is fetched after
+ * the page has loaded, once the browser is idle and the laptop is on or near the screen, so it never competes with the
+ * page itself. It pauses off screen and in a background tab, and the button under the laptop pauses it for good (WCAG
+ * 2.2.2): it plays again only when asked.
  */
 export function HeroDemoVideo({ screen, clipPath }: { screen: CSSProperties; clipPath: string }) {
   // False on the server and while hydrating: the page starts with the picture alone.
@@ -36,11 +36,13 @@ export function HeroDemoVideo({ screen, clipPath }: { screen: CSSProperties; cli
   const [paused, setPaused] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  // Whether it may start by itself (lib/motion: the site's choice, saving data); otherwise it waits for the button.
+  const auto = useDemoAutoplay(box);
   const shown = motion && wanted;
 
   useEffect(() => {
     const element = box.current;
-    if (!motion || !element || savesData()) return;
+    if (!motion || !element || !auto) return;
     let observer: IntersectionObserver | undefined;
     let cancelIdle = () => {};
     const watch = () => {
@@ -63,7 +65,7 @@ export function HeroDemoVideo({ screen, clipPath }: { screen: CSSProperties; cli
       cancelIdle();
       observer?.disconnect();
     };
-  }, [motion]);
+  }, [motion, auto]);
 
   useEffect(() => {
     const element = video.current;
@@ -116,6 +118,17 @@ export function HeroDemoVideo({ screen, clipPath }: { screen: CSSProperties; cli
           </video>
         )}
       </div>
+      {motion && !auto && !wanted && (
+        <button
+          type="button"
+          onClick={() => setWanted(true)}
+          aria-label="Play the product demo"
+          title="Play the demo"
+          className="absolute bottom-[3%] left-[2.5%] grid size-8 cursor-pointer place-items-center rounded-full border border-ink/10 bg-surface-raised/85 text-ink shadow-soft backdrop-blur-sm transition-colors duration-200 hover:bg-surface-raised"
+        >
+          <Play aria-hidden className="ml-px size-3.5 fill-current" strokeWidth={0} />
+        </button>
+      )}
       {shown && running && (
         <button
           type="button"

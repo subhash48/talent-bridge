@@ -172,11 +172,17 @@ function Media(props: PartProps) {
   const height = dimensions ? Math.round((dimensions.height / dimensions.width) * width) : 900;
   const video = section.mediaType === "video" || section.mediaType?.startsWith("video") ? section.video : null;
   const poster = hasImage(image) ? (imageUrl(image, width) ?? undefined) : undefined;
+  // Phones see the editor's still picture for phones instead, when there is one (sized from its own proportions).
+  const phone = hasImage(section.mobileImage) ? section.mobileImage : null;
+  const phoneDimensions = phone?.asset?.metadata?.dimensions;
+  const phoneHeight = phoneDimensions ? Math.round((phoneDimensions.height / phoneDimensions.width) * 900) : 1200;
   return (
     <>
       <Headline {...props} />
       <Lede value={section.text} appearance={appearance} motion={motion} />
       <figure {...motion(2)} className={cn((section.title || section.text) && "mt-10")}>
+        {phone && <Picture image={phone} width={900} height={phoneHeight} sizes="100vw" className="md:hidden" />}
+        <div className={cn(phone && "max-md:hidden")}>
         {video?.url && poster ? (
           section.autoplay ? (
             <AutoplayVideo src={video.url} type={video.mimeType} poster={poster} label={image?.alt ?? section.title ?? "Video"} width={width} height={height} />
@@ -188,6 +194,7 @@ function Media(props: PartProps) {
         ) : (
           <Picture image={image} width={width} height={height} sizes="(min-width: 1320px) 1200px, 100vw" />
         )}
+        </div>
         {image?.caption?.trim() && <figcaption className="mt-3 text-[0.875rem] text-stone">{image.caption}</figcaption>}
       </figure>
     </>

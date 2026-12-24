@@ -176,6 +176,8 @@ export type CmsSection = {
   mediaType?: string;
   autoplay?: boolean;
   image?: CmsImage;
+  /** A media section's still picture for phones. */
+  mobileImage?: CmsImage;
   images?: (CmsImage & { _key?: string })[];
   primaryCta?: CmsCta;
   secondaryCta?: CmsCta;

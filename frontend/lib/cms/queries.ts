@@ -20,7 +20,7 @@ const BODY = `body[]{
 // Every page builder section's fields (studio/schemas/sections.ts). Each section only has its own kind's fields.
 const SECTION_FIELDS = `_key, _type, hidden, section, motion, appearance{background, align, width, motion, motionDirection, motionSequence, motionIntensity},
   eyebrow, title, accent, text, intro, columns, audience, mediaType, autoplay,
-  "image": image${IMAGE},
+  "image": image${IMAGE}, "mobileImage": mobileImage${IMAGE},
   primaryCta${CTA}, secondaryCta${CTA},
   items[]{_key, title, text},
   "faqs": (faqs[]->{_id, question, shortAnswer, answer, reviewedAt})[defined(question) && defined(answer)],

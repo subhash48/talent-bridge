@@ -16,6 +16,7 @@ import { hirvelloTheme } from "./configuration/theme";
 import { isAdministrator } from "./configuration/workflow";
 import { schemaTypes } from "./schemas";
 import { administrationTool } from "./tools/AdministrationTool";
+import { seoManagerTool } from "./tools/SeoManagerTool";
 
 /**
  * Hirvello Marketing Studio (studio.hirvello.com): where the marketing team edits the public website's words,
@@ -42,7 +43,7 @@ export default defineConfig({
 
   // Administration is everyone's (read-only unless you're an Administrator); the query playground is for administrators.
   tools: (previous, { currentUser }) => {
-    const tools = [...previous, administrationTool];
+    const tools = [...previous, seoManagerTool, administrationTool];
     return isAdministrator(currentUser?.roles) ? tools : tools.filter((tool) => tool.name !== "vision");
   },
 

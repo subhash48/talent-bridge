@@ -2,9 +2,10 @@
 
 import { ArrowRight, ArrowUpRight, Check, LoaderCircle, RotateCw, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { BobbyAvatar } from "@/components/bobby/Bobby";
+import { demosMayPlay } from "@/components/motion/playback";
 import { HirvelloMark } from "@/components/shared/HirvelloLogo";
 import { PRODUCT_LINK } from "@/components/site/nav";
 import { panelLabel, SectionIntro } from "@/components/site/SectionIntro";
@@ -12,6 +13,7 @@ import { BOBBY_SCENARIOS, type ScenarioId, type ScenarioStep } from "@/lib/bobby
 import { text } from "@/lib/cms/shape";
 import type { HomePageContent } from "@/lib/cms/types";
 import { typingDelay } from "@/lib/experiences";
+import { reveal } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /** Where a sample conversation is: Bobby thinking, typing his reply, or done and waiting for the person. */
@@ -65,6 +67,7 @@ export function MeetBobby({ initial, content }: { initial: ScenarioId; content?:
   const [decision, setDecision] = useState<Decision>(null);
   const base = useId();
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const frame = useRef<HTMLDivElement>(null);
   const item = BOBBY_SCENARIOS[active];
 
   const play = (next: number) => {
@@ -104,6 +107,28 @@ export function MeetBobby({ initial, content }: { initial: ScenarioId; content?:
     }
   }, [phase, run, active]);
 
+  // The first conversation plays once by itself when the window scrolls into view, unless it was already on screen,
+  // the visitor has played one, or the site's motion settings say demonstrations wait for a click.
+  const playWhenSeen = useEffectEvent(() => {
+    if (run === 0) play(active);
+  });
+  useEffect(() => {
+    const node = frame.current;
+    if (!node || !demosMayPlay(node)) return;
+    const box = node.getBoundingClientRect();
+    if (box.top < window.innerHeight && box.bottom > 0) return;
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        seen.disconnect();
+        playWhenSeen();
+      },
+      { threshold: 0.35 },
+    );
+    seen.observe(node);
+    return () => seen.disconnect();
+  }, []);
+
   const states: StepState[] = [
     phase === "asking" ? "working" : "done",
     phase === "ready" ? "done" : phase === "replying" ? "working" : "pending",
@@ -132,7 +157,7 @@ export function MeetBobby({ initial, content }: { initial: ScenarioId; content?:
           intro={text(content?.intro, "Tell Bobby what you need in plain language. See the work behind each suggestion, and decide what happens next.")}
         />
 
-        <div className="mt-14 overflow-hidden rounded-[18px] border border-border bg-surface-raised shadow-window lg:mt-16">
+        <div ref={frame} {...reveal("rise")} className="mt-14 overflow-hidden rounded-[18px] border border-border bg-surface-raised shadow-window lg:mt-16">
           <div className="flex h-12 items-center justify-between border-b border-border px-5">
             <p className="flex items-center gap-2 text-[13px] text-ink">
               <HirvelloMark className="h-3.5" />

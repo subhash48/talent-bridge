@@ -32,10 +32,13 @@ export type ButtonSize = keyof typeof SIZES;
 
 type StyleOptions = { variant?: ButtonVariant; size?: ButtonSize; className?: string };
 
-/** Button classes, also used to style links that look like buttons. */
+/**
+ * Button classes, also used to style links that look like buttons. `ui-button` marks it for the marketing pages' small
+ * lift on hover and settle on press (globals.css, only inside .cms-site); the product's own screens don't move.
+ */
 export function buttonStyles({ variant = "primary", size = "md", className }: StyleOptions = {}) {
   return cn(
-    "inline-flex shrink-0 items-center justify-center font-medium tracking-[-0.005em] whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out select-none active:scale-[0.98] disabled:pointer-events-none disabled:not-aria-busy:opacity-50 [&_svg]:shrink-0",
+    "ui-button inline-flex shrink-0 items-center justify-center font-medium tracking-[-0.005em] whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out select-none active:scale-[0.98] disabled:pointer-events-none disabled:not-aria-busy:opacity-50 [&_svg]:shrink-0",
     VARIANTS[variant],
     SIZES[size],
     className,

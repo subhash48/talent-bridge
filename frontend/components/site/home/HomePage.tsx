@@ -20,14 +20,14 @@ import { SkipLink } from "@/components/site/SitePage";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { socialLinks } from "@/components/site/social";
 import { cmsConfig, siteUrl } from "@/lib/cms/config";
-import { getNavigation } from "@/lib/cms/content";
+import { getDesignSettings, getNavigation } from "@/lib/cms/content";
 import { isPreview } from "@/lib/cms/fetch";
 import { footerColumnsFrom, headerLinksFrom } from "@/lib/cms/navigation";
 import { homeLayout, type HomeBuiltIn } from "@/lib/cms/sections";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/cms/json-ld";
 import type { HomePageContent, SiteSettings } from "@/lib/cms/types";
 import { EXPERIENCES, type ExperienceId } from "@/lib/experiences";
-import { DEFAULT_MOTION, motionAttributes } from "@/lib/motion";
+import { motionAttributes, motionSettings } from "@/lib/motion";
 
 /**
  * The home page (/) and Business HQ (/business), as approved in December 2026: the hero with a laptop playing the
@@ -57,11 +57,11 @@ export async function HomePage({
   const profiles = [...(settings?.sameAs ?? []), ...socialLinks().map((link) => link.href)];
   const editing = await isPreview();
   const preview = main && editing;
-  const navigation = await getNavigation();
+  const [navigation, design] = await Promise.all([getNavigation(), getDesignSettings()]);
   const layoutAttribute = (key: string) =>
     createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: "homePage", type: "homePage", path: `layout[_key=="${key}"]` }).toString();
   return (
-    <div className="cms-site home-sky flex min-h-dvh flex-col" {...motionAttributes(DEFAULT_MOTION, { preview: editing })}>
+    <div className="cms-site home-sky flex min-h-dvh flex-col" {...motionAttributes(motionSettings(design), { preview: editing })}>
       <DesignTokens />
       <MotionRuntime />
       <SkipLink />

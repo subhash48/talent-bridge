@@ -10,7 +10,10 @@
  */
 import { stegaClean } from "@sanity/client/stega";
 
-export type DesignSettings = {
+import type { MotionFields } from "@/lib/motion";
+
+/** Design & Branding as the query returns it: the tokens here, and the motion choices lib/motion.ts reads. */
+export type DesignSettings = MotionFields & {
   brandColor?: string;
   heroTone?: string;
   pageBackground?: string;

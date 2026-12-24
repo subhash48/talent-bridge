@@ -5,10 +5,10 @@ import { PreviewBar } from "@/components/cms/PreviewBar";
 import { MotionRuntime } from "@/components/motion/MotionRuntime";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { getNavigation } from "@/lib/cms/content";
+import { getDesignSettings, getNavigation } from "@/lib/cms/content";
 import { isPreview } from "@/lib/cms/fetch";
 import { footerColumnsFrom, headerLinksFrom } from "@/lib/cms/navigation";
-import { DEFAULT_MOTION, motionAttributes } from "@/lib/motion";
+import { motionAttributes, motionSettings } from "@/lib/motion";
 
 /** The first stop for a keyboard: hidden until focused, then a pill at the top left that jumps past the header. */
 export function SkipLink() {
@@ -28,9 +28,9 @@ export function SkipLink() {
  * site's motion (lib/motion.ts), which MotionRuntime starts; in the Studio's Preview the page stays still.
  */
 export async function SitePage({ children, previewPath }: { children: ReactNode; previewPath?: string }) {
-  const [navigation, preview] = await Promise.all([getNavigation(), isPreview()]);
+  const [navigation, preview, design] = await Promise.all([getNavigation(), isPreview(), getDesignSettings()]);
   return (
-    <div className="cms-site sky-backdrop flex min-h-dvh flex-col" {...motionAttributes(DEFAULT_MOTION, { preview })}>
+    <div className="cms-site sky-backdrop flex min-h-dvh flex-col" {...motionAttributes(motionSettings(design), { preview })}>
       <DesignTokens />
       <MotionRuntime />
       <SkipLink />

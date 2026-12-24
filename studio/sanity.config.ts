@@ -16,6 +16,7 @@ import { hirvelloTheme } from "./configuration/theme";
 import { isAdministrator } from "./configuration/workflow";
 import { schemaTypes } from "./schemas";
 import { administrationTool } from "./tools/AdministrationTool";
+import { aeoManagerTool } from "./tools/AeoManagerTool";
 import { seoManagerTool } from "./tools/SeoManagerTool";
 
 /**
@@ -43,7 +44,7 @@ export default defineConfig({
 
   // Administration is everyone's (read-only unless you're an Administrator); the query playground is for administrators.
   tools: (previous, { currentUser }) => {
-    const tools = [...previous, seoManagerTool, administrationTool];
+    const tools = [...previous, seoManagerTool, aeoManagerTool, administrationTool];
     return isAdministrator(currentUser?.roles) ? tools : tools.filter((tool) => tool.name !== "vision");
   },
 

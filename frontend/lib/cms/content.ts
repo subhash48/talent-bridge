@@ -10,6 +10,7 @@ import {
   DESIGN_QUERY,
   HOME_PAGE_QUERY,
   LANDING_PAGE_QUERY,
+  LLMS_QUERY,
   LANDING_SLUGS_QUERY,
   NAVIGATION_QUERY,
   POST_QUERY,
@@ -25,6 +26,7 @@ import {
   SMALL_BUSINESS_PAGE_QUERY,
 } from "@/lib/cms/queries";
 import type { DesignSettings } from "@/lib/cms/design";
+import type { LlmsContent } from "@/lib/cms/llms";
 import type { CmsNavigation } from "@/lib/cms/navigation";
 import { isRedirectSource, redirectTarget, type CmsRedirect } from "@/lib/cms/redirects";
 import type { RobotsSettings } from "@/lib/cms/sitemap";
@@ -82,6 +84,8 @@ export async function routeMetadata(path: string, fallback: { title: string; des
   const [seo, settings] = await Promise.all([getRouteSeo(path), getSiteSettings()]);
   return buildMetadata({ path, fallback, seo, settings });
 }
+
+export const getLlmsContent = cache(() => cmsFetch<NonNullable<LlmsContent>>(LLMS_QUERY, {}, "llms.txt"));
 
 export const getSitemapContent = cache(() =>
   cmsFetch<{ posts: { slug: string; updatedAt?: string }[]; landings: { slug: string; updatedAt?: string }[]; hidden: { _id: string; route?: string }[] }>(

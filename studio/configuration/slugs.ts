@@ -6,7 +6,7 @@
 
 export const RESERVED_SLUGS = [
   // The website's own pages and the product's areas (frontend/app).
-  "about", "account", "admin", "api", "auth", "blog", "business", "candidate", "contact", "demo", "for-candidates", "for-recruiters",
+  "about", "account", "admin", "api", "auth", "blog", "llms.txt", "business", "candidate", "contact", "demo", "for-candidates", "for-recruiters",
   "for-small-businesses", "forgot-password", "gigs", "healthz", "hire", "invite", "jobs", "login", "onboarding", "pricing", "privacy",
   "product", "recruiter", "reset-password", "signin", "signup", "start", "terms", "welcome",
   // Old addresses that redirect (frontend/next.config.ts).

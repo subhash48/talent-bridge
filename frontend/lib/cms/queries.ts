@@ -147,6 +147,16 @@ export const POST_QUERY = `*[${LIVE_POST} && slug.current == $slug][0]{
   ${SEO}
 }`;
 
+// /llms.txt (lib/cms/llms.ts): the public, indexable content in brief, for AI assistants.
+export const LLMS_QUERY = `{
+  "settings": *[_id == "siteSettings"][0]{organizationName, "summary": defaultSeo.description, "aiCrawlers": robots.aiCrawlers},
+  "hidden": *[(_id in ["homePage", "recruitersPage", "candidatesPage", "smallBusinessPage", "pricingPage"] || _type == "routeSeo") && seo.noIndex == true]{_id, route},
+  "landings": *[_type == "landingPage" && defined(slug.current) && seo.noIndex != true] | order(title asc)[0...50]{title, "slug": slug.current, "description": seo.description},
+  "posts": *[${LIVE_POST} && seo.noIndex != true] | order(publishedAt desc)[0...50]{title, "slug": slug.current, excerpt},
+  "definitions": *[_type == "definition" && defined(term) && defined(shortDefinition)] | order(term asc)[0...50]{term, shortDefinition},
+  "faqs": *[_type == "faq" && defined(question) && defined(answer)] | order(question asc)[0...50]{question, shortAnswer, answer}
+}`;
+
 export const POST_SLUGS_QUERY = `*[${LIVE_POST}].slug.current`;
 
 export const SITEMAP_QUERY = `{

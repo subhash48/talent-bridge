@@ -63,10 +63,15 @@ const usable = (items: Dated[] | undefined) => (items ?? []).filter((item): item
 // A landing page's address can't be one of the website's own (the Studio refuses those); checked again here.
 const OWN_FIRST_SEGMENTS = new Set([...PUBLIC_PAGES, "/blog", ...PRIVATE_PATHS].map((path) => path.split("/")[1]).filter(Boolean));
 
-export function sitemapEntries(content: SitemapContent, base: string): MetadataRoute.Sitemap {
-  const hidden = new Set(
-    (content?.hidden ?? []).map((doc) => (doc.route ? doc.route : doc._id ? PAGE_DOCUMENTS[doc._id.replace(/^drafts\./, "")] : undefined)).filter(Boolean),
+/** The paths an editor hid from search engines, from the documents marked noIndex. */
+export function hiddenPaths(hidden: { _id?: string; route?: string }[] | undefined): Set<string> {
+  return new Set(
+    (hidden ?? []).map((doc) => (doc.route ? doc.route : doc._id ? PAGE_DOCUMENTS[doc._id.replace(/^drafts\./, "")] : undefined)).filter((path): path is string => Boolean(path)),
   );
+}
+
+export function sitemapEntries(content: SitemapContent, base: string): MetadataRoute.Sitemap {
+  const hidden = hiddenPaths(content?.hidden);
   const posts = usable(content?.posts);
   const landings: MetadataRoute.Sitemap = usable(content?.landings)
     .filter((landing) => !OWN_FIRST_SEGMENTS.has(landing.slug))

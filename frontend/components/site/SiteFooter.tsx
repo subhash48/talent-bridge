@@ -23,6 +23,7 @@ import {
 } from "@/components/site/nav";
 import { socialLinks, type SocialNetwork } from "@/components/site/social";
 import { buttonStyles } from "@/components/ui/Button";
+import { reveal } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type FooterLink = { href: string; label: string; external?: boolean };
@@ -87,20 +88,24 @@ export function SiteFooter({
         {invitation && (
           <div className="flex flex-col gap-6 border-b border-line/50 pb-12 sm:pb-14 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
             <div>
-              <h2 className="text-[clamp(2rem,3.4vw,3rem)] leading-[1.05] font-normal tracking-[-0.04em] text-ink">
-                Better hiring <span className="text-brand-ink">starts here.</span>
+              <h2 {...reveal("unveil")} className="text-[clamp(2rem,3.4vw,3rem)] leading-[1.05] font-normal tracking-[-0.04em] text-ink">
+                Better hiring{" "}
+                <span data-accent className="text-brand-ink">
+                  starts here.
+                </span>
               </h2>
-              <p className="mt-3 max-w-[44ch] text-[1rem] leading-relaxed text-stone sm:text-[1.0625rem]">Less noise. More signal. See the evidence behind every résumé.</p>
+              <p {...reveal("rise", 1)} className="mt-3 max-w-[44ch] text-[1rem] leading-relaxed text-stone sm:text-[1.0625rem]">Less noise. More signal. See the evidence behind every résumé.</p>
             </div>
-            <Link href={GET_STARTED_LINK.href} className={buttonStyles({ size: "lg", className: "group h-12 w-fit shrink-0 px-7 text-[1rem]" })}>
+            <Link href={GET_STARTED_LINK.href} {...reveal("rise", 2)} className={buttonStyles({ size: "lg", className: "group h-12 w-fit shrink-0 px-7 text-[1rem]" })}>
               {GET_STARTED_LINK.label}
               <ArrowRight aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
           </div>
         )}
 
+        {/* The logo and its line, then each column of links, one after another as the footer comes into view. */}
         <div className={cn("grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] lg:gap-16", invitation && "pt-12 sm:pt-14")}>
-          <div>
+          <div {...reveal("rise")}>
             <Link href="/" aria-label="Hirvello home" className="inline-flex rounded-md">
               <HirvelloLogo />
             </Link>
@@ -133,8 +138,8 @@ export function SiteFooter({
           </div>
           <div>
             <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 sm:gap-x-8">
-              {shown.map((column) => (
-                <div key={column.title}>
+              {shown.map((column, index) => (
+                <div key={column.title} {...reveal("rise", 1 + index)}>
                   <p className={headingStyles}>{column.title}</p>
                   <ul className="mt-4 flex flex-col gap-3">
                     {column.links.map((link) => (

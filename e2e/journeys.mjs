@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { accessJourneys } from "./access-journeys.mjs";
 import { marketingJourneys } from "./marketing-journeys.mjs";
 import { platformJourneys } from "./platform-journeys.mjs";
+import { siteBuilderJourneys } from "./site-builder-journeys.mjs";
 import { studioJourneys } from "./studio-journeys.mjs";
 
 const require = createRequire(import.meta.url);
@@ -1226,11 +1227,12 @@ async function boardSamples(browser) {
 
 const platform = platformJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, shows, sql, signIn, lastLink });
 const access = accessJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, BOOKING, check, shows, sql, signIn, lastLink });
-// The Marketing Studio's journeys run last: the Studio itself, then what it publishes reaching the site. Each leaves the
-// stand-in content lake empty, as the journeys before them expect.
+// The Marketing Studio's journeys run last: the Studio itself, then what its page builder, design, SEO and AEO tools
+// publish reaching the site. Each leaves the stand-in content lake empty, as the journeys before them expect.
 const studioJourney = studioJourneys({ WEB, SHOTS, check });
+const builder = siteBuilderJourneys({ WEB, SHOTS, check });
 const cms = marketingJourneys({ WEB, SHOTS, check, shows });
-const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, ...access, boardSamples, billing, ...studioJourney, ...cms };
+const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, ...access, boardSamples, billing, ...studioJourney, ...builder, ...cms };
 // A mistyped name would otherwise run nothing and "pass" with 0/0 checks, which a CI gate would take for success.
 const unknown = [...only].filter((name) => !(name in SCENARIOS));
 if (unknown.length) {

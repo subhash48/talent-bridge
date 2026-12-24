@@ -19,5 +19,6 @@ directAccess
 sessions
 headerDoors
 studio
+siteBuilder
 marketing
 billing

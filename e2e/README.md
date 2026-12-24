@@ -38,11 +38,12 @@ four made-up people, one per Sanity role (`studio-users.mjs`), with each role al
 | `headerDoors`     | The header's Recruiters and Small Business links lead a signed-in candidate to the right sign-in      |
 | `boardSamples`    | The sample employers, one per tab, and hiding them                                                  |
 | `studio`          | The Marketing Studio in the browser: missing documents created from the live copy (Administrators only), an edit, the private preview, a Contributor's review request, an Editor's approval and publish, the webhook, the change live, a restore from history that needs a new review, a design change approved with its affected pages, the SEO and AEO Managers, a phone, and what Contributors and Viewers are refused by the Studio and by Sanity's API |
+| `siteBuilder`     | What the page builder, Design & Branding, the SEO Manager and the AEO Manager publish reaching the site: home page sections reordered, hidden and added, definitions and comparisons with their structured data, checked design tokens (a value that tries to inject CSS is dropped), landing pages, redirects (308 and 307, never off the site), robots.txt within safe limits, /llms.txt, the sitemap, accessibility, a phone |
 | `marketing`       | What the Marketing Studio publishes reaching the site: drafts private, the authorized preview, publish through the signed webhook only, metadata, structured data, sitemap, robots, the blog, a CMS outage, secrets out of the browser, a phone |
 
 `careerCopilot` to `accessibility` are in `platform-journeys.mjs`, `waysIn` to `headerDoors` in `access-journeys.mjs`,
-`studio` in `studio-journeys.mjs` and `marketing` in `marketing-journeys.mjs` (they run last, and each leaves the
-content lake empty, as the other journeys expect). `screening` and `simpleHireSteps` build on the people the
+`studio` in `studio-journeys.mjs`, `siteBuilder` in `site-builder-journeys.mjs` and `marketing` in
+`marketing-journeys.mjs` (they run last, and each leaves the content lake empty, as the other journeys expect). `screening` and `simpleHireSteps` build on the people the
 journeys before them made, so run those on their own only on a database that has had a full run.
 
 ## Running them

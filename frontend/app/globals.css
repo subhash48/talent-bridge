@@ -623,6 +623,20 @@
   }
 }
 
+/* Pricing (components/site/pricing): a price settles in when the billing period changes. */
+@keyframes price-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.375rem, 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cms-site[data-motion="on"] .price-figure {
+    display: inline-block;
+    animation: price-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
 /* How it works (components/site/home/walkthrough): the rows of the screen that's on build in one after another, once
    its window has come in and again at each move to another screen. Only a movement: each row's own style is where it
    ends, so a still page shows them as they are. */

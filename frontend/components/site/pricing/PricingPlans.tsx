@@ -27,6 +27,7 @@ import {
   type Interval,
 } from "@/lib/billing/catalog";
 import { DEMO_BOOKING_URL } from "@/lib/booking";
+import { enter } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /** The marketing team's words for one category (the Marketing Studio's Pricing page). Never prices. */
@@ -132,9 +133,11 @@ export function PricingPlans({ initialCategory, initialInterval, copy, compariso
           // Every category stays in the page (hidden when not chosen), so search engines and assistants read all nine plans.
           <TabsContent key={value} value={value} forceMount className="mt-8 data-[state=inactive]:hidden">
             <p className="max-w-[62ch] text-[1rem] leading-relaxed text-pretty text-charcoal">{words.intro}</p>
+            {/* The plans come in with the page, one after another, and again each time their category is chosen (an
+                entrance replays when its hidden panel is shown). */}
             <ul className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-3" aria-label={`${CATEGORIES.find((c) => c.value === value)?.label} plans`}>
-              {plansFor(value).map((plan) => (
-                <PlanCard key={plan.code} plan={plan} interval={interval} description={words[plan.tier]} />
+              {plansFor(value).map((plan, index) => (
+                <PlanCard key={plan.code} plan={plan} interval={interval} description={words[plan.tier]} index={index} />
               ))}
             </ul>
             <p className="mt-6 max-w-[70ch] text-[0.875rem] leading-relaxed text-stone">{words.note}</p>
@@ -167,7 +170,13 @@ function IntervalSwitch({ value, onChange }: { value: Interval; onChange: (value
   ];
   return (
     <div role="radiogroup" aria-label="Billing period" className="flex items-center gap-3">
-      <div className="flex rounded-full bg-ink/[0.05] p-1 ring-1 ring-ink/[0.06]">
+      {/* Two equal halves, with one thumb that slides to the chosen period. */}
+      <div className="relative grid grid-cols-2 rounded-full bg-ink/[0.05] p-1 ring-1 ring-ink/[0.06]">
+        <span
+          aria-hidden
+          className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-surface-raised shadow-sm ring-1 ring-ink/[0.08] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ transform: value === "year" ? "translateX(100%)" : undefined }}
+        />
         {options.map((option) => (
           <button
             key={option.value}
@@ -184,8 +193,8 @@ function IntervalSwitch({ value, onChange }: { value: Interval; onChange: (value
             }}
             tabIndex={value === option.value ? 0 : -1}
             className={cn(
-              "rounded-full px-4 py-1.5 text-[0.875rem] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2",
-              value === option.value ? "bg-surface-raised text-ink shadow-sm ring-1 ring-ink/[0.08]" : "text-stone hover:text-ink",
+              "relative rounded-full px-4 py-1.5 text-[0.875rem] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2",
+              value === option.value ? "text-ink" : "text-stone hover:text-ink",
             )}
           >
             {option.label}
@@ -200,7 +209,7 @@ function IntervalSwitch({ value, onChange }: { value: Interval; onChange: (value
   );
 }
 
-function PlanCard({ plan, interval, description }: { plan: CatalogPlan; interval: Interval; description: string }) {
+function PlanCard({ plan, interval, description, index }: { plan: CatalogPlan; interval: Interval; description: string; index: number }) {
   const featured = plan.tier === "plus";
   const free = plan.monthly_cents === 0;
   const target = destination(plan, interval);
@@ -210,6 +219,7 @@ function PlanCard({ plan, interval, description }: { plan: CatalogPlan; interval
   const button = buttonStyles({ variant: featured ? "primary" : "secondary", size: "lg", className: "group mt-7 w-full" });
   return (
     <li
+      {...enter("rise", 3 + index)}
       className={cn(
         "sky-card relative flex flex-col rounded-[1.5rem] p-6 sm:p-7",
         featured && "bg-surface-raised ring-1 ring-brand/30 lg:-my-3 lg:py-10",
@@ -235,7 +245,8 @@ function PlanCard({ plan, interval, description }: { plan: CatalogPlan; interval
         ) : (
           <>
             <p className="flex items-baseline gap-1.5">
-              <span className="text-[2.5rem] leading-none font-normal tracking-[-0.04em] text-ink tabular-nums">
+              {/* A new period's price settles in (globals.css: price-figure). */}
+              <span key={interval} className="price-figure text-[2.5rem] leading-none font-normal tracking-[-0.04em] text-ink tabular-nums">
                 {formatPrice(monthlyEquivalent(plan, interval))}
               </span>
               <span className="text-[0.875rem] text-stone">/ month</span>

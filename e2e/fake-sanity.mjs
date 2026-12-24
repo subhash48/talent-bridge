@@ -119,8 +119,17 @@ function datasetFor(perspective, authorized) {
   return [...overlaid.values()];
 }
 
+// groq-js has no text::query (Sanity's full-text search, which the Studio's document lists use): a plain match on the
+// search words stands in for it, and an empty search ("*") matches everything, as on Sanity.
+function withTextSearch(groq, params) {
+  return groq.replace(/(\[[^[\]]*\]|[\w.@]+) match text::query\((\$\w+)\)/g, (_, subject, param) => {
+    const words = String(params[param.slice(1)] ?? "").replace(/\*/g, "").trim();
+    return words ? `${subject} match ${JSON.stringify(words)}` : "true";
+  });
+}
+
 async function runQuery(groq, params, dataset) {
-  const value = await evaluate(parse(groq, { params }), { dataset, params, timestamp: new Date() });
+  const value = await evaluate(parse(withTextSearch(groq, params), { params }), { dataset, params, timestamp: new Date() });
   return value.get();
 }
 
@@ -618,10 +627,15 @@ route("GET", /^\/data\/doc\/[\w-]+\/(.+)$/, (req, res, _url, user, [ids]) => {
     omitted: wanted.filter((id) => !docs.has(id) || !visible(id)).map((id) => ({ id, reason: docs.has(id) ? "permission" : "existence" })),
   });
 });
-route("POST", /^\/data\/mutate\/[\w-]+$/, async (req, res, _url, user) => {
+route("POST", /^\/data\/mutate\/[\w-]+$/, async (req, res, url, user) => {
   if (!user) return send(req, res, 401, { error: { description: "Unauthorized" }, statusCode: 401 });
   const body = await readBody(req);
   const result = commit(user, await expandQueries(body.mutations ?? []), { transactionId: body.transactionId });
+  // returnDocuments=true (the client's default for patch().commit()): each changed document as it now is.
+  if (url.searchParams.get("returnDocuments") === "true") {
+    result.results = result.results.map((entry) => ({ ...entry, document: docs.get(entry.id) ?? null }));
+    result.documents = result.results.map((entry) => entry.document).filter(Boolean);
+  }
   send(req, res, 200, result);
 });
 route("POST", /^\/data\/actions\/[\w-]+$/, async (req, res, _url, user) => {

@@ -139,6 +139,31 @@ class Settings(BaseSettings):
     # unless this is true, and always when ENVIRONMENT=production.
     enable_ashby_demo: bool = False
 
+    # Guided applications (docs/video-applications.md): applying by describing your experience in a short recording,
+    # by voice or in writing. Off until the owner turns it on: with it off no route offers it and nothing changes
+    # for any job, candidate or recruiter.
+    video_applications_enabled: bool = False
+    # Where recordings are kept. "local": a folder on this machine (development, tests and the e2e run; never used
+    # in production, where the API's disk doesn't last). "supabase": a private Supabase Storage bucket, reached by
+    # the backend with SUPABASE_URL and SUPABASE_SECRET_KEY. A browser never gets a storage address or a signed link
+    # either way: recordings are read through the API, which checks the request every time.
+    media_storage: Literal["local", "supabase"] = "local"
+    media_storage_dir: str = "./media_storage"
+    media_bucket: str = "application-media"
+    media_max_seconds: int = Field(default=180, ge=30, le=600)
+    media_max_video_mb: int = Field(default=60, ge=1, le=500)
+    media_max_audio_mb: int = Field(default=12, ge=1, le=100)
+    # Retention (python -m app.db.media sweep). A recording is deleted this many days after its application was
+    # submitted, and what the candidate said (the frozen submission) after submission_retention_days; an unfinished
+    # draft and its recordings after draft_retention_days without a change; an upload that never finished after
+    # orphan_upload_hours. A candidate's approval to open their recording lasts media_grant_days. A retention hold
+    # on a recording or a submission stops its deletion until the hold is released.
+    media_retention_days: int = Field(default=180, ge=1, le=3650)
+    submission_retention_days: int = Field(default=730, ge=1, le=3650)
+    draft_retention_days: int = Field(default=14, ge=1, le=90)
+    orphan_upload_hours: int = Field(default=24, ge=1, le=720)
+    media_grant_days: int = Field(default=14, ge=1, le=90)
+
     # Billing (docs/billing.md). BILLING_ENFORCED off (the default) computes and shows every plan, limit and credit
     # balance and records AI usage, but blocks nothing: every account keeps the access it has. Turning it on is the
     # owner's decision, after the production activation checklist.
@@ -227,6 +252,16 @@ class Settings(BaseSettings):
     def ashby_demo_enabled(self) -> bool:
         """Demo jobs and the demo careers site are on: ENABLE_ASHBY_DEMO=true, outside production."""
         return self.enable_ashby_demo and self.environment != "production"
+
+    @property
+    def guided_applications_on(self) -> bool:
+        """Guided applications are offered: the flag is on and there is somewhere private that lasts to keep a
+        recording. In production that is the Supabase bucket, never the API's own disk."""
+        if not self.video_applications_enabled:
+            return False
+        if self.media_storage == "supabase":
+            return bool(self.supabase_url and self.supabase_secret_key)
+        return self.environment != "production"
 
     @property
     def stripe_mode(self) -> Literal["test", "live"] | None:

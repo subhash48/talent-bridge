@@ -42,10 +42,12 @@ format and runs no model ([The AI providers](#the-ai-providers)).
 | `studio`          | The Marketing Studio in the browser: missing documents created from the live copy (Administrators only), an edit, the private preview, a Contributor's review request, an Editor's approval and publish, the webhook, the change live, a restore from history that needs a new review, a design change approved with its affected pages, the SEO and AEO Managers, a phone, and what Contributors and Viewers are refused by the Studio and by Sanity's API |
 | `siteBuilder`     | What the page builder, Design & Branding, the SEO Manager and the AEO Manager publish reaching the site: home page sections reordered, hidden and added, definitions and comparisons with their structured data, checked design tokens (a value that tries to inject CSS is dropped), landing pages, redirects (308 and 307, never off the site), robots.txt within safe limits, /llms.txt, the sitemap, accessibility, a phone |
 | `marketing`       | What the Marketing Studio publishes reaching the site: drafts private, the authorized preview, publish through the signed webhook only, metadata, structured data, sitemap, robots, the blog, a CMS outage, secrets out of the browser, a phone |
+| `router`          | The model router against the AI stand-in, never a live result: an application's requests routed to an approved provider, a recording transcribed and a question spoken, a repeated key refused, an existing AI feature answering through the router, a fallback after a 500, a timeout, malformed output, a refused key asked once, the budget used up with nothing sent, a ledger with no content; the three admin routes refused to everyone else; `/admin/ai` as a platform admin (each provider configured, missing or disabled, the connection test reported as the stand-in's, the dry run, a spoofed provider, model, plan or price refused or ignored), accessibility, a phone; and no provider key or address in the page, the API's answers or any script |
 
 `careerCopilot` to `accessibility` are in `platform-journeys.mjs`, `waysIn` to `headerDoors` in `access-journeys.mjs`,
 `studio` in `studio-journeys.mjs`, `siteBuilder` in `site-builder-journeys.mjs` and `marketing` in
-`marketing-journeys.mjs` (they run last, and each leaves the content lake empty, as the other journeys expect). `screening` and `simpleHireSteps` build on the people the
+`marketing-journeys.mjs` (each leaves the content lake empty, as the other journeys expect), and `router` in
+`router-journeys.mjs` (it runs last and leaves the AI stand-in without rules and the budget as it found it). `screening` and `simpleHireSteps` build on the people the
 journeys before them made, so run those on their own only on a database that has had a full run.
 
 ## Running them
@@ -221,8 +223,14 @@ of JSON: `ok`, `source`, `provider`, `model`, `code`, `reason`, `value`.
 python route_ai.py structured --key a-new-key [--feature application.clarification] [--system TEXT] [--prompt TEXT]
 python route_ai.py transcribe --key a-new-key [--bytes 2048]
 python route_ai.py speak --key a-new-key [--text "Which shift did you lead?"]
+python route_ai.py existing [--text TEXT] [--user EMAIL]
 ```
 
 It reads the settings `run.sh` exported, so a journey runs it from `e2e/`. It refuses to run in production or where
 a provider with a key would answer at its real address. The same key a second time answers `duplicate` and asks
 nothing.
+
+`existing` is one of the AI features Hirvello already had, a gig request drafted from someone's words, asked the
+way the API asks it. The stack's `AI_PROVIDER` is `mock`, so its rules answer (`source: "rules"`) and nothing is
+sent. Started with `AI_PROVIDER=auto` and `AI_SPEND_CAP_USD` in that one process's environment, the router answers
+from the stand-in (`source: "ai"`), one AI credit of that person's is spent and the cap is the budget held.

@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { accessJourneys } from "./access-journeys.mjs";
 import { marketingJourneys } from "./marketing-journeys.mjs";
 import { platformJourneys } from "./platform-journeys.mjs";
+import { routerJourneys } from "./router-journeys.mjs";
 import { siteBuilderJourneys } from "./site-builder-journeys.mjs";
 import { studioJourneys } from "./studio-journeys.mjs";
 
@@ -1317,6 +1318,7 @@ const studioJourney = studioJourneys({ WEB, SHOTS, check });
 const builder = siteBuilderJourneys({ WEB, SHOTS, check });
 const cms = marketingJourneys({ WEB, SHOTS, check, shows });
 const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, ...access, boardSamples, billing, ...studioJourney, ...builder, ...cms };
+Object.assign(SCENARIOS, routerJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, shows, sql, signIn })); // the model router, against the AI stand-in
 // A mistyped name would otherwise run nothing and "pass" with 0/0 checks, which a CI gate would take for success.
 const unknown = [...only].filter((name) => !(name in SCENARIOS));
 if (unknown.length) {

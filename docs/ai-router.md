@@ -635,7 +635,11 @@ it is not a live result.
 `test_ai_router_service.py` and `test_ai_router_admin.py` are in the security suite
 (`backend/tests/SECURITY_SUITE.txt`), so CI runs them on Postgres, where the three concurrency tests run.
 
-The browser journey `router` (`e2e/router-journeys.mjs`) covers the admin page and the simulator against the stand-in.
+The journey `router` (`e2e/router-journeys.mjs`, `bash e2e/run.sh router`) takes the whole path over HTTP against the
+stand-in: an application's requests routed, a repeated key, a fallback after a 500, a timeout, malformed output, a
+refused key, a spent budget, one existing feature through `AI_PROVIDER=auto`, the admin page with its connection
+test and dry run, everyone else refused, and no key or provider address in the page, the API's answers or any
+script. Every one of its checks is named "router (stand-in)": none is a live result.
 
 ## Rollback
 

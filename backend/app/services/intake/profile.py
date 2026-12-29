@@ -38,6 +38,8 @@ def _as_profile(statement: dict[str, Any], statement_id: str) -> dict[str, Any]:
         if value:
             kept["fields"][name] = statements.field(value, "profile")
     kept["tools"] = {"value": statements.tools(statement), "source": "profile", "edited": False, "original": None}
+    for gap in statements.declined(statement):
+        statements.decline(kept, gap)
     return kept
 
 
@@ -98,6 +100,8 @@ async def absorb(
                 existing["fields"][name] = fresh["fields"][name]
         if statements.tools(fresh):
             existing["tools"] = fresh["tools"]
+        for gap in statements.declined(fresh):
+            statements.decline(existing, gap)
     for number, item in enumerate(experiences, start=1):
         item["id"] = f"e{number}"
     row.experiences = experiences

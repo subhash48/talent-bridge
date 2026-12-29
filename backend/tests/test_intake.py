@@ -674,6 +674,41 @@ async def test_confirmed_examples_are_kept_for_next_time_and_stay_the_candidates
     assert recruiter.status_code == 403
 
 
+async def test_a_question_skipped_once_is_not_asked_again_in_the_next_application(
+    client: AsyncClient, guided: LocalMediaStorage
+) -> None:
+    use(FakeRouter(structured_extraction=EXTRACTION))
+    first = await open_job(client)
+    draft = await process(client, (await save(client, await start(client, first), answer_text=ANSWER))["id"])
+    asked = []
+    while draft["question"] is not None:
+        asked.append(draft["question"]["question"])
+        choice = "skip" if len(asked) == 1 else "unknown"
+        draft = (
+            await client.post(
+                f"{API}/candidate/intake/{draft['id']}/questions/{draft['question']['id']}", json={"choice": choice}
+            )
+        ).json()
+    assert asked == ["Which part of this did you personally do?", "How did you measure that result?"]
+    await submit(client, draft["id"])
+
+    # The same answer for another job: the same two facts are still missing, and nobody asks for them again.
+    second = await open_job(client, title="Data Engineer")
+    draft = await process(client, (await save(client, await start(client, second, "text"), answer_text=ANSWER))["id"])
+    latency = by_title(draft)["Payment latency"]
+    assert latency["origin"] == "extracted" and sorted(latency["gaps"]) == ["measurement", "personal_contribution"]
+    assert latency["fields"]["action"]["value"] is None and latency["fields"]["metric"]["value"] is None
+    assert draft["question"] is None and draft["can_submit"] is True
+
+    # Brought along unchanged from the profile, without describing it again: not asked about either.
+    third = await open_job(client, title="Site Reliability Engineer")
+    draft = await start(client, third, "text")
+    assert {item["origin"] for item in draft["statements"]} == {"profile"}
+    other = "I kept the release checklist for the mobile apps and ran the weekly release meeting for a year."
+    draft = await process(client, (await save(client, draft, answer_text=other))["id"])
+    assert draft["question"] is None
+
+
 async def test_work_described_again_is_one_example_with_what_was_confirmed_before_filled_in(
     client: AsyncClient, guided: LocalMediaStorage
 ) -> None:

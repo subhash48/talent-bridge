@@ -8,7 +8,10 @@ here (short, one question, no numbers, nothing about the person, nothing that te
 they speak); otherwise the plain question stands.
 
 A candidate can answer, skip, or say they don't know or can't share it. A skipped or unknown fact stays unknown: it
-is never filled in, estimated or asked again, and the hiring team only ever sees that it isn't stated.
+is never filled in, estimated or asked again, and the hiring team only ever sees that it isn't stated. "Not asked
+again" holds across applications too: the example remembers which questions were declined (statements.declined),
+their career profile keeps that, and an example that only comes from the profile is never asked about at all, since
+the candidate confirmed it as it stands when they sent it before.
 """
 
 import re
@@ -89,12 +92,17 @@ def _relevant(statement: dict[str, Any], criteria: list[Criterion]) -> bool:
 
 
 def plan(details: dict[str, Any], criteria: list[Criterion]) -> list[dict[str, Any]]:
-    """The questions for an application's included examples, most job-related first: zero to three."""
-    included = [item for item in details.get("statements", []) if item.get("include", True)]
+    """The questions for the examples this answer describes, most job-related first: zero to three. Never about
+    an example that only comes from the career profile, and never one the candidate declined before."""
+    included = [
+        item for item in details.get("statements", []) if item.get("include", True) and item.get("origin") != "profile"
+    ]
     ordered = sorted(included, key=lambda item: 0 if _relevant(item, criteria) else 1)
     questions: list[dict[str, Any]] = []
     for statement in ordered:
         for gap in statements.gaps(statement):
+            if gap in statements.declined(statement):
+                continue
             if len(questions) >= MAX_QUESTIONS:
                 return questions
             questions.append(
@@ -163,13 +171,15 @@ def respond(
     now = utcnow().isoformat()
     question["asked_at"] = question["asked_at"] or now
     question["answered_at"] = now
+    statement = next((item for item in details.get("statements", []) if item["id"] == question["statement_id"]), None)
     if choice != "answer" or not (answer or "").strip():
         question["status"] = SKIPPED if choice == "skip" else UNKNOWN
+        if statement is not None:
+            statements.decline(statement, question["gap"])
         return question
     reply = " ".join((answer or "").split())[:ANSWER_LIMIT]
     question["status"] = ANSWERED
     question["answer"] = reply
-    statement = next((item for item in details.get("statements", []) if item["id"] == question["statement_id"]), None)
     if statement is None:
         return question
 

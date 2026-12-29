@@ -11,6 +11,8 @@
     }
     field = {"value", "source", "edited", "original", "ref"}
 
+`declined` (optional) lists the follow-up questions about this piece of work the candidate chose not to answer.
+
 A field's `source` says whose words it is: "answer" (what they said or typed in their answer), "clarification" (their
 reply to a follow-up question; `ref` points at the reply and the span), "candidate" (typed in by them while
 reviewing) or "profile" (brought from their own career profile). `edited` is true once the candidate changes it,
@@ -105,6 +107,18 @@ def gaps(statement: dict[str, Any]) -> list[str]:
     return found
 
 
+def declined(statement: dict[str, Any]) -> list[str]:
+    """The follow-up questions about this piece of work the candidate chose not to answer: skipped, or they said
+    they don't know or can't share it. Those aren't asked again, in this application or a later one about the same
+    work. The fact stays unstated unless the candidate fills it in themselves."""
+    return [gap for gap in statement.get("declined") or [] if gap in GAP_LABELS]
+
+
+def decline(statement: dict[str, Any], gap: str) -> None:
+    if gap in GAP_LABELS:
+        statement["declined"] = sorted({*declined(statement), gap})
+
+
 def set_field(statement: dict[str, Any], name: str, new: str | None, *, by_candidate: bool) -> bool:
     """Change one field. A candidate's change keeps the first value that was read as `original` and marks the
     field edited; returns whether anything changed."""
@@ -168,6 +182,8 @@ def fill_from_profile(statement: dict[str, Any], known: dict[str, Any]) -> None:
             statement["fields"][name] = field(value(known, name), "profile")
     if not tools(statement) and tools(known):
         statement["tools"] = {"value": tools(known), "source": "profile", "edited": False, "original": None}
+    for gap in declined(known):
+        decline(statement, gap)  # what they chose not to answer about this work isn't asked again
 
 
 def summary(statement: dict[str, Any]) -> str:

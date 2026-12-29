@@ -346,6 +346,34 @@ def test_a_skipped_or_unknown_fact_stays_unknown() -> None:
     assert statements.value(statement, "action") is None
 
 
+def test_a_question_they_declined_is_not_asked_again_about_the_same_work() -> None:
+    statement = extracted(quote=TEAM_CLAIM, outcome="Reduced payment latency by 40%")
+    details = details_for(statement)
+    questions = clarify.plan(details, [])
+    clarify.respond(details, questions, questions[0]["id"], "skip", None)
+    clarify.respond(details, questions, questions[1]["id"], "unknown", None)
+    assert statements.declined(statement) == ["measurement", "personal_contribution"]
+    # The facts are still unstated, and still not asked for when the answer is read again.
+    assert len(statements.gaps(statement)) == 2 and clarify.plan(details, []) == []
+    # Described again in a later application, the same work takes what was declined from the profile's copy.
+    again = extracted(quote=TEAM_CLAIM, outcome="Reduced payment latency by 40%")
+    assert len(clarify.plan(details_for(again), [])) == 2
+    statements.fill_from_profile(again, statement)
+    assert clarify.plan(details_for(again), []) == []
+    # Declining one question leaves the other to be asked.
+    half = extracted(quote=TEAM_CLAIM, outcome="Reduced payment latency by 40%")
+    statements.decline(half, "measurement")
+    statements.decline(half, "not a question")  # only the two things that are ever asked can be declined
+    assert [item["gap"] for item in clarify.plan(details_for(half), [])] == ["personal_contribution"]
+
+
+def test_an_example_that_only_comes_from_the_profile_is_never_asked_about() -> None:
+    carried = statements.empty("p1", "profile")
+    carried["fields"]["outcome"] = statements.field("Our team reduced payment latency by 40%", "profile")
+    assert len(statements.gaps(carried)) == 2  # the hiring team still sees that these aren't stated
+    assert clarify.plan(details_for(carried), []) == []
+
+
 def test_a_measurement_reply_goes_to_the_measurement_and_never_becomes_their_own_part() -> None:
     statement = extracted(quote=TEAM_CLAIM, outcome="Reduced payment latency by 40%")
     details = details_for(statement)

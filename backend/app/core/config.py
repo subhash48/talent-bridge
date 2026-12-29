@@ -116,9 +116,7 @@ class Settings(BaseSettings):
     # Speech to text (Deepgram) and optional text to speech (ElevenLabs). ElevenLabs needs a voice: there is no
     # default, so without ELEVENLABS_VOICE_ID nothing is spoken.
     deepgram_api_key: SecretStr | None = None
-    deepgram_model: str = "nova-3"
     elevenlabs_api_key: SecretStr | None = None
-    elevenlabs_model: str = "eleven_multilingual_v2"
     elevenlabs_voice_id: str | None = None
     # Replace a provider's address outside production (the e2e stand-in). Ignored in production: ai_base_url().
     openai_base_url: str | None = None

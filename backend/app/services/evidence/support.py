@@ -38,7 +38,7 @@ from typing import Any
 from app.models import ApplicationEvidence
 from app.services.evidence import skills
 from app.services.evidence.criteria import Criterion
-from app.services.evidence.matcher import Assessment, Evidence
+from app.services.evidence.matcher import NOT_FOUND, Assessment, Evidence
 from app.services.intake import statements, text
 
 NO_INFORMATION = "no_information"
@@ -368,6 +368,17 @@ def align(assessment: Assessment, guided: list[Found], *, listed_counts: bool = 
         for item in guided[:MAX_CITED]
     ]
     return replace(assessment, status=status, explanation=explanation, evidence=[*assessment.evidence, *cited])
+
+
+def unfound(assessment: Assessment, *, resume: bool) -> Assessment:
+    """A criterion nothing was found for, in an application made by describing experience: the run's record says
+    where it looked, which is the application (and a résumé only if one came with it)."""
+    if assessment.status != "not_evidenced" or assessment.explanation != NOT_FOUND:
+        return assessment
+    where = "their application or résumé" if resume else "their application"
+    return replace(
+        assessment, explanation=f"Not found in {where}. It may be worded differently, or worth asking about."
+    )
 
 
 def _resume_level(context: str, quote: str) -> str:

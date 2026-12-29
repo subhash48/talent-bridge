@@ -79,6 +79,10 @@ _DID = re.compile(
     rf"|\bI\s+(?:(?:also|then|personally|later|first|still|really|actually|just|even)\s+)*(?!(?:{_STATE})\b)[a-z]",
     re.IGNORECASE,
 )
+# A group as the one doing: "we shipped", "our team reduced", "the platform team built".
+_GROUP_DID = re.compile(
+    r"\b(?:we|we've|we'd|we're)\b|\b(?:the|my|our)\s+(?:[\w-]+\s+)?(?:team|squad|group|crew)\b", re.IGNORECASE
+)
 _SPLITS = re.compile(r"\s*(?:;|\.(?=\s)|,?\s+and\s+|,\s+(?:so|which|then)\s+)\s*", re.IGNORECASE)
 _FINE_SPLITS = re.compile(
     r"\s*(?:;|\.(?=\s)|,?\s+and\s+|,\s+(?:(?:so|which|then)\s+)?|:\s+|\s+[-–—]\s+)\s*", re.IGNORECASE
@@ -224,6 +228,18 @@ def team_language(text: str) -> bool:
 
 def first_person(text: str) -> bool:
     return bool(_FIRST_PERSON.search(text))
+
+
+def whose(passage: str) -> str:
+    """Who a passage, taken as it stands, says did the work: "individual" (said in the first person: "I built"),
+    "team" (a group is the one doing: "we shipped", "our team reduced"), "both", or "unknown" when it doesn't
+    say. What someone is, has or knows ("I am an expert in Redis") isn't work they did, and a group's thing that
+    was used ("with our load test") doesn't credit the group with the work."""
+    own = bool(_DID.search(passage)) and not self_description(passage)
+    group = bool(_GROUP_DID.search(passage))
+    if own and group:
+        return "both"
+    return "individual" if own else "team" if group else "unknown"
 
 
 def measured(text: str) -> bool:

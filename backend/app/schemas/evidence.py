@@ -30,7 +30,8 @@ class EvidenceRow(APIModel):
     tools: list[str]
     outcome: str | None  # what came of it, as stated (it may be a team's result)
     metric: str | None  # how it was measured, as stated
-    ownership: Literal["individual", "team", "unknown"]
+    # Who the passage says did the work. "both": it says what they did and credits a group as well.
+    ownership: Literal["individual", "team", "both", "unknown"]
     source_type: str
     source_label: str
     excerpt: str
@@ -182,7 +183,7 @@ class CompareCell(APIModel):
     support_level: SupportLevel
     support_label: str
     excerpt: str | None
-    ownership: Literal["individual", "team", "unknown"] | None
+    ownership: Literal["individual", "team", "both", "unknown"] | None
     gaps: list[str]
 
 

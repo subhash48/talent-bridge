@@ -87,7 +87,15 @@ def _clean(value: str | None, names: tuple[str, ...] | None) -> str | None:
 def _row(found: support.Found | ApplicationEvidence, names: tuple[str, ...] | None) -> EvidenceRow:
     level = found.level if isinstance(found, support.Found) else found.support_level
     action = found.individual_action
-    team = bool(found.statement and text.team_language(f"{found.statement} {found.outcome or ''}"))
+    if action:
+        ownership = "individual"
+    elif found.context or found.outcome or found.metric or found.tools:
+        # An example with its details read out: the applicant's own part is the detail that says so, and nothing
+        # else. Without it, the example credits a group or no one (and a follow-up question asked which).
+        ownership = "team" if text.team_language(f"{found.statement or ''} {found.outcome or ''}") else "unknown"
+    else:
+        # A passage as it stands (a written answer nobody read the details out of, a résumé line).
+        ownership = text.whose(found.excerpt or found.statement or "")
     return EvidenceRow(
         support_level=level,  # type: ignore[arg-type]
         statement=_clean(found.statement, names),
@@ -96,7 +104,7 @@ def _row(found: support.Found | ApplicationEvidence, names: tuple[str, ...] | No
         tools=list(found.tools or []),
         outcome=_clean(found.outcome, names),
         metric=_clean(found.metric, names),
-        ownership="individual" if action else "team" if team else "unknown",
+        ownership=ownership,  # type: ignore[arg-type]
         source_type=found.source_type or "",
         source_label=SOURCE_LABELS.get(found.source_type or "", "From their material"),
         excerpt=_clean(found.excerpt, names) or "",
@@ -439,7 +447,8 @@ async def compare(
                 support_level=item.support_level,
                 support_label=item.support_label,
                 excerpt=best.excerpt if best else None,
-                ownership=best.ownership if best else None,
+                # A bare mention describes no work, so there is nobody to say did it.
+                ownership=best.ownership if best and best.support_level != support.MENTIONED_ONLY else None,
                 gaps=best.unresolved_gaps if best else [],
             )
         applicants.append(

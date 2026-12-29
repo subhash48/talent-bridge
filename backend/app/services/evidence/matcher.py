@@ -38,6 +38,7 @@ CONTEXT_ORDER: tuple[Context, ...] = (
     "leadership", "production", "professional", "freelance", "internship", "open_source", "project", "volunteer",
     "academic", "application", "summary", "listed",
 )  # fmt: skip
+NOT_FOUND = "Not found in the résumé. It may be worded differently, or worth asking about."
 CONTEXT_LABELS: dict[Context, str] = {
     "leadership": "Led work using it",
     "production": "Used in production",
@@ -346,9 +347,7 @@ def assess(
                 + " A person decides whether it transfers.",
                 strongest=_strongest(related),
             )
-    return Assessment(
-        criterion, "not_evidenced", [], "Not found in the résumé. It may be worded differently, or worth asking about."
-    )
+    return Assessment(criterion, "not_evidenced", [], NOT_FOUND)
 
 
 def _dedupe(evidence: list[Evidence]) -> list[Evidence]:

@@ -218,6 +218,8 @@ async def run(
         support.align(item, support.from_submission(item.criterion, snapshot), listed_counts=rules.listed_counts)
         for item in assessments
     ]
+    if snapshot is not None:
+        assessments = [support.unfound(item, resume=bool(text)) for item in assessments]
     sources = {"resume": text} if text else {}
     for index, content in enumerate([content for _, content in submissions] + ([said] if said else [])):
         sources[f"submission {index + 1}"] = content

@@ -333,6 +333,8 @@ async def test_a_caching_example_supports_caching_and_never_stands_in_for_redis(
     row = caching["rows"][0]
     assert row["excerpt"].startswith("I added a write-through cache") and row["source_type"] == "typed_answer"
     assert SAID[row["span_start"] : row["span_end"]] == row["excerpt"]  # the citation is the passage itself
+    # Nobody read the details out of this answer, so the passage is taken as it stands: "I added" is their own work.
+    assert row["ownership"] == "individual" and row["individual_action"] is None
     # The example never names Redis, so it says nothing about Redis: unknown, not "no".
     assert criteria["Redis"]["support_level"] == "no_information" and criteria["Redis"]["rows"] == []
     # Saying you know a thing names it; it isn't an example of using it.
@@ -365,6 +367,8 @@ async def test_a_caching_example_supports_caching_and_never_stands_in_for_redis(
         "3+ years of PostgreSQL": "not_evidenced",
         "Terraform": "partially_evidenced",
     }
+    # No résumé came with this application, so the record doesn't say it looked in one.
+    assert results["Python"]["explanation"].startswith("Not found in their application. ")
     cited = results["Caching"]["evidence"][0]
     assert cited["quote"].startswith("I added a write-through cache")
     assert (cited["context_label"], cited["entry"]) == ("From their application", "Their written answer")
@@ -452,6 +456,9 @@ async def test_applicants_are_compared_criterion_by_criterion_and_the_queue_filt
     assert cells[james][ids["Caching"]]["support_level"] == "no_information"
     # Claiming expertise names the skill. It is a mention, however confident.
     assert cells[james][ids["Redis"]]["support_level"] == "mentioned_only"
+    # A bare mention describes no work, so nothing is said about whose work it was.
+    assert cells[james][ids["Redis"]]["ownership"] is None
+    assert cells[sophia][ids["Caching"]]["ownership"] == "individual"
     assert "score" not in str(body) and "rank" not in str(body)
 
     none = await client.get(f"{API}/jobs/{job_id}/evidence/compare", headers=ALEX)

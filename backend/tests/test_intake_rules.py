@@ -205,6 +205,30 @@ def test_only_two_things_can_be_missing_and_ownership_is_never_assumed() -> None
     assert statements.ownership(plain) == "unknown" and statements.gaps(plain) == []
 
 
+@pytest.mark.parametrize(
+    ("passage", "who"),
+    [
+        ("At Lumen Labs I wrote the checkout API in Python.", "individual"),
+        ("I've recently shipped a billing export.", "individual"),
+        # A group's thing that was used doesn't credit the group with the work.
+        ("I built a rate limiter on Redis and measured the timeouts with our load test.", "individual"),
+        ("Our team reduced payment latency by 40%.", "team"),
+        ("We cut the time to book an interview from three days to one.", "team"),
+        ("The platform team rebuilt the deploy pipeline.", "team"),
+        ("I worked on a team where we reduced latency by 40%.", "both"),
+        ("My team and I migrated the ledger to PostgreSQL.", "both"),
+        # What someone is, has or knows isn't work they did, and a line with no subject doesn't say who.
+        ("I am an expert in Redis.", "unknown"),
+        ("I also know Terraform.", "unknown"),
+        ("I have five years of experience with SQL.", "unknown"),
+        ("Built a rate limiter on Redis for the checkout API.", "unknown"),
+        ("I think we could have shipped sooner.", "team"),
+    ],
+)
+def test_who_a_passage_as_it_stands_says_did_the_work(passage: str, who: str) -> None:
+    assert text.whose(passage) == who
+
+
 def test_a_candidates_correction_is_kept_apart_from_what_was_read() -> None:
     statement = extracted(quote=TEAM_CLAIM, outcome="Reduced payment latency by 40%")
     assert statements.set_field(statement, "outcome", "Reduced card payment latency by 40%", by_candidate=True)

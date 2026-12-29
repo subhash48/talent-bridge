@@ -121,9 +121,10 @@ def _names(term: str, passage: str) -> bool:
     return bool(skills.term_pattern(term).search(passage))
 
 
-def _shows(term: str, passage: str) -> bool:
+def shows(term: str, passage: str) -> bool:
     """Whether a passage is about a criterion's term. A recognised skill must be named (by name or another
-    spelling). Other words also match in another form: "cache" and "cached" for "caching"."""
+    spelling). Other words also match in another form: "cache" and "cached" for "caching". The intake uses the same
+    test to decide which examples relate to a job, so what it offers is what the evidence will count."""
     if _names(term, passage):
         return True
     if skills.lookup(term) is not None:
@@ -134,7 +135,7 @@ def _shows(term: str, passage: str) -> bool:
 
 def _sentence_with(term: str, source: str) -> text.Span | None:
     for span in text.sentences(source):
-        if _shows(term, span.of(source)):
+        if shows(term, span.of(source)):
             return span
     return None
 
@@ -185,7 +186,7 @@ def _in_statement(
     answer = source.get("text") or ""
     quote = statement.get("quote")
     for term in criterion.terms:
-        if quote and _shows(term, quote["text"]):
+        if quote and shows(term, quote["text"]):
             return _timed(
                 _from_statement(
                     statement, source_type=kind, excerpt=quote["text"], span_start=quote["start"], span_end=quote["end"]
@@ -198,7 +199,7 @@ def _in_statement(
     read: list[str] = []
     for term in criterion.terms:
         for name, value, item in parts:
-            if not value or not _shows(term, value):
+            if not value or not shows(term, value):
                 continue
             origin = item.get("source")
             if item.get("edited") or origin in ("candidate", "profile"):
@@ -254,7 +255,7 @@ def _named_as_tool(criterion: Criterion, statement: dict[str, Any], source: dict
     the example."""
     tools = statement.get("tools") or {}
     listed = ", ".join(statements.tools(statement))
-    term = next((term for term in criterion.terms if listed and _shows(term, listed)), None)
+    term = next((term for term in criterion.terms if listed and shows(term, listed)), None)
     if term is None:
         return None
     if tools.get("edited") or tools.get("source") in ("candidate", "profile"):
@@ -321,8 +322,8 @@ def _from_submission(criterion: Criterion, snapshot: dict[str, Any]) -> list[Fou
                     source,
                 )
             ]
-        if any(_shows(term, str(skill)) for skill in snapshot.get("skills", [])):
-            named = next(str(skill) for skill in snapshot.get("skills", []) if _shows(term, str(skill)))
+        if any(shows(term, str(skill)) for skill in snapshot.get("skills", [])):
+            named = next(str(skill) for skill in snapshot.get("skills", []) if shows(term, str(skill)))
             return [
                 Found(
                     level=MENTIONED_ONLY,
@@ -397,7 +398,7 @@ def align(assessment: Assessment, guided: list[Found], *, listed_counts: bool = 
             source="candidate_submission",
             section=GUIDED_SECTION,
             context="application",
-            term=next((term for term in criterion.terms if _shows(term, item.excerpt)), criterion.label),
+            term=next((term for term in criterion.terms if shows(term, item.excerpt)), criterion.label),
             match="exact",
             entry=_place(item),
             note=GUIDED_NOTE,

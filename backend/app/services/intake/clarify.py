@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 from app.models.base import utcnow
 from app.services.ai import structured
 from app.services.ai.untrusted import fence
-from app.services.evidence import skills
+from app.services.evidence import support
 from app.services.evidence.criteria import Criterion, policy_problem
 from app.services.intake import statements, text
 
@@ -78,6 +78,8 @@ def acceptable(question: str) -> bool:
 
 
 def _relevant(statement: dict[str, Any], criteria: list[Criterion]) -> bool:
+    """Whether an example is about something the job's criteria name, by the test evidence mapping uses: a
+    recognised skill must be named, and other words count in another form ("cache" for "Caching")."""
     words = " ".join(
         part
         for part in (
@@ -88,7 +90,7 @@ def _relevant(statement: dict[str, Any], criteria: list[Criterion]) -> bool:
         )
         if part
     )
-    return any(skills.term_pattern(term).search(words) for criterion in criteria for term in criterion.terms)
+    return any(support.shows(term, words) for criterion in criteria for term in criterion.terms)
 
 
 def plan(details: dict[str, Any], criteria: list[Criterion]) -> list[dict[str, Any]]:

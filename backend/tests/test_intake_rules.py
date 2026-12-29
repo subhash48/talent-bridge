@@ -469,3 +469,16 @@ def test_a_model_can_reword_a_question_but_never_add_change_or_drop_one() -> Non
         ("Which part of the latency work was yours?", "ai"),
         ("How did you measure that result?", "rules"),
     ]
+
+
+def test_an_example_relates_to_a_job_by_the_same_test_the_evidence_uses() -> None:
+    caching = Criterion(id="c1", label="Caching", terms=("Caching",))
+    redis = Criterion(id="c2", label="Redis", terms=("Redis",))
+    cached = statements.empty("p1", "profile")
+    statements.set_field(cached, "outcome", "We added a cache in front of the pricing service.", by_candidate=False)
+    # A word that isn't a recognised skill counts in another form, as it does for evidence: "cache" for Caching.
+    assert clarify._relevant(cached, [caching]) is True
+    # A recognised skill has to be named: a cache isn't Redis.
+    assert clarify._relevant(cached, [redis]) is False
+    statements.set_tools(cached, ["Redis"], by_candidate=False)
+    assert clarify._relevant(cached, [redis]) is True

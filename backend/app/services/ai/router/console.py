@@ -29,6 +29,7 @@ from app.models.base import utcnow
 from app.schemas.ai_router import (
     AIStatus,
     Amount,
+    AnsweredBy,
     BudgetRead,
     ConnectionTestRead,
     ExcludedRead,
@@ -470,6 +471,7 @@ async def status(session: AsyncSession, service: RoutingService) -> AIStatus:
                 data_source=described.data_source,
                 console_url=described.console,
                 connection_test=described.connection_test,
+                answers_from=source_of(service, name),
                 paused=paused.get(name),
                 requests_this_month=count,
                 cost_this_month=amount(cost),
@@ -591,23 +593,39 @@ async def check_connection(
             provider=provider,
             ok=False,
             detail=f"{described.key_setting} isn't set, so there is nothing to test.",
+            source=source_of(service, provider),
             tested_at=now,
         )
-    code = None
+    code, source = None, source_of(service, provider)
     try:
         await service.check(provider)
-        ok, detail = True, f"Connected: {described.label} accepted the key."
+        ok, detail = True, connection_detail(provider, source, None)
     except base.ProviderError as error:
         service.health.failed(provider, error)
-        said = described.label + str(error)[len(provider) :]  # "OpenAI returned HTTP 401 (invalid_api_key)"
-        ok, detail, code = False, f"{said}. {HINTS.get(error.kind, '')}".strip(), error.code or error.kind
+        ok, detail, code = False, connection_detail(provider, source, error), error.code or error.kind
     try:
         async with ledger.durable(session) as writer:
             await ledger.save_status(writer, provider, now, ok=ok, code=code, message=detail, test=True, by=by)
     except SQLAlchemyError:
         await session.rollback()
         detail += " (Not recorded: the router's tables aren't in this database.)"
-    return ConnectionTestRead(provider=provider, ok=ok, detail=detail, tested_at=now)
+    return ConnectionTestRead(provider=provider, ok=ok, detail=detail, source=source, tested_at=now)
+
+
+def connection_detail(provider: str, source: AnsweredBy, error: base.ProviderError | None) -> str:
+    """What a connection test says. When something other than the provider answered (a stand-in at an overridden
+    address, a test's fixture), it says so first: that result is never reported as the provider's."""
+    label = registry.PROVIDERS[provider].label
+    if source != "live":
+        what = "A test fixture" if source == "fixture" else "A stand-in"
+        if error is None:
+            return f"{what} answered, not {label}: it accepted the key it was given. Not a live result."
+        # "openai returned HTTP 401 (invalid_api_key)" without the provider's name
+        return f"{what} answered, not {label}: it{str(error)[len(provider) :]}. Not a live result."
+    if error is None:
+        return f"Connected: {label} accepted the key."
+    said = label + str(error)[len(provider) :]  # "OpenAI returned HTTP 401 (invalid_api_key)"
+    return f"{said}. {HINTS.get(error.kind, '')}".strip()
 
 
 # ----- measuring quality -----------------------------------------------------------------------------------------
@@ -634,7 +652,7 @@ class Measurement:
         return not self.stopped and self.total > 0
 
 
-def source_of(service: RoutingService, provider: str) -> str:
+def source_of(service: RoutingService, provider: str) -> AnsweredBy:
     """What answers for this provider: the provider itself (live), a stand-in when its address is overridden, or a
     fixture when the service was built on an injected transport, as the tests' is. Only live counts in production."""
     if service.transport is not None:

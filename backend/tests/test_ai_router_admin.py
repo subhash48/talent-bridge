@@ -21,6 +21,7 @@ from app.main import app
 from app.models import AIBudgetPeriod, AIModelEvaluation, AIProviderStatus, AIReservation, User
 from app.schemas.ai_router import SimulationRequest
 from app.services.ai.router import console, evaluation, registry
+from app.services.ai.router.adapters.base import AUTH, ProviderError
 from app.services.ai.router.contract import Task
 from app.services.ai.router.service import NO_PLATFORM_BUDGET, RoutingService, get_service
 from tests.ai_router_support import (
@@ -41,6 +42,7 @@ Sessions = async_sessionmaker[AsyncSession]
 ADMIN = f"{API}/admin/ai"
 OPS_EMAIL = "ops@hirvello.example"
 MODELS = httpx.Response(200, json={"object": "list", "data": []})  # GET /models: the connection test's answer
+FIXTURE_ACCEPTED = "A test fixture answered, not OpenAI: it accepted the key it was given. Not a live result."
 SECRET_IN_AN_ERROR = "sk-proj-abc123SECRETXYZ"  # stands for what a provider's error message can quote back
 REFUSED_KEY = {
     "error": {
@@ -401,19 +403,34 @@ async def test_the_connection_test_asks_the_provider_once_and_records_who_ran_it
     response = await client.post(f"{ADMIN}/providers/openai/test", headers=ops)
 
     assert response.status_code == 200
-    assert (response.json()["ok"], response.json()["detail"]) == (True, "Connected: OpenAI accepted the key.")
+    tested = response.json()  # the tests' wire answered, and the result says so: it isn't OpenAI's
+    assert (tested["ok"], tested["source"], tested["detail"]) == (True, "fixture", FIXTURE_ACCEPTED)
     (request,) = wire.requests  # one read that runs no model and carries no data
     assert (request.method, str(request.url), request.content) == ("GET", "https://api.openai.com/v1/models", b"")
     assert request.headers["authorization"] == f"Bearer {KEYS['openai_api_key']}"  # the key goes to the provider only
     assert leaks(response.text) == []
     (status,) = await rows(sessions, AIProviderStatus)
     admin = (await rows(sessions, User))[-1]
-    assert (status.provider, status.last_test_ok, status.last_test_detail) == (
-        "openai",
-        True,
-        "Connected: OpenAI accepted the key.",
-    )
+    assert (status.provider, status.last_test_ok, status.last_test_detail) == ("openai", True, FIXTURE_ACCEPTED)
     assert admin.email == OPS_EMAIL and status.last_test_by == admin.id
+    page = (await client.get(f"{ADMIN}/status", headers=ops)).json()
+    assert provider_of(page, "openai")["answers_from"] == "fixture"
+
+
+def test_only_the_provider_itself_is_reported_as_the_provider() -> None:
+    """A stand-in's or a fixture's answer is labelled as one, whether it accepted the key or refused it."""
+    refused = ProviderError("openai", AUTH, status=401, code="invalid_api_key")
+    assert console.connection_detail("openai", "live", None) == "Connected: OpenAI accepted the key."
+    assert console.connection_detail("openai", "live", refused) == (
+        "OpenAI returned HTTP 401 (invalid_api_key). The key was refused: check it in the provider's console."
+    )
+    assert console.connection_detail("openai", "stand-in", None) == (
+        "A stand-in answered, not OpenAI: it accepted the key it was given. Not a live result."
+    )
+    assert console.connection_detail("openai", "stand-in", refused) == (
+        "A stand-in answered, not OpenAI: it returned HTTP 401 (invalid_api_key). Not a live result."
+    )
+    assert console.connection_detail("openai", "fixture", None) == FIXTURE_ACCEPTED
 
 
 async def test_a_refused_key_is_reported_by_status_and_code_only_and_pauses_the_provider(
@@ -427,7 +444,7 @@ async def test_a_refused_key_is_reported_by_status_and_code_only_and_pauses_the_
     tested = response.json()
     assert tested["ok"] is False
     assert tested["detail"] == (
-        "OpenAI returned HTTP 401 (invalid_api_key). The key was refused: check it in the provider's console."
+        "A test fixture answered, not OpenAI: it returned HTTP 401 (invalid_api_key). Not a live result."
     )
     assert SECRET_IN_AN_ERROR not in response.text and leaks(response.text) == []
     (status,) = await rows(sessions, AIProviderStatus)
@@ -451,7 +468,7 @@ async def test_a_provider_without_a_key_is_never_contacted_and_an_unknown_one_is
     missing = await client.post(f"{ADMIN}/providers/anthropic/test", headers=ops)
     unknown = await client.post(f"{ADMIN}/providers/acme/test", headers=ops)
 
-    assert missing.json()["ok"] is False
+    assert (missing.json()["ok"], missing.json()["source"]) == (False, "fixture")
     assert missing.json()["detail"] == "ANTHROPIC_API_KEY isn't set, so there is nothing to test."
     assert unknown.status_code == 404
     assert wire.requests == []

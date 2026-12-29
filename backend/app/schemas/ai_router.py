@@ -13,6 +13,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.services.ai.router.contract import Task
 
 ProviderState = Literal["configured", "missing", "disabled"]
+# What a request to a provider reaches: the provider itself, or, outside production, a stand-in at an address that
+# replaces it (the e2e stack) or a test's fixture. A result from either is never the provider's.
+AnsweredBy = Literal["live", "stand-in", "fixture"]
 
 
 class Amount(BaseModel):
@@ -63,6 +66,7 @@ class ProviderRead(BaseModel):
     data_source: str
     console_url: str
     connection_test: str
+    answers_from: AnsweredBy = "live"
     paused: str | None = None
     requests_this_month: int = 0
     cost_this_month: Amount
@@ -120,6 +124,7 @@ class ConnectionTestRead(BaseModel):
     provider: str
     ok: bool
     detail: str
+    source: AnsweredBy = "live"  # what answered the test: only "live" says anything about the provider
     tested_at: datetime
 
 

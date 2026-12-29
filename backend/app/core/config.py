@@ -1,15 +1,16 @@
 """Runtime settings from the environment and backend/.env.
 
 Every setting has a safe default, so the API boots with no .env at all: a local SQLite file
-instead of Supabase, the mock AI provider instead of Gemini or Groq, and no Ashby connection.
+instead of Supabase, the mock AI provider instead of a hosted model, and no Ashby connection.
 Sign-in is the exception: without SUPABASE_URL no access token can be verified, so every route
 except /health refuses the request. Secrets are SecretStr so they never show up in logs or reprs, and none of them are ever sent
 to the frontend.
 """
 
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -21,6 +22,20 @@ API_PREFIX = "/api/v1"
 SQLITE_DEV_URL = "sqlite+aiosqlite:///./talent_bridge.db"
 # A deploy from GitHub Actions writes the commit it built into the image here (docs/CI-CD.md); it's never in git.
 BUILD_COMMIT_FILE = Path(__file__).resolve().parents[1] / "BUILD_COMMIT"
+# Where each AI provider's API lives (docs/ai-router.md has the source and the date of each). A *_BASE_URL setting
+# replaces one outside production only, for the e2e stand-in server and local experiments: Settings.ai_base_url.
+AI_BASE_URLS = {
+    "openai": "https://api.openai.com/v1",
+    "anthropic": "https://api.anthropic.com/v1",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta",
+    "xai": "https://api.grok.com/v1",
+    "groq": "https://api.groq.com/openai/v1",
+    "deepgram": "https://api.deepgram.com/v1",
+    "elevenlabs": "https://api.elevenlabs.io/v1",
+}
+# What AI_PROVIDER may be. mock: the offline rules. A provider's name: every existing AI feature goes to that one
+# provider's *_MODEL. auto: the model router picks per request (docs/ai-router.md).
+AI_PROVIDER_PINS = ("gemini", "groq", "openai", "anthropic", "xai")
 
 
 def build_commit() -> str | None:
@@ -80,14 +95,72 @@ class Settings(BaseSettings):
         "multimodal training data, from images and video to documents and 3D sensor data."
     )
 
-    ai_provider: str = "mock"  # mock | gemini | groq
+    # Which model answers the existing AI features: mock | gemini | groq | openai | anthropic | xai | auto. The tasks
+    # behind an application (speech to text, extraction, clarification, speech) are always routed, whatever this is.
+    ai_provider: str = "mock"
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-2.5-flash"
     groq_api_key: SecretStr | None = None
     groq_model: str = "llama-3.3-70b-versatile"
-    # Speech to text for the recruiter assistant's voice input (Groq only). Without it, the workspace
+    # Speech to text for the recruiter assistant's voice input when AI_PROVIDER is groq. Without it, the workspace
     # uses the browser's own speech recognition where there is one.
     groq_transcription_model: str = "whisper-large-v3-turbo"
+    openai_api_key: SecretStr | None = None
+    openai_model: str = "gpt-6-luna"
+    anthropic_api_key: SecretStr | None = None
+    anthropic_model: str = "claude-haiku-5-5"
+    anthropic_version: str = "2026-10-21"
+    gemini_api_revision: str = "2026-05-20"  # the Api-Revision header its documented examples send
+    xai_api_key: SecretStr | None = None
+    xai_model: str = "grok-4.3"
+    # Speech to text (Deepgram) and optional text to speech (ElevenLabs). ElevenLabs needs a voice: there is no
+    # default, so without ELEVENLABS_VOICE_ID nothing is spoken.
+    deepgram_api_key: SecretStr | None = None
+    deepgram_model: str = "nova-3"
+    elevenlabs_api_key: SecretStr | None = None
+    elevenlabs_model: str = "eleven_multilingual_v2"
+    elevenlabs_voice_id: str | None = None
+    # Replace a provider's address outside production (the e2e stand-in). Ignored in production: ai_base_url().
+    openai_base_url: str | None = None
+    anthropic_base_url: str | None = None
+    gemini_base_url: str | None = None
+    xai_base_url: str | None = None
+    groq_base_url: str | None = None
+    deepgram_base_url: str | None = None
+    elevenlabs_base_url: str | None = None
+    # Which providers may be sent candidate data (applications, résumés, recordings, transcripts). Unset: only the
+    # provider AI_PROVIDER already names (groq or gemini), which processes it today. A provider new to this deployment
+    # gets none until it's listed here.
+    ai_candidate_data_providers: Annotated[list[str] | None, NoDecode] = None
+    # Hirvello's own monthly budget, in US dollars, for the AI it pays for (the AI behind an application). Unset: no
+    # hosted request is made for those tasks. AI_SPEND_CAP_USD caps every hosted AI request in a month, whoever pays;
+    # it's optional while AI_PROVIDER names one provider and required for auto.
+    ai_platform_budget_usd: Decimal | None = Field(default=None, ge=0)
+    ai_spend_cap_usd: Decimal | None = Field(default=None, ge=0)
+    # Registry entries switched on or off by hand, as provider:model, and entries added or replaced, as JSON
+    # (services/ai/router/registry.py). An entry that ships disabled says why.
+    ai_enabled_models: Annotated[list[str], NoDecode] = []
+    ai_disabled_models: Annotated[list[str], NoDecode] = []
+    ai_registry_overrides: list[dict[str, Any]] = []
+    # The local fixture provider: deterministic answers with no provider at all. Never in production.
+    ai_fixture_provider: bool = False
+    # TEST SETTING, ignored in production: treat a route with no measured quality as having this score, so the e2e
+    # stand-in and local experiments can route before `python -m app.db.ai_router evaluate` has run.
+    ai_test_assumed_quality: float | None = Field(default=None, ge=0, le=1)
+    # How often one route is tried on a transient error, the longest wait between tries, and how long one routed
+    # request may take in all, fallbacks included.
+    ai_route_attempts: int = Field(default=2, ge=1, le=3)
+    ai_retry_max_wait_seconds: float = Field(default=4.0, ge=0, le=30)
+    ai_router_deadline_seconds: float = Field(default=90.0, gt=0, le=600)
+    ai_max_audio_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
+    ai_max_speech_characters: int = Field(default=1200, gt=0, le=10_000)
+    # A reservation still open after this long is counted as spent by `python -m app.db.ai_router sweep`.
+    ai_reservation_ttl_seconds: int = Field(default=900, ge=60)
+    # Railway names the environment a service runs in. "production" there counts as production for the AI guards
+    # even when ENVIRONMENT was left unset.
+    railway_environment_name: str | None = Field(
+        default=None, validation_alias=AliasChoices("RAILWAY_ENVIRONMENT_NAME", "RAILWAY_ENVIRONMENT")
+    )
     ai_timeout_seconds: float = 30.0
     # How many AI requests one person may make in an hour across the Career Copilot, gig drafts and screening
     # (services/ai/structured.py). Past it they get the rule-based answer, never an error.
@@ -215,6 +288,38 @@ class Settings(BaseSettings):
     @classmethod
     def _lowercase_provider(cls, value: str) -> str:
         return value.strip().lower()
+
+    @field_validator("ai_candidate_data_providers", "ai_enabled_models", "ai_disabled_models", mode="before")
+    @classmethod
+    def _split_names(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [name.strip().lower() for name in value.split(",") if name.strip()]
+        return value
+
+    @property
+    def hosted_production(self) -> bool:
+        """Production for the AI guards: ENVIRONMENT=production, or a Railway environment named production."""
+        return self.environment == "production" or (self.railway_environment_name or "").lower() == "production"
+
+    def ai_base_url(self, provider: str) -> str:
+        """Where a provider's API is. In production always the real one: a *_BASE_URL setting can't redirect it."""
+        override = None if self.hosted_production else getattr(self, f"{provider}_base_url", None)
+        return (override or AI_BASE_URLS[provider]).rstrip("/")
+
+    def ai_key(self, provider: str) -> str | None:
+        """A provider's API key, for the adapter that sends it. Never logged, stored or returned by an API."""
+        secret: SecretStr | None = getattr(self, f"{provider}_api_key", None)
+        return secret.get_secret_value() if secret else None
+
+    @property
+    def ai_fixtures_enabled(self) -> bool:
+        """The local fixture provider is on: AI_FIXTURE_PROVIDER=true, outside production."""
+        return self.ai_fixture_provider and not self.hosted_production
+
+    @property
+    def ai_assumed_quality(self) -> float | None:
+        """The test setting AI_TEST_ASSUMED_QUALITY, which production ignores."""
+        return None if self.hosted_production else self.ai_test_assumed_quality
 
     @property
     def jwt_issuer(self) -> str | None:

@@ -1,0 +1,17 @@
+{
+  "statements": [
+    {
+      "quote": "I led a small team that shipped a scheduling tool. We cut the time to book an interview from three days to one.",
+      "title": "Scheduling tool",
+      "role": null,
+      "employer": null,
+      "period": null,
+      "context": null,
+      "action": "I led a small team that shipped a scheduling tool",
+      "tools": [],
+      "outcome": "We cut the time to book an interview from three days to one",
+      "metric": null
+    }
+  ],
+  "skills": []
+}

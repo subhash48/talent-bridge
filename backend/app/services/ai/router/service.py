@@ -19,8 +19,8 @@ One request, in order:
    - A timeout or a gateway error is ambiguous: the provider may have billed. The worst case is counted as spent
      and the same route isn't tried again.
    - An answer that isn't valid for the schema, or that the caller's check refuses, is billed and retried once.
-   - Then the next candidate. Every candidate already passed the data policy, and gets its own hold, so a fallback
-     never reaches an unapproved provider or spends past a budget.
+   - Then the next candidate, AI_MAX_ROUTES in all. Every candidate already passed the data policy, and gets its
+     own hold, so a fallback never reaches an unapproved provider or spends past a budget.
 5. Record: the reservation (status, sanitized reasons, the routes tried, tokens, cost) and ai_generations. Never
    the prompt, the recording or the answer.
 
@@ -691,8 +691,11 @@ class RoutingService:
         answered: tuple[policy.Candidate, _Outcome[Result]] | None = None
         ambiguous = False
         holding: policy.Candidate | None = None
+        tried = 0
         try:
             for candidate in decision.ranked:
+                if tried >= config.ai_max_routes:
+                    break  # the first choice and its fallbacks have all failed: no more are asked
                 if time.monotonic() >= deadline:
                     failure = (PROVIDER_FAILED, "The request ran out of time before a provider answered.")
                     break
@@ -702,6 +705,7 @@ class RoutingService:
                     job.routes.append(_route(candidate, "skipped", policy.BUDGET, 0))
                     continue
                 holding = candidate
+                tried += 1
                 outcome = await self._attempts(job, candidate, deadline)
                 holding = None
                 ambiguous = ambiguous or outcome.ambiguous

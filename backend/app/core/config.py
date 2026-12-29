@@ -146,8 +146,10 @@ class Settings(BaseSettings):
     # stand-in and local experiments can route before `python -m app.db.ai_router evaluate` has run.
     ai_test_assumed_quality: float | None = Field(default=None, ge=0, le=1)
     # How often one route is tried on a transient error, the longest wait between tries, and how long one routed
-    # request may take in all, fallbacks included.
+    # request may take in all, fallbacks included. AI_MAX_ROUTES is how many routes one request may try: the first
+    # choice and the fallbacks after it.
     ai_route_attempts: int = Field(default=2, ge=1, le=3)
+    ai_max_routes: int = Field(default=3, ge=1, le=10)
     ai_retry_max_wait_seconds: float = Field(default=4.0, ge=0, le=30)
     ai_router_deadline_seconds: float = Field(default=90.0, gt=0, le=600)
     # The longest one attempt at one provider may take. Unset: the task's own limit (services/ai/router/tasks.py:

@@ -128,8 +128,9 @@ been measured at or above the task's floor. Otherwise the answer is *unavailable
 - **No double charge.** One idempotency key is sent to a provider at most once; a repeat is refused as `in_progress`
   or `duplicate` and costs nothing. AI credits for a request that fails are refunded, as before.
 - **Per request:** `AI_ROUTE_ATTEMPTS` (2) tries of one route, at most `AI_RETRY_MAX_WAIT_SECONDS` (4) between them,
-  `AI_ROUTER_DEADLINE_SECONDS` (90) in all; recordings up to `AI_MAX_AUDIO_BYTES` (25 MB); speech up to
-  `AI_MAX_SPEECH_CHARACTERS` (1,200). `AI_REQUESTS_PER_HOUR` still limits the existing features per person.
+  `AI_MAX_ROUTES` (3) routes and `AI_ROUTER_DEADLINE_SECONDS` (90) in all; recordings up to `AI_MAX_AUDIO_BYTES`
+  (25 MB); speech up to `AI_MAX_SPEECH_CHARACTERS` (1,200). `AI_REQUESTS_PER_HOUR` still limits the existing
+  features per person.
 - **One attempt** may take as long as its task allows (60 seconds for speech to text, 10 to 30 for the rest), or
   `AI_ATTEMPT_TIMEOUT_SECONDS` when that is set and shorter. A provider that hangs for all of it leaves the rest of
   the 90 seconds for the next route.
@@ -289,7 +290,8 @@ A change of price or model in `registry.py` itself bumps `REGISTRY_VERSION` and 
    is billed and asked for once more; one that was cut short or declined is billed and not asked for again on that
    route. Then the next route is tried.
 9. **Fall back** to the next route only: it already passed the data policy and gets its own hold, so a fallback never
-   reaches an unapproved provider or spends past a budget.
+   reaches an unapproved provider or spends past a budget. A request tries `AI_MAX_ROUTES` routes at most (3: its
+   first choice and two fallbacks), so a fault that every model shares can't be paid for on all of them.
 10. **Record** the reservation (status, sanitized reasons, routes tried, tokens, cost) and `ai_generations`. Never the
     prompt, the recording or the answer. When nothing answered, say so plainly.
 
@@ -411,6 +413,7 @@ All server-only. Unset means the default.
 | `AI_SPEND_CAP_USD` | unset | A monthly cap on every hosted AI request. Required for `auto`. |
 | `AI_ENABLED_MODELS`, `AI_DISABLED_MODELS`, `AI_REGISTRY_OVERRIDES` | empty | [Registry changes](#changing-the-registry-without-a-deploy). |
 | `AI_ROUTE_ATTEMPTS`, `AI_RETRY_MAX_WAIT_SECONDS`, `AI_ROUTER_DEADLINE_SECONDS` | 2, 4, 90 | Retries and time limits. |
+| `AI_MAX_ROUTES` | 3 | How many routes one request may try: its first choice and the fallbacks after it. |
 | `AI_ATTEMPT_TIMEOUT_SECONDS` | unset: the task's own limit | The longest one attempt at one provider may take. |
 | `AI_MAX_AUDIO_BYTES`, `AI_MAX_SPEECH_CHARACTERS` | 26214400, 1200 | Size limits. |
 | `AI_RESERVATION_TTL_SECONDS` | 900 | When `sweep` may close an open reservation. |

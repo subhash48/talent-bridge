@@ -316,6 +316,24 @@ async def test_one_attempt_gets_the_tasks_time_or_the_attempt_timeout_when_that_
     assert given == [30, 3, 30]  # extraction's own limit is 30 seconds, and a longer setting doesn't stretch it
 
 
+async def test_a_request_tries_its_first_choice_and_a_bounded_number_of_fallbacks(sessions: Sessions) -> None:
+    wire = Wire()
+    for provider in ("openai", "anthropic", "groq", "gemini"):
+        wire.add(provider, error_reply(401, {"error": {"type": "authentication_error"}}))
+    service, _ = build(wire, "openai", "anthropic", "groq", "gemini")
+
+    routed = await extract(service, sessions)
+
+    assert (routed.source, routed.code) == ("unavailable", PROVIDER_FAILED)
+    assert len(wire.requests) == 3 and len(set(wire.providers())) >= 2  # three routes, though more qualified
+    (row,) = await reservations(sessions)
+    assert [route["outcome"] for route in row.routes] == ["failed"] * 3 and row.held_micros == 0
+
+    wire = Wire().add("openai", error_reply(401)).add("anthropic", anthropic_reply(GOOD))
+    service, _ = build(wire, "openai", "anthropic", ai_max_routes=1)
+    assert (await extract(service, sessions)).code == PROVIDER_FAILED and wire.providers() == ["openai"]
+
+
 async def test_a_rate_limit_waits_as_long_as_the_provider_asks_but_never_long(sessions: Sessions) -> None:
     slow_down = {"error": {"type": "rate_limit_error"}}
     wire = Wire().add("openai", error_reply(429, slow_down, **{"retry-after": "2"}), openai_reply(GOOD))

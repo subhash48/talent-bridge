@@ -88,6 +88,7 @@ async def test_it_is_off_everywhere_until_switched_on_and_the_resume_way_never_c
     # The employer's switch says so, and the public job page offers nothing new.
     switched = await client.put(f"{API}/jobs/{job_id}/guided-applications", headers=ALEX, json={"enabled": True})
     assert switched.status_code == 200 and switched.json() == {
+        "available": False,
         "enabled": True,
         "offered": False,
         "criteria_approved": True,

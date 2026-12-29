@@ -92,6 +92,18 @@ def test_candidates_always_discover_and_apply_for_free() -> None:
         assert feature in basic.features and FEATURES[feature].availability == Availability.AVAILABLE
 
 
+def test_applying_costs_a_candidate_nothing_whatever_their_plan() -> None:
+    """The AI behind an application (its recording to text, its details, a follow-up question) is Hirvello's to pay
+    for: no plan feature gates it, and it has no credit price on the pricing page."""
+    applying = [action for key, action in AI_ACTIONS.items() if key.startswith("application.")]
+    assert {a.key for a in applying} >= {"application.transcription", "application.extraction"}
+    for action in applying:
+        assert action.payer == "platform" and action.feature is None, action.key
+    listed = {entry["key"] for entry in export()["ai_actions"]}
+    assert not any(key.startswith("application.") for key in listed)
+    assert all(AI_ACTIONS[key].payer == "account" for key in listed)
+
+
 def test_no_plan_buys_preferential_treatment_in_hiring() -> None:
     """Paying candidates get tools for themselves, never a better place in a recruiter's view."""
     unfair = re.compile(r"rank|boost|priorit|featured|visibility|highlight|top of|promot", re.IGNORECASE)

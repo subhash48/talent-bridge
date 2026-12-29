@@ -339,6 +339,11 @@ class AIAction:
     # Whether there's a rule-based answer to give instead when the AI isn't available to this scope. Speech to text
     # has none, so it's refused instead.
     has_fallback: bool = True
+    # Who pays. "account": the credits of the account that asked, within its plan. "platform": Hirvello, out of its
+    # own budget, with no plan checked and nobody's credits spent. Applying for a job is always "platform": a
+    # candidate never pays to apply, and what an application costs Hirvello never depends on anyone's plan. Here
+    # `credits` only sizes the work for Hirvello's own accounts; it is never taken from an allowance.
+    payer: str = "account"
 
 
 AI_ACTIONS: dict[str, AIAction] = {
@@ -359,6 +364,13 @@ AI_ACTIONS: dict[str, AIAction] = {
         AIAction("assistant.transcribe", "Voice requests", 1, has_fallback=False),
         AIAction("screening.suggestions", "Screening evidence (per application)", 1, "recruiter.ai_screening"),
         AIAction("jobs.posting_draft", "Job posting drafts", 2),
+        # A recorded, spoken or typed application (docs/video-applications.md). Hirvello pays for all of it.
+        AIAction(
+            "application.transcription", "Application recordings to text", 2, has_fallback=False, payer="platform"
+        ),
+        AIAction("application.extraction", "Application details from an answer", 2, payer="platform"),
+        AIAction("application.clarification", "Follow-up questions on an application", 1, payer="platform"),
+        AIAction("application.speech", "Application questions read aloud", 1, has_fallback=False, payer="platform"),
     )
 }
 
@@ -425,8 +437,11 @@ def export() -> dict[str, Any]:
             for category in Category
             for p in plans_for(category)
         ],
+        # What an account's credits buy. What Hirvello pays for itself (an application) has no price to show.
         "ai_actions": [
-            {"key": a.key, "label": a.label, "credits": a.credits, "feature": a.feature} for a in AI_ACTIONS.values()
+            {"key": a.key, "label": a.label, "credits": a.credits, "feature": a.feature}
+            for a in AI_ACTIONS.values()
+            if a.payer == "account"
         ],
     }
 
@@ -453,6 +468,9 @@ def _check() -> None:
     for action in AI_ACTIONS.values():
         assert action.credits > 0, action.key
         assert action.feature is None or action.feature in FEATURES, action.key
+        assert action.payer in ("account", "platform"), action.key
+        # What Hirvello pays for is never behind a plan: nobody upgrades to apply for a job.
+        assert action.payer == "account" or action.feature is None, action.key
 
 
 _check()

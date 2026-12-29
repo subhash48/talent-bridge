@@ -59,10 +59,13 @@ export function GuidedSwitch({ jobId, criteriaVersion, onChanged }: Props) {
         aria-checked={setting.enabled}
         aria-describedby={`${id}-hint`}
         aria-busy={pending || undefined}
-        disabled={pending || blocked}
+        // While it saves, the switch stays focusable (a disabled control drops the keyboard's focus); toggle()
+        // ignores a second press.
+        aria-disabled={pending || undefined}
+        disabled={blocked}
         onClick={() => void toggle()}
         className={cn(
-          "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 before:absolute before:-inset-2.5 before:content-[''] disabled:opacity-50",
+          "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 before:absolute before:-inset-2.5 before:content-[''] disabled:opacity-50 aria-disabled:opacity-70",
           setting.enabled ? "bg-brand" : "bg-ink/20",
         )}
       >

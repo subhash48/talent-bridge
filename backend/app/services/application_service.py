@@ -138,6 +138,12 @@ async def restore(session: AsyncSession, application_id: uuid.UUID, actor: User 
     """Put an archived application back in the pipeline, at the stage it was in. Idempotent."""
     application = await get_application(session, application_id, for_update=True)
     now = utcnow()
+    if application.withdrawn_at is not None:
+        # Withdrawing is the candidate's decision; only they can apply again.
+        raise BadRequestError(
+            f"{application.candidate.first_name} withdrew this application, so it can't be put back in the pipeline.",
+            code="application_withdrawn",
+        )
     if application.archived_at is not None:
         application.archived_at = None
         application.updated_at = now

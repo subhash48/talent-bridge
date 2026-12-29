@@ -109,6 +109,8 @@ def portal_status(application: Application, job_status: JobStatus) -> PortalStat
         return PortalStatus(B.NO_LONGER_CONSIDERED, NO_LONGER_CONSIDERED)
     if stage == S.HIRED:
         return PortalStatus(B.INACTIVE, "Hired")
+    if application.withdrawn_at is not None:  # they withdrew it here themselves (migration 032)
+        return PortalStatus(B.INACTIVE, "Withdrawn", withdrawn=True)
     if application.archived_at is not None:
         reason = application.external_archive_reason_type
         bucket = ARCHIVE_REASON_BUCKETS.get(reason, B.INACTIVE)

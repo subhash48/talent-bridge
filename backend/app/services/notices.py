@@ -1,5 +1,6 @@
 """What's waiting for a candidate across Hirvello, for the bell in their portal: a hiring team's questions about an
-application, gig messages and responses, being chosen for a gig, and new jobs matching an alert.
+application, a request to open the recording they applied with, gig messages and responses, being chosen for a
+gig, and new jobs matching an alert.
 
 Derived from the records each time, never stored: answering, reading or marking as seen is what clears one. Messages,
 interviews and stage changes come with /candidate/me and aren't repeated here.
@@ -10,7 +11,17 @@ from datetime import timedelta
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Application, Candidate, ClarificationRequest, Company, Gig, GigMessage, GigResponse, Job
+from app.models import (
+    Application,
+    Candidate,
+    ClarificationRequest,
+    Company,
+    Gig,
+    GigMessage,
+    GigResponse,
+    Job,
+    MediaAccessGrant,
+)
 from app.models.base import utcnow
 from app.schemas.notices import Notice
 from app.services import career
@@ -43,6 +54,31 @@ async def notices(session: AsyncSession, candidate: Candidate) -> list[Notice]:
                 description=question.question,
                 href=f"/candidate/application/{question.application_id}",
                 application_id=question.application_id,
+            )
+        )
+
+    # A hiring team asking to open the recording the candidate applied with. It stays closed until they answer.
+    requests = await session.execute(
+        select(MediaAccessGrant, Company.name)
+        .join(Application, Application.id == MediaAccessGrant.application_id)
+        .join(Job, Job.id == Application.job_id)
+        .join(Company, Company.id == Job.company_id)
+        .where(
+            Application.candidate_id == candidate.id,
+            Application.withdrawn_at.is_(None),
+            MediaAccessGrant.status == "requested",
+        )
+        .order_by(MediaAccessGrant.requested_at.desc())
+    )
+    for grant, company in requests.all():
+        out.append(
+            Notice(
+                id=f"recording_request:{grant.id}",
+                kind="question",
+                title=f"{company} asked to see your recording",
+                description="It stays private unless you agree. You decide, and you can change your mind later.",
+                href=f"/candidate/application/{grant.application_id}",
+                application_id=grant.application_id,
             )
         )
 

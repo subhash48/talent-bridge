@@ -5,8 +5,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useState } from "react";
 
 import { ActionsPanel } from "@/components/screening/ActionsPanel";
+import { CompareView } from "@/components/screening/CompareView";
 import { CriteriaEditor } from "@/components/screening/CriteriaEditor";
 import { EvidencePanel } from "@/components/screening/EvidencePanel";
+import { EvidenceReview } from "@/components/screening/EvidenceReview";
+import { GuidedSwitch } from "@/components/screening/GuidedSwitch";
 import { QueuePanel } from "@/components/screening/QueuePanel";
 import { PanelError } from "@/components/copilot/parts";
 import { RecruiterHeader } from "@/components/recruiter/RecruiterHeader";
@@ -17,6 +20,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toaster";
 import { useLiveQuery } from "@/hooks/useLiveQuery";
+import { toggleCompared } from "@/lib/evidence-review";
 import { errorMessage } from "@/services/api";
 import * as screening from "@/services/screening";
 import { EMPTY_FILTERS, type CriteriaState, type Identity, type QueueFilters, type ScreeningDetail, type ScreeningRule } from "@/types/screening";
@@ -38,12 +42,16 @@ export function ScreeningWorkspace({ jobId }: { jobId: string | null }) {
   const [editing, setEditing] = useState(false);
   const [rules, setRules] = useState<ScreeningRule[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [compared, setCompared] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
 
   const fetchCriteria = useCallback(async () => (fallbackJob ? screening.criteriaState(fallbackJob) : null), [fallbackJob]);
   const criteria = useLiveQuery(fetchCriteria, { intervalMs: 5 * 60_000 });
   const fetchQueue = useCallback(async () => (fallbackJob ? screening.screeningQueue(fallbackJob, filters) : undefined), [fallbackJob, filters]);
   const queue = useLiveQuery(fetchQueue, { intervalMs: 60_000 });
   const teamQuery = useLiveQuery(screening.team, { intervalMs: 10 * 60_000 });
+  const refreshQueue = queue.refresh;
+  const onEvidenceChanged = useCallback(() => void refreshQueue(), [refreshQueue]);
 
   useEffect(() => {
     if (!selected) return;
@@ -133,6 +141,7 @@ export function ScreeningWorkspace({ jobId }: { jobId: string | null }) {
             setSelected(null);
             setDetail(null);
             setIdentity(null);
+            setCompared([]);
             setFilters(EMPTY_FILTERS);
             router.push(`/recruiter/screening?job=${event.target.value}`);
           }}
@@ -141,6 +150,11 @@ export function ScreeningWorkspace({ jobId }: { jobId: string | null }) {
         </Select>
         {state?.current && <span className="text-[12.5px] text-stone">Criteria version {state.current.version}, approved by {state.current.createdBy ?? "a teammate"}: &ldquo;{state.current.reason}&rdquo;</span>}
       </div>
+      {state && (
+        <div className="mb-4">
+          <GuidedSwitch jobId={fallbackJob} criteriaVersion={state.current?.version ?? null} onChanged={onEvidenceChanged} />
+        </div>
+      )}
 
       {criteria.error && !state && <PanelError message={criteria.error} onRetry={() => void criteria.refresh()} />}
       {state && !state.current && (
@@ -163,6 +177,9 @@ export function ScreeningWorkspace({ jobId }: { jobId: string | null }) {
             setIdentity(null);
             setSelected(applicationId);
           }}
+          compared={compared}
+          onCompare={(applicationId) => setCompared((current) => toggleCompared(current, applicationId))}
+          onOpenCompare={() => setComparing(true)}
         />
         {detail && detail.applicationId === selected ? (
           <>
@@ -172,7 +189,10 @@ export function ScreeningWorkspace({ jobId }: { jobId: string | null }) {
               busy={busy}
               onRescreen={() => void act(() => screening.screenApplication(detail.applicationId))}
               onReveal={() => void act(async () => setIdentity(await screening.reveal(detail.applicationId)))}
-            />
+            >
+              {/* Keyed by the screening run, so a new reading of the application is a new reading here too. */}
+              <EvidenceReview key={`${detail.applicationId}-${detail.runs.length}-${detail.criteriaVersion}`} applicationId={detail.applicationId} onChanged={onEvidenceChanged} />
+            </EvidencePanel>
             <ActionsPanel
               detail={detail}
               team={teamQuery.data ?? []}
@@ -194,6 +214,18 @@ export function ScreeningWorkspace({ jobId }: { jobId: string | null }) {
         )}
       </div>
 
+      {comparing && compared.length >= 2 && (
+        <CompareView
+          jobId={fallbackJob}
+          applicationIds={compared}
+          onClose={() => setComparing(false)}
+          onOpen={(applicationId) => {
+            setComparing(false);
+            setIdentity(null);
+            setSelected(applicationId);
+          }}
+        />
+      )}
       {editing && state && (
         <CriteriaEditor
           state={state}

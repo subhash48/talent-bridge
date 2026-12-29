@@ -13,6 +13,9 @@ type Props = {
   onReveal: () => void;
   onRescreen: () => void;
   busy: boolean;
+  /** Evidence-first review of the same application (the shortlist, each criterion's support and its sources),
+   * shown straight after the heading and before the résumé. */
+  children?: ReactNode;
 };
 
 /** Marks every quoted passage inside the résumé text, so a reviewer sees each finding where it was written. */
@@ -27,7 +30,7 @@ export function highlight(text: string, quotes: string[]): ReactNode[] {
 
 /** Centre panel: who (or, in blind review, an anonymous label), the résumé with its evidence marked, the timeline,
  * what's worth clarifying, and the record of every screening run. */
-export function EvidencePanel({ detail, identity, onReveal, onRescreen, busy }: Props) {
+export function EvidencePanel({ detail, identity, onReveal, onRescreen, busy, children }: Props) {
   const [showRuns, setShowRuns] = useState(false);
   const quotes = detail.results.flatMap((result) => result.evidence.map((item) => item.quote));
   const stale = detail.criteriaVersion !== null && detail.currentVersion !== null && detail.criteriaVersion !== detail.currentVersion;
@@ -69,6 +72,8 @@ export function EvidencePanel({ detail, identity, onReveal, onRescreen, busy }: 
           </p>
         )}
       </div>
+
+      {children}
 
       {detail.experienceNote && (
         <div className="rounded-[16px] bg-overlay/70 p-4 ring-1 ring-ink/[0.06]">

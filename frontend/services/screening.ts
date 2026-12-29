@@ -26,6 +26,8 @@ export function queueParams(filters: QueueFilters): URLSearchParams {
   for (const value of filters.stage) params.append("stage", value);
   for (const value of filters.evidenced) params.append("evidenced", value);
   for (const value of filters.missing) params.append("missing", value);
+  for (const value of filters.described) params.append("described", value);
+  if (filters.shortlisted) params.set("shortlisted", "true");
   for (const value of filters.available) params.append("available", value);
   if (filters.unreviewed) params.set("unreviewed", "true");
   if (filters.hasConflicts) params.set("has_conflicts", "true");
@@ -68,8 +70,22 @@ export async function screenJob(jobId: string): Promise<number> {
   return (await apiFetch<{ screened: number }>(`/jobs/${jobId}/screening/run`, send("POST"))).screened;
 }
 
+type RawQueue = { items?: { support?: Record<string, string> }[]; support_levels?: Record<string, string> };
+
+/** The queue as the page uses it. camelize renames keys at every depth, so the two maps keyed by the API's own
+ * values (criterion ids, support levels) are put back exactly as they were sent. */
+export function queueFrom(raw: unknown): QueuePage {
+  const page = camelize<QueuePage>(raw);
+  const sent = (raw ?? {}) as RawQueue;
+  return {
+    ...page,
+    supportLevels: { ...sent.support_levels },
+    items: (page.items ?? []).map((item, index) => ({ ...item, support: { ...sent.items?.[index]?.support } })),
+  };
+}
+
 export async function screeningQueue(jobId: string, filters: QueueFilters): Promise<QueuePage> {
-  return camelize(await apiFetch(`/jobs/${jobId}/screening?${queueParams(filters)}`));
+  return queueFrom(await apiFetch(`/jobs/${jobId}/screening?${queueParams(filters)}`));
 }
 
 export async function screeningDetail(applicationId: string): Promise<ScreeningDetail> {

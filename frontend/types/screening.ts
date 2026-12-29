@@ -81,6 +81,14 @@ export type QueueItem = {
   openClarifications: number;
   pendingSubmissions: number;
   conflicts: number;
+  /** On the shortlist: a person's decision, and nothing else sets it. */
+  shortlisted: boolean;
+  /** How the application was made. */
+  method: "resume" | "video" | "voice" | "text";
+  /** Criterion id -> the kind of support their material gives it (types/evidence.ts SupportLevel). Never an amount. */
+  support: Record<string, string>;
+  /** A recording exists. Whether it can be opened is the application's own answer. */
+  hasRecording: boolean;
 };
 
 export type QueuePage = {
@@ -92,12 +100,20 @@ export type QueuePage = {
   criteriaVersion: number | null;
   explanation: string[];
   order: string;
+  /** Each support level in words, for the list's key. */
+  supportLevels: Record<string, string>;
+  /** This job takes applications made by describing your experience. */
+  guidedOffered: boolean;
 };
 
 export type QueueFilters = {
   stage: string[];
   evidenced: string[];
   missing: string[];
+  /** Criterion ids the applicant described an example for (or supplied an artifact, or a reviewer verified). */
+  described: string[];
+  /** Only the people on the shortlist. */
+  shortlisted: boolean;
   unreviewed: boolean;
   hasConflicts: boolean;
   flagged: boolean;
@@ -116,6 +132,8 @@ export const EMPTY_FILTERS: QueueFilters = {
   stage: [],
   evidenced: [],
   missing: [],
+  described: [],
+  shortlisted: false,
   unreviewed: false,
   hasConflicts: false,
   flagged: false,

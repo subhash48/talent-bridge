@@ -1,11 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Flag, MessageCircleQuestion, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, Columns3, Flag, MessageCircleQuestion, SlidersHorizontal, Star } from "lucide-react";
 import { useId } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { MAX_COMPARED, supportSummary } from "@/lib/evidence-review";
+import { methodLabel } from "@/lib/intake";
 import { cn } from "@/lib/utils";
 import { STATUS_LABELS } from "@/types/career";
 import type { QueueFilters, QueueItem, QueuePage, ScreeningCriterion } from "@/types/screening";
@@ -29,13 +31,17 @@ type Props = {
   criteria: ScreeningCriterion[];
   selected: string | null;
   onSelect: (applicationId: string) => void;
+  /** The applicants chosen to be read side by side (up to four), and what choosing one and opening the view do. */
+  compared: string[];
+  onCompare: (applicationId: string) => void;
+  onOpenCompare: () => void;
 };
 
 /**
  * Left panel: the job's applicants, filtered and explained, 5, 10 or 20 at a time. The filters start closed, so the
  * people are what you see first; the note above the list says in words which ones are on.
  */
-export function QueuePanel({ page, loading, error, filters, onFilters, criteria, selected, onSelect }: Props) {
+export function QueuePanel({ page, loading, error, filters, onFilters, criteria, selected, onSelect, compared, onCompare, onOpenCompare }: Props) {
   const id = useId();
   const change = (update: Partial<QueueFilters>) => onFilters({ ...filters, ...update, page: update.page ?? 1 });
   const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
@@ -69,25 +75,27 @@ export function QueuePanel({ page, loading, error, filters, onFilters, criteria,
               <legend className="text-[12.5px] font-medium text-ink">Evidence</legend>
               <ul className="mt-1 flex flex-col gap-1">
                 {criteria.map((criterion) => {
-                  const value = filters.evidenced.includes(criterion.id) ? "shows" : filters.missing.includes(criterion.id) ? "missing" : "";
+                  const value = filters.described.includes(criterion.id) ? "described" : filters.evidenced.includes(criterion.id) ? "shows" : filters.missing.includes(criterion.id) ? "missing" : "";
                   return (
                     <li key={criterion.id} className="flex items-center justify-between gap-2 text-[12.5px]">
                       <label htmlFor={`${id}-${criterion.id}`} className="min-w-0 truncate text-charcoal">{criterion.label}</label>
                       <Select
                         id={`${id}-${criterion.id}`}
                         value={value}
-                        className="h-8 w-28 text-[12px]"
+                        className="h-8 w-36 text-[12px]"
                         onChange={(event) => {
                           const without = (list: string[]) => list.filter((item) => item !== criterion.id);
                           const choice = event.target.value;
                           change({
                             evidenced: choice === "shows" ? [...without(filters.evidenced), criterion.id] : without(filters.evidenced),
                             missing: choice === "missing" ? [...without(filters.missing), criterion.id] : without(filters.missing),
+                            described: choice === "described" ? [...without(filters.described), criterion.id] : without(filters.described),
                           });
                         }}
                       >
                         <option value="">Any</option>
                         <option value="shows">Shows it</option>
+                        <option value="described">Described an example</option>
                         <option value="missing">Doesn&apos;t show it</option>
                       </Select>
                     </li>
@@ -97,6 +105,7 @@ export function QueuePanel({ page, loading, error, filters, onFilters, criteria,
             </fieldset>
           )}
           <div className="flex flex-wrap gap-1.5">
+            <Chip pressed={filters.shortlisted} onClick={() => change({ shortlisted: !filters.shortlisted })}>Shortlisted</Chip>
             <Chip pressed={filters.unreviewed} onClick={() => change({ unreviewed: !filters.unreviewed })}>No decision yet</Chip>
             <Chip pressed={filters.hasConflicts} onClick={() => change({ hasConflicts: !filters.hasConflicts })}>Worth clarifying</Chip>
             <Chip pressed={filters.flagged} onClick={() => change({ flagged: !filters.flagged })}>Flagged</Chip>
@@ -142,12 +151,42 @@ export function QueuePanel({ page, loading, error, filters, onFilters, criteria,
       {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
       {loading && !page && <p className="text-[13px] text-stone">Loading applicants…</p>}
 
+      {page && page.items.length > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[12px] text-stone" aria-live="polite">
+            {compared.length ? `${compared.length} chosen to compare (up to ${MAX_COMPARED}).` : `Tick up to ${MAX_COMPARED} applicants to read them side by side.`}
+          </p>
+          <Button size="sm" variant="secondary" disabled={compared.length < 2} onClick={onOpenCompare} className="min-h-11 sm:min-h-8">
+            <Columns3 aria-hidden /> Compare
+          </Button>
+        </div>
+      )}
       <ul className="flex flex-col gap-2">
-        {page?.items.map((item) => (
-          <li key={item.applicationId}>
-            <QueueRow item={item} active={item.applicationId === selected} onSelect={() => onSelect(item.applicationId)} />
-          </li>
-        ))}
+        {page?.items.map((item) => {
+          const chosen = compared.includes(item.applicationId);
+          return (
+            <li key={item.applicationId}>
+              <QueueRow
+                item={item}
+                active={item.applicationId === selected}
+                onSelect={() => onSelect(item.applicationId)}
+                summary={item.screened ? supportSummary(item.support, criteria.map((criterion) => criterion.id), page.supportLevels) : ""}
+              />
+              {page.items.length > 1 && (
+                <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 px-3.5 text-[12px] text-charcoal sm:min-h-7">
+                  <input
+                    type="checkbox"
+                    checked={chosen}
+                    disabled={!chosen && compared.length >= MAX_COMPARED}
+                    onChange={() => onCompare(item.applicationId)}
+                    className="size-4 accent-[var(--color-brand)]"
+                  />
+                  Compare <span className="sr-only">{item.name}</span>
+                </label>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {page && page.items.length === 0 && <p className="rounded-[12px] border border-dashed border-border-strong/60 px-4 py-6 text-center text-[13px] text-stone">No applicants match these filters.</p>}
 
@@ -178,7 +217,7 @@ function Chip({ pressed, onClick, children }: { pressed: boolean; onClick: () =>
   );
 }
 
-function QueueRow({ item, active, onSelect }: { item: QueueItem; active: boolean; onSelect: () => void }) {
+function QueueRow({ item, active, onSelect, summary }: { item: QueueItem; active: boolean; onSelect: () => void; summary: string }) {
   return (
     <button
       type="button"
@@ -197,8 +236,16 @@ function QueueRow({ item, active, onSelect }: { item: QueueItem; active: boolean
             {item.assignedName && ` · ${item.assignedName}`}
           </span>
         </span>
-        {item.decision && <span className="shrink-0 rounded-full bg-ink/[0.06] px-2 py-0.5 text-[11.5px] font-medium text-charcoal">{DECISIONS[item.decision]}</span>}
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          {item.shortlisted && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[11.5px] font-medium text-brand-ink">
+              <Star aria-hidden className="size-3 fill-current" /> Shortlisted
+            </span>
+          )}
+          {item.decision && <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[11.5px] font-medium text-charcoal">{DECISIONS[item.decision]}</span>}
+        </span>
       </span>
+      {item.method !== "resume" && <span className="text-[12px] text-charcoal">{methodLabel(item.method)}{item.hasRecording && " · recording kept private"}</span>}
       {item.screened ? (
         <span className="flex flex-wrap gap-1" aria-label={item.criteria.map((result) => `${result.label}: ${STATUS_LABELS[result.override ?? result.status]}`).join(", ")}>
           {item.criteria.map((result) => (
@@ -208,6 +255,7 @@ function QueueRow({ item, active, onSelect }: { item: QueueItem; active: boolean
       ) : (
         <span className="text-[12px] text-stone">Not screened yet</span>
       )}
+      {summary && <span className="text-[12px] leading-snug text-charcoal">{summary}</span>}
       {(item.stale || item.reviewFlag || item.openClarifications > 0 || item.pendingSubmissions > 0) && (
         <span className="flex flex-wrap gap-2 text-[11.5px] text-charcoal">
           {item.stale && <span>Screened on an earlier version</span>}

@@ -23,6 +23,7 @@ import json
 import time
 import uuid
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -43,6 +44,7 @@ from app.db.seed import load_seed, seed_id
 from app.db.seed_data import RECRUITER
 from app.integrations.ashby.client import get_ashby_client
 from app.integrations.email import DisabledEmail, EmailProvider, EmailResult, OutboundEmail, get_email_provider
+from app.integrations.media_storage import LocalMediaStorage, get_media_storage
 from app.integrations.supabase_admin import get_supabase_admin
 from app.main import app
 from app.models import Base, User
@@ -239,6 +241,8 @@ def fresh_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.services import careers, contact_service, signup_service
     from app.services.ai import structured
     from app.services.gigs import service as gigs
+    from app.services.intake import media as intake_media
+    from app.services.intake import pipeline as intake_pipeline
     from app.services.screening import candidate as screening_candidate
 
     for module, name in (
@@ -255,6 +259,8 @@ def fresh_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
         (gigs, "messaging"),
         (screening_candidate, "submissions_limiter"),
         (billing, "sessions_limiter"),
+        (intake_media, "upload_limiter"),
+        (intake_pipeline, "process_limiter"),
     ):
         limit = getattr(module, name)
         monkeypatch.setattr(module, name, RateLimiter(limit.limit, limit.window_seconds, limit.message, limit.code))
@@ -332,6 +338,18 @@ def stripe(anonymous: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> FakeStrip
     monkeypatch.setattr(settings, "stripe_portal_configurations", dict(PORTAL_CONFIGURATIONS))
     app.dependency_overrides[get_stripe] = lambda: fake.client
     return fake
+
+
+@pytest.fixture
+def guided(anonymous: AsyncClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> LocalMediaStorage:
+    """Applying by describing your experience switched on (VIDEO_APPLICATIONS_ENABLED), with recordings kept in a
+    folder made for this test. Returns that store, to look inside. Without this fixture the feature is off, as it
+    is everywhere by default."""
+    store = LocalMediaStorage(tmp_path / "recordings")
+    monkeypatch.setattr(settings, "video_applications_enabled", True)
+    monkeypatch.setattr(settings, "media_storage", "local")
+    app.dependency_overrides[get_media_storage] = lambda: store
+    return store
 
 
 @pytest.fixture

@@ -25,15 +25,17 @@ type Props = {
   onEdit: (edit: ExampleEdit) => void;
   /** Only an example the person added themselves can be removed; the others are left out instead. */
   onRemove?: () => void;
+  /** In the career profile nothing is being sent: no "Send this example" box, and no note of where each detail came from. */
+  profile?: boolean;
 };
 
 /**
  * One work example, every detail editable. Each detail says whose words it is (read from the answer, a reply to a
  * follow-up, typed in here), and one that was changed keeps what was read beside it, with a way to put it back.
  */
-export function ExampleCard({ statement, number, edit, onEdit, onRemove }: Props) {
+export function ExampleCard({ statement, number, edit, onEdit, onRemove, profile = false }: Props) {
   const id = useId();
-  const included = edit?.include ?? statement.include;
+  const included = profile || (edit?.include ?? statement.include);
   const tools = edit?.tools ?? statement.tools.value.join(", ");
   const valueOf = (name: StatementField) => edit?.fields?.[name] ?? statement.fields[name]?.value ?? "";
   const setField = (name: StatementField, value: string) => onEdit({ ...edit, fields: { ...edit?.fields, [name]: value } });
@@ -46,10 +48,12 @@ export function ExampleCard({ statement, number, edit, onEdit, onRemove }: Props
           <span className="text-stone">Example {number}: </span>
           <span className="break-words">{title}</span>
         </h3>
-        <label htmlFor={`${id}-include`} className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-[13px] text-charcoal sm:min-h-0">
-          <input id={`${id}-include`} type="checkbox" checked={included} onChange={(event) => onEdit({ ...edit, include: event.target.checked })} className="size-4 accent-[var(--color-brand)]" />
-          Send this example
-        </label>
+        {!profile && (
+          <label htmlFor={`${id}-include`} className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-[13px] text-charcoal sm:min-h-0">
+            <input id={`${id}-include`} type="checkbox" checked={included} onChange={(event) => onEdit({ ...edit, include: event.target.checked })} className="size-4 accent-[var(--color-brand)]" />
+            Send this example
+          </label>
+        )}
       </div>
 
       {!included ? (
@@ -77,7 +81,7 @@ export function ExampleCard({ statement, number, edit, onEdit, onRemove }: Props
               const meta = FIELD_LABELS[name];
               const field = statement.fields[name];
               const value = valueOf(name);
-              const tag = value.trim() ? provenance(field) : null;
+              const tag = value.trim() && !profile ? provenance(field) : null;
               const control = { id: `${id}-${name}`, value, maxLength: LIMITS[name], "aria-describedby": `${id}-${name}-hint`, className: NO_ZOOM, onChange: (event: { target: { value: string } }) => setField(name, event.target.value) };
               return (
                 <div key={name} className={cn("flex min-w-0 flex-col gap-1.5", meta.long && "sm:col-span-2")}>
@@ -101,7 +105,7 @@ export function ExampleCard({ statement, number, edit, onEdit, onRemove }: Props
             <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <label htmlFor={`${id}-tools`} className="text-[13px] font-medium text-ink">Tools and methods you used</label>
-                {tools.trim() && <span className="text-xs text-stone">{provenance(statement.tools)}</span>}
+                {tools.trim() && !profile && <span className="text-xs text-stone">{provenance(statement.tools)}</span>}
               </div>
               <Input id={`${id}-tools`} value={tools} maxLength={600} aria-describedby={`${id}-tools-hint`} className={NO_ZOOM} onChange={(event) => onEdit({ ...edit, tools: event.target.value })} />
               <p id={`${id}-tools-hint`} className="text-xs leading-relaxed text-stone">Separate them with commas. Only the ones you used in this piece of work.</p>
@@ -110,7 +114,7 @@ export function ExampleCard({ statement, number, edit, onEdit, onRemove }: Props
           {onRemove && (
             <div className="mt-4">
               <Button variant="ghost" size="sm" onClick={onRemove} className="min-h-11 sm:min-h-8">
-                <Trash2 aria-hidden /> Remove this example
+                <Trash2 aria-hidden /> {profile ? "Remove from my profile" : "Remove this example"}
               </Button>
             </div>
           )}

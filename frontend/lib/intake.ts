@@ -88,6 +88,22 @@ export function changeFor(statement: Pick<Statement, "id" | "include">, edits: O
   return { id: statement.id, include: edits.include ?? statement.include, ...(edits.remove ? { remove: true } : {}), ...(edits.fields ? { fields: edits.fields } : {}), ...(edits.tools ? { tools: edits.tools } : {}) };
 }
 
+/** What the page holds of one example that hasn't been saved: typed text per detail, tools as typed, include. */
+type PendingEdit = { include?: boolean; fields?: Partial<Record<StatementField, string>>; tools?: string };
+
+/**
+ * The career profile as it should be after saving: every example that is kept, with only the details that were
+ * changed (a blank one is cleared). The API replaces the profile with exactly this list, so an example that
+ * isn't in it is removed.
+ */
+export function profileChanges(kept: Pick<Statement, "id">[], edits: Record<string, PendingEdit>): StatementChange[] {
+  return kept.map(({ id }) => {
+    const edit = edits[id];
+    const fields = edit?.fields ? Object.fromEntries(Object.entries(edit.fields).map(([name, value]) => [name, value.trim() || null])) : undefined;
+    return { id, ...(fields ? { fields } : {}), ...(edit?.tools === undefined ? {} : { tools: listOf(edit.tools, 12) }) };
+  });
+}
+
 /** "Redis, Postgres ,  Kafka" -> ["Redis", "Postgres", "Kafka"], without repeats (case kept, compared without). */
 export function listOf(text: string, most = 30): string[] {
   const seen = new Set<string>();

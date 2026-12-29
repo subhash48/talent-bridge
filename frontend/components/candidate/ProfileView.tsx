@@ -3,6 +3,7 @@
 import { FileText, LoaderCircle, Lock, X } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
+import { CareerExamples } from "@/components/candidate/CareerExamples";
 import { useCandidatePortal } from "@/components/candidate/CandidatePortalProvider";
 import { CandidateHeader } from "@/components/candidate/CandidateHeader";
 import { LoadError } from "@/components/candidate/LoadError";
@@ -181,6 +182,7 @@ function ProfileForm({ profile, onSaved }: { profile: CandidateProfile; onSaved:
             </div>
           </Card>
         </form>
+        <CareerExamples />
       </div>
 
       <div className="flex flex-col gap-4">

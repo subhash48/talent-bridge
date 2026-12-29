@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
-import { changeFor, exampleTitle, gapNote, hasAnswer, listOf, methodLabel, provenance, readyRecording, stepOf } from "../lib/intake.ts";
+import { changeFor, exampleTitle, gapNote, hasAnswer, listOf, methodLabel, profileChanges, provenance, readyRecording, stepOf } from "../lib/intake.ts";
 import { ApiError } from "../services/api.ts";
 import { intakeState, saveDraft, sendPart, submitDraft } from "../services/intake.ts";
 import { readRecording, refusalReason } from "../services/recordings.ts";
@@ -89,6 +89,16 @@ test("lists typed with commas become clean lists", () => {
   assert.deepEqual(listOf(" Redis, Postgres ,, redis\nKafka  Streams "), ["Redis", "Postgres", "Kafka Streams"]);
   assert.deepEqual(listOf("a,b,c", 2), ["a", "b"]);
   assert.deepEqual(listOf(""), []);
+});
+
+test("a saved career profile is every example that is kept, with only the details that changed", () => {
+  const kept = [{ id: "e1" }, { id: "e3" }]; // e2 was removed on the page: leaving it out is what removes it
+  const edits = { e1: { fields: { role: "  Staff engineer ", outcome: "   " }, tools: "Redis, redis , Kafka" }, e2: { fields: { role: "x" } } };
+  assert.deepEqual(profileChanges(kept, edits), [
+    { id: "e1", fields: { role: "Staff engineer", outcome: null }, tools: ["Redis", "Kafka"] },
+    { id: "e3" },
+  ]);
+  assert.deepEqual(profileChanges([], edits), [], "nothing kept: an empty profile");
 });
 
 test("labels", () => {

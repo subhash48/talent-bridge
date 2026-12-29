@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
-import { MAX_COMPARED, SUPPORT_MEANINGS, supportLabel, supportSummary, supportTone, toggleCompared } from "../lib/evidence-review.ts";
+import { MAX_COMPARED, SUPPORT_MEANINGS, citedIn, supportLabel, supportSummary, supportTone, toggleCompared } from "../lib/evidence-review.ts";
 import { compareApplicants, evidenceDetail, recordVerification, requestRecording, setGuided } from "../services/evidence.ts";
 import { queueFrom, queueParams } from "../services/screening.ts";
 import { SUPPORT_LEVELS, VERIFICATION_METHODS } from "../types/evidence.ts";
@@ -142,4 +142,15 @@ test("asking for a recording, recording a verification and the job's switch send
   assert.equal(sent[2].method, "PUT");
   assert.deepEqual(JSON.parse(sent[2].body), { enabled: true });
   assert.equal(setting.criteriaApproved, true);
+});
+
+test("the note under an applicant's text only speaks of highlights that are there", () => {
+  const said = ["I worked on the payments platform at Northwind.", "Our team reduced payment latency by 40%."];
+  assert.equal(citedIn(said, ["Our team reduced payment latency by 40%."]), "here");
+  // Cited, but from a reply to a follow-up question and from the tools they typed in: nothing in the recording's text.
+  assert.equal(citedIn(said, ["I added Redis caching in front of the pricing service", "Redis, Python"]), "elsewhere");
+  assert.equal(citedIn(said, []), "none");
+  // Too short to mark without matching by accident, so it doesn't count as a highlight either.
+  assert.equal(citedIn(said, ["by"]), "none");
+  assert.equal(citedIn([], ["Our team reduced payment latency by 40%."]), "elsewhere");
 });

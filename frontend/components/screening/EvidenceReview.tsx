@@ -10,7 +10,7 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toaster";
 import { useLiveQuery } from "@/hooks/useLiveQuery";
-import { OWNERSHIP_SHORT, SUPPORT_MEANINGS, supportLabel, supportTone } from "@/lib/evidence-review";
+import { OWNERSHIP_SHORT, SUPPORT_MEANINGS, citedIn, supportLabel, supportTone } from "@/lib/evidence-review";
 import { methodLabel } from "@/lib/intake";
 import { clock } from "@/lib/recording";
 import { cn } from "@/lib/utils";
@@ -79,6 +79,8 @@ export function EvidenceReview({ applicationId, onChanged }: Props) {
     return query.error ? <p role="alert" className="text-[13px] text-danger">{query.error}</p> : <p className="text-[13px] text-stone">Loading the evidence…</p>;
   }
   const excerpts = data.criteria.flatMap((criterion) => criterion.rows.map((row) => row.excerpt));
+  const shownText = data.source.kind === "transcript" && data.source.segments.length > 0 ? data.source.segments.map((segment) => segment.text) : [data.source.text];
+  const cited = citedIn(shownText, excerpts);
   // Timestamps play from that moment once the recording is open on this page. Until then they are just times.
   const playFrom = recordingOpen && data.recording.canPlay ? (ms: number) => setSeek({ ms }) : undefined;
 
@@ -162,9 +164,13 @@ export function EvidenceReview({ applicationId, onChanged }: Props) {
           ) : (
             <p className="mt-2 max-h-[28rem] overflow-y-auto text-[13px] leading-relaxed whitespace-pre-wrap text-charcoal">{highlight(data.source.text, excerpts)}</p>
           )}
-          <p className="mt-2 text-[11.5px] text-stone">
-            Highlighted passages are the excerpts cited above. {data.source.kind === "transcript" ? "The text was made from their recording and is shown as it was heard; where the applicant corrected a detail, the correction is marked on the detail." : "Shown as written."}
-          </p>
+          {!data.redacted && (
+            <p className="mt-2 text-[11.5px] text-stone">
+              {cited === "here" && "Highlighted passages are the excerpts cited above. "}
+              {cited === "elsewhere" && "Nothing here is highlighted: the excerpts cited above come from other parts of the application, and each says where. "}
+              {data.source.kind === "transcript" ? "The text was made from their recording and is shown as it was heard; where the applicant corrected a detail, the correction is marked on the detail." : "Shown as written."}
+            </p>
+          )}
         </div>
       )}
     </>

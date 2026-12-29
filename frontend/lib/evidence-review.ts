@@ -60,6 +60,20 @@ export const OWNERSHIP_SHORT: Record<Ownership, string> = {
   unknown: "Who did it isn't stated",
 };
 
+/** The shortest excerpt worth marking in a text: anything shorter matches by accident. */
+export const MIN_MARKED = 4;
+
+/**
+ * What the note under an applicant's own text may say about highlights. "here": at least one cited excerpt is in
+ * this text, and is marked. "elsewhere": excerpts are cited, but they come from a reply, a correction or a résumé,
+ * so nothing here is marked. "none": no criterion cites anything. The note never promises a highlight that isn't there.
+ */
+export function citedIn(texts: readonly string[], excerpts: readonly string[]): "here" | "elsewhere" | "none" {
+  const cited = excerpts.filter((excerpt) => excerpt.length >= MIN_MARKED);
+  if (!cited.length) return "none";
+  return cited.some((excerpt) => texts.some((text) => text.includes(excerpt))) ? "here" : "elsewhere";
+}
+
 /** Up to four applicants can be compared; choosing a fifth is refused, not swapped in silently. */
 export const MAX_COMPARED = 4;
 

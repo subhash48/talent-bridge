@@ -11,8 +11,10 @@ test("production: the protective headers, and search engines may index", () => {
   assert.equal(headers["x-content-type-options"], "nosniff");
   assert.equal(headers["referrer-policy"], "strict-origin-when-cross-origin");
   assert.match(headers["strict-transport-security"], /^max-age=\d{8,}$/);
-  assert.match(headers["permissions-policy"], /camera=\(\)/);
-  assert.match(headers["permissions-policy"], /microphone=\(self\)/, "the voice assistant keeps the microphone");
+  assert.match(headers["permissions-policy"], /camera=\(self\)/, "a recorded application uses the camera, on this site's own pages only");
+  assert.match(headers["permissions-policy"], /microphone=\(self\)/, "the voice assistant and recorded applications keep the microphone");
+  assert.doesNotMatch(headers["permissions-policy"], /\*/, "nothing is opened to other origins or to framed pages");
+  for (const feature of ["geolocation", "payment", "usb"]) assert.match(headers["permissions-policy"], new RegExp(`${feature}=\\(\\)`));
   assert.equal(headers["x-robots-tag"], undefined);
 });
 

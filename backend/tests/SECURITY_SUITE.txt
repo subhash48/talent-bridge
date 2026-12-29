@@ -23,3 +23,8 @@ tests/test_health.py
 tests/test_billing_stripe.py
 tests/test_billing_usage.py
 tests/test_billing_admin.py
+tests/test_intake.py
+tests/test_intake_media.py
+tests/test_media_storage.py
+tests/test_evidence_review.py
+tests/test_intake_retention.py

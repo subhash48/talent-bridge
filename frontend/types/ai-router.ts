@@ -6,6 +6,12 @@ export type AIAmount = { micros: number; display: string };
 
 export type AIProviderState = "configured" | "missing" | "disabled";
 
+/**
+ * What a request to a provider reaches: the provider itself, or, outside production, a stand-in at an address that
+ * replaces it or a test's fixture. Only "live" says anything about the provider.
+ */
+export type AIAnsweredBy = "live" | "stand-in" | "fixture";
+
 export type AIQuality = {
   task: string;
   score: number;
@@ -51,6 +57,7 @@ export type AIProvider = {
   dataSource: string;
   consoleUrl: string;
   connectionTest: string;
+  answersFrom: AIAnsweredBy;
   paused: string | null;
   requestsThisMonth: number;
   costThisMonth: AIAmount;
@@ -103,7 +110,7 @@ export type AIStatus = {
   warnings: string[];
 };
 
-export type AIConnectionTest = { provider: string; ok: boolean; detail: string; testedAt: string };
+export type AIConnectionTest = { provider: string; ok: boolean; detail: string; source: AIAnsweredBy; testedAt: string };
 
 /**
  * A made-up request for the dry run: sizes only, no content. There is no provider, model or price to send: the API

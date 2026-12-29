@@ -444,6 +444,10 @@ anything the router would have to budget is refused with the reason, and `/admin
 *Disabled*, what it does, the plans allowed, this month's usage, its last sanitized error, an optional **Test
 connection**, what each task would do right now, and the route simulator.
 
+Outside production a provider's address can be replaced (`*_BASE_URL`, the e2e stack). The page then marks that
+provider *Stand-in, not the real provider*, and its connection test reports "A stand-in answered, not OpenAI", never
+"Works": only the provider's own answer is shown as the provider's.
+
 | Command (in `backend/`) | What it does | Sends anything? |
 | --- | --- | --- |
 | `python -m app.db.ai_router status` | The status page as text | no |

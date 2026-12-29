@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { getAIStatus, simulateAIRoute, testAIProvider } from "@/services/admin-ai";
 import { errorMessage } from "@/services/api";
 import type {
+  AIAnsweredBy,
   AIBudget,
   AIConnectionTest,
   AIModel,
@@ -38,6 +39,12 @@ const MODEL_STATES: Record<AIModel["state"], string> = {
 const PAYERS: Record<string, string> = { platform: "Hirvello", account: "The account's AI credits" };
 const CATEGORY_LABEL: Record<string, string> = Object.fromEntries(CATEGORIES.map((item) => [item.value, item.label]));
 const NEUTRAL = "bg-ink/[0.05] text-charcoal ring-ink/10";
+const CAUTION = "bg-caution/[0.1] text-caution ring-caution/20";
+// What answers in place of a provider outside production. Never shown as the provider's own result.
+const NOT_LIVE: Record<Exclude<AIAnsweredBy, "live">, { badge: string; answered: string }> = {
+  "stand-in": { badge: "Stand-in, not the real provider", answered: "A stand-in answered." },
+  fixture: { badge: "Test fixture, not the real provider", answered: "A test fixture answered." },
+};
 
 /** "structured_extraction" as "Structured extraction". */
 function words(value: string): string {
@@ -199,10 +206,8 @@ function Routing({ status, labels }: { status: AIStatus; labels: Record<string, 
         <Badge tone={NEUTRAL} data-testid="ai-environment">
           {status.production ? "Production" : "Not production"}
         </Badge>
-        {status.fixtureProvider && <Badge tone="bg-caution/[0.1] text-caution ring-caution/20">Local fixture provider on</Badge>}
-        {status.assumedQuality !== null && (
-          <Badge tone="bg-caution/[0.1] text-caution ring-caution/20">Test setting: quality assumed {status.assumedQuality}</Badge>
-        )}
+        {status.fixtureProvider && <Badge tone={CAUTION}>Local fixture provider on</Badge>}
+        {status.assumedQuality !== null && <Badge tone={CAUTION}>Test setting: quality assumed {status.assumedQuality}</Badge>}
       </div>
       <p className="text-sm text-charcoal" data-testid="ai-provider-meaning">
         {status.aiProviderMeaning}
@@ -285,15 +290,27 @@ function ProviderCard({ provider, onTested }: { provider: AIProvider; onTested: 
   const alsoMissing = provider.missingSettings.filter((name) => name !== provider.keySetting);
   const last =
     result ??
-    (provider.lastTestAt ? { ok: provider.lastTestOk === true, detail: provider.lastTestDetail ?? "", testedAt: provider.lastTestAt } : null);
+    (provider.lastTestAt
+      ? { ok: provider.lastTestOk === true, detail: provider.lastTestDetail ?? "", source: provider.answersFrom, testedAt: provider.lastTestAt }
+      : null);
+  const standIn = provider.answersFrom === "live" ? null : NOT_LIVE[provider.answersFrom];
+  // A test that something else answered is never "Works.": it says nothing about the provider.
+  const answeredBy = last && last.source !== "live" ? NOT_LIVE[last.source] : null;
 
   return (
     <Card className="flex flex-col gap-4" data-testid={`ai-provider-${provider.provider}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-semibold text-ink">{provider.label}</h3>
-        <Badge tone={state.tone} data-testid="provider-state">
-          {state.label}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {standIn && (
+            <Badge tone={CAUTION} data-testid="provider-source">
+              {standIn.badge}
+            </Badge>
+          )}
+          <Badge tone={state.tone} data-testid="provider-state">
+            {state.label}
+          </Badge>
+        </div>
       </div>
       <p className="text-sm text-charcoal" data-testid="provider-detail">
         {provider.detail}
@@ -364,7 +381,9 @@ function ProviderCard({ provider, onTested }: { provider: AIProvider; onTested: 
             <span className="text-danger">{failure}</span>
           ) : last ? (
             <>
-              <span className={cn("font-medium", last.ok ? "text-success" : "text-danger")}>{last.ok ? "Works." : "Failed."}</span>{" "}
+              <span className={cn("font-medium", !last.ok ? "text-danger" : answeredBy ? "text-caution" : "text-success")} data-testid="test-verdict">
+                {!last.ok ? "Failed." : answeredBy ? answeredBy.answered : "Works."}
+              </span>{" "}
               <span className="text-charcoal">{last.detail}</span> <span className="text-stone">({formatDateTime(last.testedAt)})</span>
             </>
           ) : (

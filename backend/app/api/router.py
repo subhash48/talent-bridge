@@ -9,6 +9,7 @@ from app.api import (
     accounts,
     activities,
     admin,
+    admin_ai,
     ai,
     applications,
     assistant,
@@ -73,6 +74,8 @@ api_router.include_router(accounts.router)
 api_router.include_router(invitations.router)
 # Hirvello's admin portal: platform admins only (users.is_platform_admin), never a workspace's own admin.
 api_router.include_router(admin.router, dependencies=[Depends(require_platform_admin)])
+# The model router's status page, connection test and dry-run simulator: platform admins only, and never a key.
+api_router.include_router(admin_ai.router, dependencies=[Depends(require_platform_admin)])
 # Plans and billing (app/billing): the candidate's own plan, the workspace's plan (every member sees it, its admins
 # change it), Hirvello's billing administration, and, public, the plan catalog and Stripe's signed webhook.
 api_router.include_router(billing.candidate, dependencies=[Depends(require_candidate)])

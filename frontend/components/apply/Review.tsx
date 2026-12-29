@@ -230,7 +230,13 @@ export function Review({ draft, company, workDays, applicant, save, refresh, onS
             {draft.unsupported === 1 ? "One detail was" : `${draft.unsupported} details were`} suggested by the reader but couldn&apos;t be found in your answer, so {draft.unsupported === 1 ? "it was" : "they were"} left out.
           </p>
         )}
-        {draft.fixture && <p className="mt-2 text-xs text-stone">Demonstration: these details were read by a local stand-in, not a hosted AI service.</p>}
+        {draft.fixture && (
+          <p className="mt-2 text-xs text-stone">
+            {draft.statements.some((statement) => statement.origin === "extracted")
+              ? "Demonstration: these details were read by a local stand-in, not a hosted AI service."
+              : "Demonstration: a local stand-in is in place of a hosted AI service, and it read no examples out of this answer."}
+          </p>
+        )}
         {draft.statements.length > 0 && (
           <ul className="mt-4 flex flex-col gap-4">
             {draft.statements.map((statement, index) => (

@@ -17,6 +17,7 @@ from app.services.ai.router import adapters, redact
 from app.services.ai.router import schema as schemas
 from app.services.ai.router.adapters import base
 from app.services.ai.router.adapters.fixture import FixtureProvider
+from app.services.intake.extraction import Extracted
 from tests.ai_router_support import (
     KEYS,
     Wire,
@@ -470,8 +471,14 @@ def test_the_fixture_provider_is_deterministic_and_says_what_it_is() -> None:
     first, second = fixture.transcript(), fixture.transcript()
     assert first == second and first.text == " ".join(segment.text for segment in first.segments)
     assert "local fixture transcript" in first.text
-    assert fixture.structured("application.extraction", Answer) == fixture.structured("application.extraction", Answer)
-    assert Answer.model_validate(fixture.structured("application.extraction", Answer)).title == "fixture"
+    # A feature with no answer on file gets the smallest value with the schema's shape...
+    assert fixture.structured("application.clarification", Answer) == fixture.structured(
+        "application.clarification", Answer
+    )
+    assert Answer.model_validate(fixture.structured("application.clarification", Answer)).title == "fixture"
+    # ...and one with an answer on file gets that: a work example that quotes the fixture transcript word for word.
+    read = Extracted.model_validate(fixture.structured("application.extraction", Extracted))
+    assert [item.quote in first.text for item in read.statements] == [True]
     speech = fixture.speech("Which team?")
     assert speech.content_type == "audio/wav" and speech.audio[:4] == b"RIFF" and speech.characters == 11
 

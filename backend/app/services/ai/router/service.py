@@ -268,16 +268,19 @@ class RoutingService:
         if refusal is not None:
             return refusal
         if self.config.ai_fixtures_enabled:
-            try:
-                value = self._validated(
-                    json.dumps(FixtureProvider(self.config).structured(context.feature, schema)), schema, check, None
-                )
-            except _Invalid:
-                return unavailable(
-                    INVALID_OUTPUT,
-                    f"The fixture provider has no answer for this schema (fixtures/{context.feature}.json).",
-                )
-            return Routed(value, "fixture", FIXTURE_NAME, FIXTURE_MODEL)
+            # An answer on file fits the fixture's own transcript. For any other request (an answer someone typed,
+            # say) the caller's checks reject it, and the smallest value with the schema's shape stands in: nothing
+            # read, which is true of every input.
+            for answer in (FixtureProvider(self.config).structured(context.feature, schema), schemas.minimal(schema)):
+                try:
+                    value = self._validated(json.dumps(answer), schema, check, None)
+                except _Invalid:
+                    continue
+                return Routed(value, "fixture", FIXTURE_NAME, FIXTURE_MODEL)
+            return unavailable(
+                INVALID_OUTPUT,
+                f"The fixture provider has no answer for this schema (fixtures/{context.feature}.json).",
+            )
         cap = max(1, min(max_output_tokens, MAX_OUTPUT_TOKENS))
         system = system if UNTRUSTED_RULE in system else f"{system}\n- {UNTRUSTED_RULE}"
         try:

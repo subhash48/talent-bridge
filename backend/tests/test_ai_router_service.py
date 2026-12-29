@@ -48,6 +48,7 @@ from app.services.ai.router.contract import (
 )
 from app.services.ai.router.service import LEDGER_DOWN, NO_PLATFORM_BUDGET, RoutingService
 from app.services.ai.untrusted import UNTRUSTED_RULE
+from app.services.intake.extraction import Extracted
 from tests.ai_router_support import (
     Wire,
     anthropic_reply,
@@ -676,7 +677,24 @@ async def test_the_fixture_provider_answers_locally_and_says_it_is_a_fixture(ses
     wire = Wire()
     service, _ = build(wire, ai_fixture_provider=True)
     async with sessions() as session:
-        typed = await service.structured(session, ctx(), system="s", prompt=PROMPT, schema=Details)
+        # A feature with no answer on file: the smallest value with the schema's shape.
+        typed = await service.structured(
+            session, ctx("application.clarification", Task.CLARIFICATION), system="s", prompt=PROMPT, schema=Details
+        )
+        # The answer on file for application.extraction quotes the fixture transcript. It doesn't fit a request
+        # about anything else, so the caller's check turns it down and nothing is read: still a fixture's answer,
+        # never an error and never something made up about what was typed.
+        def about_the_fixture_transcript(value: Extracted) -> Extracted:
+            if value.statements:
+                raise structured.Rejected("not in this answer", unsupported=len(value.statements))
+            return value
+
+        other = await service.structured(
+            session, ctx(), system="s", prompt=PROMPT, schema=Extracted, check=about_the_fixture_transcript
+        )
+        kept = await service.structured(session, ctx(), system="s", prompt=PROMPT, schema=Extracted)
+    assert (other.source, other.value) == ("fixture", Extracted()) and len(kept.value.statements) == 1
+    async with sessions() as session:
         heard = await service.transcribe(
             session, ctx("application.transcription", Task.TRANSCRIPTION), audio=b"synthetic", content_type="audio/webm"
         )

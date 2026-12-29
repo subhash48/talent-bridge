@@ -395,7 +395,7 @@ function ProviderCard({ provider, onTested }: { provider: AIProvider; onTested: 
         <summary className="cursor-pointer rounded-[12px] px-3.5 py-2.5 text-sm font-medium text-ink">
           Models ({provider.models.length})
         </summary>
-        <div className="overflow-x-auto px-3.5 pb-3">
+        <div className="px-3.5 pb-1">
           <Models models={provider.models} />
         </div>
       </details>
@@ -403,29 +403,22 @@ function ProviderCard({ provider, onTested }: { provider: AIProvider; onTested: 
   );
 }
 
+/** A provider's models, one under the other: each reads in full at any width, a phone's included. */
 function Models({ models }: { models: AIModel[] }) {
   return (
-    <table className="w-full min-w-[720px] text-left text-sm" data-testid="provider-models">
-      <thead className="text-xs text-stone">
-        <tr>
-          <th className="py-2 pr-3 font-medium">Model</th>
-          <th className="py-2 pr-3 font-medium">List price (USD)</th>
-          <th className="py-2 pr-3 font-medium">Plans allowed</th>
-          <th className="py-2 pr-3 font-medium">Measured quality</th>
-          <th className="py-2 font-medium">In the router</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-border/70 align-top">
-        {models.map((model) => (
-          <tr key={model.model} data-model={model.model}>
-            <td className="py-2 pr-3">
-              <span className="font-mono text-xs break-all text-ink">{model.model}</span>
-              <span className="block text-xs text-stone">
-                {words(model.modelClass)} · {model.tasks.map(words).join(", ")}
-              </span>
-              {!model.candidateData && <span className="block text-xs text-caution">Never candidate data. {model.dataNote}</span>}
-            </td>
-            <td className="py-2 pr-3 text-charcoal">
+    <ul className="flex flex-col divide-y divide-border/70 text-sm" data-testid="provider-models">
+      {models.map((model) => (
+        <li key={model.model} data-model={model.model} className="flex flex-col gap-2 py-3">
+          <div>
+            <span className="font-mono text-xs break-all text-ink">{model.model}</span>
+            <span className="block text-xs text-stone">
+              {words(model.modelClass)} · {model.tasks.map(words).join(", ")}
+            </span>
+            {!model.candidateData && <span className="block text-xs text-caution">Never candidate data. {model.dataNote}</span>}
+          </div>
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]">
+            <dt className="text-stone">List price (USD)</dt>
+            <dd className="text-charcoal">
               {model.prices.map((line) => (
                 <span key={line} className="block">
                   {line}
@@ -437,9 +430,16 @@ function Models({ models }: { models: AIModel[] }) {
                 </a>
                 , read {model.checked}
               </span>
-            </td>
-            <td className="py-2 pr-3 text-charcoal">{plansLine(model.allowedPlans)}</td>
-            <td className="py-2 pr-3 text-charcoal">
+            </dd>
+            <dt className="text-stone">Plans allowed</dt>
+            <dd className="text-charcoal">
+              {plansLine(model.allowedPlans)}
+              {model.modelClass === "advanced" && model.candidateData && (
+                <span className="block text-xs text-stone">Applicant evidence can fall back to it, whatever the plan.</span>
+              )}
+            </dd>
+            <dt className="text-stone">Measured quality</dt>
+            <dd className="text-charcoal">
               {model.quality.length === 0
                 ? "Not measured"
                 : model.quality.map((quality) => (
@@ -448,15 +448,16 @@ function Models({ models }: { models: AIModel[] }) {
                       {quality.meetsFloor ? "" : `, below the ${quality.floor.toFixed(2)} it needs`})
                     </span>
                   ))}
-            </td>
-            <td className="py-2 text-charcoal">
+            </dd>
+            <dt className="text-stone">In the router</dt>
+            <dd className="text-charcoal">
               {MODEL_STATES[model.state]}
               {model.reason && <span className="block text-xs text-stone">{model.reason}</span>}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+            </dd>
+          </dl>
+        </li>
+      ))}
+    </ul>
   );
 }
 

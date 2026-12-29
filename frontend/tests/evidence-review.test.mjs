@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
-import { MAX_COMPARED, SUPPORT_MEANINGS, citedIn, supportLabel, supportSummary, supportTone, toggleCompared } from "../lib/evidence-review.ts";
+import { MAX_COMPARED, SUPPORT_MEANINGS, citedIn, markedRanges, supportLabel, supportSummary, supportTone, toggleCompared } from "../lib/evidence-review.ts";
 import { compareApplicants, evidenceDetail, recordVerification, requestRecording, setGuided } from "../services/evidence.ts";
 import { queueFrom, queueParams } from "../services/screening.ts";
 import { SUPPORT_LEVELS, VERIFICATION_METHODS } from "../types/evidence.ts";
@@ -153,4 +153,18 @@ test("the note under an applicant's text only speaks of highlights that are ther
   // Too short to mark without matching by accident, so it doesn't count as a highlight either.
   assert.equal(citedIn(said, ["by"]), "none");
   assert.equal(citedIn([], ["Our team reduced payment latency by 40%."]), "elsewhere");
+  // An excerpt that runs from one line of the transcript into the next is here too.
+  assert.equal(citedIn(said, [said.join(" ")]), "here");
+});
+
+test("an excerpt is marked where it is, even across a transcript's lines", () => {
+  const lines = ["I rebuilt the lookup cache.", "Response time went from 800 ms to 200 ms.", "Then I moved teams."];
+  // Across the first two lines: the whole of each, and nothing of the third.
+  assert.deepEqual(markedRanges(lines, [`${lines[0]} ${lines[1]}`]), [[[0, lines[0].length]], [[0, lines[1].length]], []]);
+  // Part of a line, twice; overlapping excerpts make one mark; a short one is ignored.
+  assert.deepEqual(markedRanges(["cache, cache"], ["cache"]), [[[0, 5], [7, 12]]]);
+  assert.deepEqual(markedRanges([lines[0]], ["rebuilt the lookup", "the lookup cache", "I"]), [[[2, 26]]]);
+  assert.deepEqual(markedRanges(lines, []), [[], [], []]);
+  // Ending at a line's last character doesn't spill into the next line.
+  assert.deepEqual(markedRanges(lines, ["lookup cache."]), [[[14, 27]], [], []]);
 });

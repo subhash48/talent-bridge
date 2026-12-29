@@ -63,15 +63,47 @@ export const OWNERSHIP_SHORT: Record<Ownership, string> = {
 /** The shortest excerpt worth marking in a text: anything shorter matches by accident. */
 export const MIN_MARKED = 4;
 
+export type Range = [start: number, end: number];
+
+/**
+ * Where the cited excerpts fall in a text shown in parts, such as a transcript's lines: for each part, the ranges to
+ * mark in it, in order and never overlapping. The parts are read as one text joined by single spaces, which is how
+ * a transcript's text is made from its lines, so an excerpt that runs from one line into the next is marked in both.
+ */
+export function markedRanges(parts: readonly string[], excerpts: readonly string[]): Range[][] {
+  const whole = parts.join(" ");
+  const found: Range[] = [];
+  for (const excerpt of new Set(excerpts.filter((item) => item.length >= MIN_MARKED))) {
+    for (let at = whole.indexOf(excerpt); at >= 0; at = whole.indexOf(excerpt, at + excerpt.length)) {
+      found.push([at, at + excerpt.length]);
+    }
+  }
+  found.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let offset = 0;
+  return parts.map((part) => {
+    const start = offset;
+    const end = offset + part.length;
+    offset = end + 1;
+    const ranges: Range[] = [];
+    for (const [from, to] of found) {
+      if (from >= end || to <= start) continue;
+      const local: Range = [Math.max(from, start) - start, Math.min(to, end) - start];
+      const last = ranges[ranges.length - 1];
+      if (last && local[0] <= last[1]) last[1] = Math.max(last[1], local[1]);
+      else ranges.push(local);
+    }
+    return ranges;
+  });
+}
+
 /**
  * What the note under an applicant's own text may say about highlights. "here": at least one cited excerpt is in
  * this text, and is marked. "elsewhere": excerpts are cited, but they come from a reply, a correction or a résumé,
  * so nothing here is marked. "none": no criterion cites anything. The note never promises a highlight that isn't there.
  */
-export function citedIn(texts: readonly string[], excerpts: readonly string[]): "here" | "elsewhere" | "none" {
-  const cited = excerpts.filter((excerpt) => excerpt.length >= MIN_MARKED);
-  if (!cited.length) return "none";
-  return cited.some((excerpt) => texts.some((text) => text.includes(excerpt))) ? "here" : "elsewhere";
+export function citedIn(parts: readonly string[], excerpts: readonly string[]): "here" | "elsewhere" | "none" {
+  if (!excerpts.some((excerpt) => excerpt.length >= MIN_MARKED)) return "none";
+  return markedRanges(parts, excerpts).some((ranges) => ranges.length > 0) ? "here" : "elsewhere";
 }
 
 /** Up to four applicants can be compared; choosing a fifth is refused, not swapped in silently. */

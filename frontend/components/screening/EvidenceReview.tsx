@@ -1,16 +1,15 @@
 "use client";
 
 import { BadgeCheck, Lock, PlayCircle, Quote, Star, Undo2 } from "lucide-react";
-import { useCallback, useId, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useId, useState, type ReactNode } from "react";
 
 import { RecordingLoader } from "@/components/media/RecordingLoader";
-import { highlight } from "@/components/screening/EvidencePanel";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toaster";
 import { useLiveQuery } from "@/hooks/useLiveQuery";
-import { OWNERSHIP_SHORT, SUPPORT_MEANINGS, citedIn, supportLabel, supportTone } from "@/lib/evidence-review";
+import { OWNERSHIP_SHORT, SUPPORT_MEANINGS, citedIn, markedRanges, supportLabel, supportTone, type Range } from "@/lib/evidence-review";
 import { methodLabel } from "@/lib/intake";
 import { clock } from "@/lib/recording";
 import { cn } from "@/lib/utils";
@@ -79,8 +78,9 @@ export function EvidenceReview({ applicationId, onChanged }: Props) {
     return query.error ? <p role="alert" className="text-[13px] text-danger">{query.error}</p> : <p className="text-[13px] text-stone">Loading the evidence…</p>;
   }
   const excerpts = data.criteria.flatMap((criterion) => criterion.rows.map((row) => row.excerpt));
-  const shownText = data.source.kind === "transcript" && data.source.segments.length > 0 ? data.source.segments.map((segment) => segment.text) : [data.source.text];
-  const cited = citedIn(shownText, excerpts);
+  const lines = data.source.kind === "transcript" && data.source.segments.length > 0 ? data.source.segments.map((segment) => segment.text) : [data.source.text];
+  const marks = markedRanges(lines, excerpts);
+  const cited = citedIn(lines, excerpts);
   // Timestamps play from that moment once the recording is open on this page. Until then they are just times.
   const playFrom = recordingOpen && data.recording.canPlay ? (ms: number) => setSeek({ ms }) : undefined;
 
@@ -150,19 +150,19 @@ export function EvidenceReview({ applicationId, onChanged }: Props) {
             <p className="mt-2 text-[13px] text-stone">The text of this application was deleted when its retention period ended.</p>
           ) : data.source.kind === "transcript" && data.source.segments.length > 0 ? (
             <ol className="mt-2 flex max-h-[28rem] flex-col gap-1.5 overflow-y-auto text-[13px] leading-relaxed text-charcoal">
-              {data.source.segments.map((segment) => (
+              {data.source.segments.map((segment, index) => (
                 <li key={`${segment.startMs}-${segment.endMs}`} className="flex gap-2.5">
                   {playFrom ? (
                     <button type="button" onClick={() => playFrom(segment.startMs)} aria-label={`Play from ${clock(segment.startMs)}`} className="shrink-0 font-mono text-[12px] tabular-nums text-brand-ink underline-offset-4 hover:underline">{clock(segment.startMs)}</button>
                   ) : (
                     <span className="shrink-0 font-mono text-[12px] tabular-nums text-stone">{clock(segment.startMs)}</span>
                   )}
-                  <span className="min-w-0">{highlight(segment.text, excerpts)}</span>
+                  <span className="min-w-0"><Marked text={segment.text} ranges={marks[index]} /></span>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="mt-2 max-h-[28rem] overflow-y-auto text-[13px] leading-relaxed whitespace-pre-wrap text-charcoal">{highlight(data.source.text, excerpts)}</p>
+            <p className="mt-2 max-h-[28rem] overflow-y-auto text-[13px] leading-relaxed whitespace-pre-wrap text-charcoal"><Marked text={data.source.text} ranges={marks[0]} /></p>
           )}
           {!data.redacted && (
             <p className="mt-2 text-[11.5px] text-stone">
@@ -175,6 +175,19 @@ export function EvidenceReview({ applicationId, onChanged }: Props) {
       )}
     </>
   );
+}
+
+/** A text with the given ranges marked: the excerpts the criteria cite. */
+function Marked({ text, ranges }: { text: string; ranges: Range[] }) {
+  const parts: ReactNode[] = [];
+  let at = 0;
+  ranges.forEach(([from, to]) => {
+    if (from > at) parts.push(<Fragment key={`t${at}`}>{text.slice(at, from)}</Fragment>);
+    parts.push(<mark key={`m${from}`} className="rounded-sm bg-sky/70 px-0.5 text-ink">{text.slice(from, to)}</mark>);
+    at = to;
+  });
+  if (at < text.length) parts.push(<Fragment key={`t${at}`}>{text.slice(at)}</Fragment>);
+  return <>{parts}</>;
 }
 
 type Act = (key: string, work: () => Promise<EvidenceDetail>, done?: string) => Promise<boolean>;

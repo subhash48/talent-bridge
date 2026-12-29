@@ -319,6 +319,10 @@ def test_a_route_whose_worst_case_is_over_what_is_left_is_dropped() -> None:
     broke = decide(request(), state("openai", remaining={"platform": 10}))
     assert broke.chosen is None and broke.code == OVER_BUDGET
     assert broke.reason == "This month's AI budget doesn't cover this request."
+    # Another model ruled out for its own reason doesn't hide that the budget is what stopped the ones that qualify.
+    mixed = decide(request(), state("openai", "anthropic", remaining={"platform": 10}))
+    assert codes(mixed)["anthropic:claude-opus-5-6"] == policy.MODEL_DATA_POLICY
+    assert mixed.chosen is None and mixed.code == OVER_BUDGET
 
 
 def test_the_hold_covers_every_attempt_a_route_may_make() -> None:

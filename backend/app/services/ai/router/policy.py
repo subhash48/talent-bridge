@@ -224,7 +224,9 @@ def _no_route(kind: str, excluded: list[Excluded]) -> tuple[str, str]:
     relevant = [e for e in excluded if e.code not in (UNSUPPORTED, PIN_ONLY, NOT_PINNED)]
     if not relevant or all(e.code in (UNCONFIGURED, DISABLED) for e in relevant):
         return NOT_CONFIGURED, f"No AI provider is set up for {WHAT[kind]}."
-    if any(e.code == BUDGET for e in relevant) and all(e.code in (BUDGET, UNCONFIGURED, DISABLED) for e in relevant):
+    if any(e.code == BUDGET for e in relevant):
+        # A route is dropped for the budget only after it passed everything else, so the budget is the one thing in
+        # the way, whatever else ruled other models out (a data policy, a plan, a model that is too slow).
         return OVER_BUDGET, "This month's AI budget doesn't cover this request."
     first = next(e for e in relevant if e.code not in (UNCONFIGURED, DISABLED))
     return NO_ROUTE, f"No model qualifies for {WHAT[kind]}. {PROVIDERS[first.provider].label}: {first.reason}"

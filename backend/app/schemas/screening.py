@@ -123,6 +123,13 @@ class QueueItem(APIModel):
     open_clarifications: int
     pending_submissions: int
     conflicts: int
+    # Evidence-first review (migration 032). The defaults are what an application made with a résumé has.
+    shortlisted: bool = False  # a person's decision; nothing else sets it
+    method: Literal["resume", "video", "voice", "text"] = "resume"  # how the application was made
+    # Criterion id -> no_information, mentioned_only, described_with_example, artifact_supplied or
+    # independently_verified: the kind of support, never an amount.
+    support: dict[str, str] = {}
+    has_recording: bool = False  # one exists; whether it can be opened is the application's own answer
 
 
 class QueuePage(APIModel):
@@ -134,15 +141,21 @@ class QueuePage(APIModel):
     criteria_version: int | None
     explanation: list[str]  # what the filters do, in words
     order: str
+    support_levels: dict[str, str] = {}  # each support level in words
+    guided_offered: bool = False  # this job takes applications made by describing your experience
 
 
 class QueueQuery(APIModel):
     """Filters, all optional and combined with AND. evidenced: criterion ids the résumé must show (fully or in
-    part). missing: criterion ids it must not show. Sizes 5, 10 or 20."""
+    part). missing: criterion ids it must not show. described: criterion ids the applicant described an example
+    for (or supplied an artifact, or a reviewer verified). shortlisted: only the people on the shortlist.
+    Sizes 5, 10 or 20."""
 
     stage: list[ApplicationStage] = []
     evidenced: list[str] = []
     missing: list[str] = []
+    described: list[str] = []
+    shortlisted: bool = False
     unreviewed: bool = False
     has_conflicts: bool = False
     flagged: bool = False

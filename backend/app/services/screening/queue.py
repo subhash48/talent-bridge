@@ -10,18 +10,33 @@ withheld and can't be searched.
 import uuid
 from datetime import UTC, datetime, time
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.dependencies import Workspace
-from app.models import Application, ClarificationRequest, EvidenceSubmission, ScreeningReview, ScreeningRun, User
+from app.models import (
+    Application,
+    ApplicationEvidence,
+    ApplicationMedia,
+    ApplicationSubmission,
+    ClarificationRequest,
+    EvidenceSubmission,
+    EvidenceVerification,
+    ScreeningReview,
+    ScreeningRun,
+    User,
+)
+from app.models.base import utcnow
 from app.schemas.screening import CriterionResult, EvidenceOut, QueueItem, QueuePage, QueueQuery
+from app.services.evidence import support
 from app.services.evidence.matcher import CONTEXT_LABELS
+from app.services.intake import drafts
 from app.services.screening import redaction
 from app.services.screening.criteria import criteria_of, current, own_job
 
 SHOWN = ("evidenced", "partially_evidenced")
+DESCRIBED_RANK = support.RANK[support.DESCRIBED]
 
 
 def results_of(
@@ -91,6 +106,37 @@ async def _latest(
     return latest
 
 
+async def support_of(
+    session: AsyncSession, runs: dict[uuid.UUID, ScreeningRun], application_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, dict[str, str]]:
+    """For each application, the kind of support its latest screening run found for each criterion, raised to
+    "independently verified" where a reviewer's verification is in force."""
+    out: dict[uuid.UUID, dict[str, str]] = {}
+    if not application_ids:
+        return out
+    rows: dict[uuid.UUID, dict[str, list[ApplicationEvidence]]] = {}
+    run_ids = [run.id for run in runs.values()]
+    if run_ids:
+        for row in await session.scalars(select(ApplicationEvidence).where(ApplicationEvidence.run_id.in_(run_ids))):
+            rows.setdefault(row.application_id, {}).setdefault(row.criterion_id, []).append(row)
+    for application_id, run in runs.items():
+        kept = rows.get(application_id)
+        if kept:
+            out[application_id] = {criterion: support.level_of(found) for criterion, found in kept.items()}
+        else:  # screened before evidence rows were kept: the same reading, from the run's own results
+            derived = support.derive(run.results)
+            out[application_id] = {criterion: support.level_of(found) for criterion, found in derived.items()}
+    verified = await session.execute(
+        select(EvidenceVerification.application_id, EvidenceVerification.criterion_id).where(
+            EvidenceVerification.application_id.in_(application_ids), EvidenceVerification.revoked_at.is_(None)
+        )
+    )
+    for application_id, criterion in verified.all():
+        if criterion in out.get(application_id, {}):
+            out[application_id][criterion] = support.VERIFIED
+    return out
+
+
 async def queue(session: AsyncSession, workspace: Workspace, job_id: uuid.UUID, query: QueueQuery) -> QueuePage:
     job = await own_job(session, job_id)
     version = await current(session, job.id)
@@ -130,6 +176,25 @@ async def queue(session: AsyncSession, workspace: Workspace, job_id: uuid.UUID, 
         user.id: user.full_name
         for user in await session.scalars(select(User).where(User.company_id == workspace.company.id))
     }
+    supported = await support_of(session, runs, ids)
+    methods: dict[uuid.UUID, str] = {}
+    recorded: set[uuid.UUID] = set()
+    if ids:
+        made = await session.execute(
+            select(ApplicationSubmission.application_id, ApplicationSubmission.method)
+            .where(ApplicationSubmission.application_id.in_(ids))
+            .order_by(ApplicationSubmission.version)
+        )
+        methods = {application_id: method for application_id, method in made.all()}
+        recorded = set(
+            await session.scalars(
+                select(ApplicationMedia.application_id).where(
+                    ApplicationMedia.application_id.in_(ids),
+                    ApplicationMedia.status == "ready",
+                    or_(ApplicationMedia.expires_at.is_(None), ApplicationMedia.expires_at > utcnow()),
+                )
+            )
+        )
 
     items: list[QueueItem] = []
     explanation = _explain(query, criteria, job.blind_review)
@@ -144,6 +209,11 @@ async def queue(session: AsyncSession, workspace: Workspace, job_id: uuid.UUID, 
         results = results_of(run, overrides, names)
         by_id = {result.criterion_id: result for result in results}
         if not _matches(application, query, by_id, decision, workspace, job.blind_review, run):
+            continue
+        levels = supported.get(application.id, {})
+        if query.shortlisted and application.shortlisted_at is None:
+            continue
+        if any(support.RANK[levels.get(item, support.NO_INFORMATION)] < DESCRIBED_RANK for item in query.described):
             continue
         items.append(
             QueueItem(
@@ -166,6 +236,10 @@ async def queue(session: AsyncSession, workspace: Workspace, job_id: uuid.UUID, 
                     1 for item in submissions if item.application_id == application.id and item.status == "pending"
                 ),
                 conflicts=len(run.conflicts) if run else 0,
+                shortlisted=application.shortlisted_at is not None,
+                method=methods.get(application.id, "resume"),  # type: ignore[arg-type]
+                support=levels,
+                has_recording=application.id in recorded,
             )
         )
     order = "Earliest application first."
@@ -182,6 +256,8 @@ async def queue(session: AsyncSession, workspace: Workspace, job_id: uuid.UUID, 
         criteria_version=version.version if version else None,
         explanation=explanation,
         order=order,
+        support_levels=support.LABELS,
+        guided_offered=drafts.offered(job),
     )
 
 
@@ -240,6 +316,9 @@ def _explain(query: QueueQuery, criteria: dict[str, object], blind: bool) -> lis
         parts.append(f"In stage: {', '.join(stage.value for stage in query.stage)}.")
     parts += [f"Shows {label(item)} (fully or in part)." for item in query.evidenced]
     parts += [f"Doesn't show {label(item)} in their material." for item in query.missing]
+    parts += [f"Described an example of {label(item)} (or more)." for item in query.described]
+    if query.shortlisted:
+        parts.append("On the shortlist.")
     if query.unreviewed:
         parts.append("No decision recorded yet.")
     if query.has_conflicts:

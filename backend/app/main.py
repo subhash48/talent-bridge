@@ -48,6 +48,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # A recording is read range by range by the page that plays it, which has to see where each range sits.
+    expose_headers=["Content-Range"],
 )
 app.include_router(api_router, prefix=API_PREFIX)
 

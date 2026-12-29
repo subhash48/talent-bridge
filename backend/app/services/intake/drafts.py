@@ -225,9 +225,9 @@ def missing(draft: ApplicationDraft, job: Job, media: list[ApplicationMedia]) ->
         needs.append("Wait until your answer has been read.")
     elif not has_content(draft):
         if draft.method == "text" or recorded:
-            needs.append("Write your answer: a few sentences about the work you've done.")
+            needs.append("Write a few sentences about the work you've done, or add at least one example of it.")
         else:
-            needs.append("Record your answer, or type it instead.")
+            needs.append("Record your answer, type it instead, or add at least one example of your work.")
     if clarify.current(draft.clarifications or []) is not None:
         needs.append("Answer or skip the follow-up question.")
     if job.work_days and not (draft.contact or {}).get("availability"):

@@ -174,7 +174,7 @@ async def test_a_written_application_is_read_asked_about_corrected_and_submitted
     draft = await start(client, job_id, "text")
     assert draft["ai"] == {"transcription": False, "extraction": True}
     assert draft["can_submit"] is False and draft["missing"] == [
-        "Write your answer: a few sentences about the work you've done."
+        "Write a few sentences about the work you've done, or add at least one example of it."
     ]
     draft = await save(client, draft, answer_text=ANSWER)
     draft = await process(client, draft["id"])
@@ -345,7 +345,7 @@ async def test_a_recording_is_turned_into_text_and_every_excerpt_knows_when_it_w
     router = use(FakeRouter(transcription=transcript, structured_extraction=EXTRACTION))
     job_id = await open_job(client)
     draft = await start(client, job_id, "video")
-    assert draft["missing"] == ["Record your answer, or type it instead."]
+    assert draft["missing"] == ["Record your answer, type it instead, or add at least one example of your work."]
     await upload(client, draft["id"], "video", milliseconds=21_000)
     sound = await upload(client, draft["id"], "audio", milliseconds=21_000)
     assert sound["status"] == "ready" and sound["duration_ms"] == 21_000

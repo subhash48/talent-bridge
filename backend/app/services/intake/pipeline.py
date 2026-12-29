@@ -325,10 +325,12 @@ def _once(read: list[dict[str, Any]], others: list[dict[str, Any]]) -> list[dict
     two: the one read from this answer stays, with what they confirmed before filled in where the answer says
     nothing. A profile example they have already put something of their own into here is left as it is. Returns
     the others that remain."""
-    by_key = {statements.key(item): item for item in read if statements.key(item)}
     remaining = []
     for item in others:
-        same = by_key.get(statements.key(item)) if item.get("origin") == "profile" else None
+        if item.get("origin") != "profile":
+            remaining.append(item)
+            continue
+        same = next((one for one in read if statements.same_work(one, item)), None)
         if same is None or statements.touched(item):
             remaining.append(item)
         else:

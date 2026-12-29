@@ -173,8 +173,19 @@ def touched(statement: dict[str, Any]) -> bool:
 
 
 def key(statement: dict[str, Any]) -> str:
-    """What makes two examples the same piece of work: its name, else what came of it, else what they did."""
+    """What names a piece of work: its name, else what came of it, else what they did."""
     return text.normalise(value(statement, "title") or value(statement, "outcome") or value(statement, "action") or "")
+
+
+def same_work(one: dict[str, Any], other: dict[str, Any]) -> bool:
+    """Whether two examples are the same piece of work: the same name (key), and not at two different employers.
+    An employer only one of them names doesn't tell them apart; "Payment latency" at two companies is two pieces of
+    work, each with its own details and its own questions."""
+    if not key(one) or key(one) != key(other):
+        return False
+    here = text.normalise(value(one, "employer") or "")
+    there = text.normalise(value(other, "employer") or "")
+    return not (here and there and here != there)
 
 
 def fill_from_profile(statement: dict[str, Any], known: dict[str, Any]) -> None:

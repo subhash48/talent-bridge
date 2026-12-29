@@ -82,18 +82,15 @@ async def absorb(
         row = CandidateCareerProfile(id=uuid.uuid4(), candidate_id=candidate.id, experiences=[], skills=[], revision=1)
         session.add(row)
     experiences = copy.deepcopy(row.experiences)
-    by_key = {statements.key(item): item for item in experiences if statements.key(item)}
     for statement in included:
-        key = statements.key(statement)
-        if not key:
+        if not statements.key(statement):
             continue
         fresh = _as_profile(statement, "")
-        existing = by_key.get(key)
+        existing = next((item for item in experiences if statements.same_work(item, fresh)), None)
         if existing is None:
             if len(experiences) >= MAX_EXPERIENCES:
                 continue
             experiences.append(fresh)
-            by_key[key] = fresh
             continue
         for name in statements.FIELDS:
             if statements.value(fresh, name):

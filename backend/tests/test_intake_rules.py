@@ -7,7 +7,7 @@ import pytest
 
 from app.services.ai.untrusted import UNTRUSTED_RULE
 from app.services.evidence.criteria import Criterion
-from app.services.intake import clarify, extraction, media_check, statements, text
+from app.services.intake import clarify, extraction, media_check, pipeline, statements, text
 from app.services.intake.extraction import Extracted, ExtractedStatement
 from tests import media_support
 
@@ -482,3 +482,31 @@ def test_an_example_relates_to_a_job_by_the_same_test_the_evidence_uses() -> Non
     assert clarify._relevant(cached, [redis]) is False
     statements.set_tools(cached, ["Redis"], by_candidate=False)
     assert clarify._relevant(cached, [redis]) is True
+
+
+def test_the_same_name_at_two_employers_is_two_pieces_of_work() -> None:
+    def example(statement_id: str, origin: str, **values: str) -> dict[str, Any]:
+        statement = statements.empty(statement_id, origin)
+        for name, value in values.items():
+            statements.set_field(statement, name, value, by_candidate=False)
+        return statement
+
+    northwind = example("s1", "extracted", title="Payment latency", employer="Northwind")
+    assert statements.same_work(northwind, example("p1", "profile", title="payment  Latency"))  # no employer there
+    assert statements.same_work(northwind, example("p2", "profile", title="Payment latency", employer="northwind"))
+    assert not statements.same_work(
+        northwind, example("p3", "profile", title="Payment latency", employer="Harbor Freight")
+    )
+    assert not statements.same_work(northwind, example("p4", "profile", title="Checkout latency", employer="Northwind"))
+
+    # Reading an answer: the profile's example at another employer stays apart, with its own declined questions.
+    elsewhere = example("p3", "profile", title="Payment latency", employer="Harbor Freight")
+    statements.decline(elsewhere, "measurement")
+    assert pipeline._once([northwind], [elsewhere]) == [elsewhere]
+    assert statements.declined(northwind) == [] and statements.value(northwind, "employer") == "Northwind"
+    # The same work, where the profile names no employer: one example, and what they declined stays declined.
+    before = example("p1", "profile", title="Payment latency", metric="Median went from 500 ms to 300 ms")
+    statements.decline(before, "personal_contribution")
+    assert pipeline._once([northwind], [before]) == []
+    assert statements.declined(northwind) == ["personal_contribution"]
+    assert statements.value(northwind, "metric") == "Median went from 500 ms to 300 ms"

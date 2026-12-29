@@ -808,3 +808,60 @@ async def test_an_optional_resume_goes_with_the_application(
     # Listing it, however many times, is a mention.
     assert redis["support_level"] == "mentioned_only" and redis["rows"][0]["source_type"] == "resume"
     assert SOPHIA_EMAIL not in str(detail)
+
+
+async def test_work_with_the_same_name_at_another_employer_is_its_own_example(
+    client: AsyncClient, guided: LocalMediaStorage
+) -> None:
+    use(FakeRouter(structured_extraction=EXTRACTION))
+    first = await open_job(client)
+    draft = await process(client, (await save(client, await start(client, first), answer_text=ANSWER))["id"])
+    while draft["question"] is not None:  # nothing more about the Northwind Pay work
+        draft = (
+            await client.post(
+                f"{API}/candidate/intake/{draft['id']}/questions/{draft['question']['id']}", json={"choice": "skip"}
+            )
+        ).json()
+    await submit(client, draft["id"])
+
+    # Later, latency work at another company, under the same name: other work, so it is asked about afresh, and the
+    # profile's Northwind Pay example is left as it was, beside it.
+    elsewhere = "At Harbor Freight our team reduced payment latency by 40% before the holiday peak."
+    read = {
+        "statements": [
+            {
+                "quote": elsewhere,
+                "title": "Payment latency",
+                "employer": "Harbor Freight",
+                "outcome": "Reduced payment latency by 40%",
+            }
+        ],
+        "skills": [],
+    }
+    use(FakeRouter(structured_extraction=read))
+    second = await open_job(client, title="Data Engineer")
+    draft = await process(
+        client, (await save(client, await start(client, second, "text"), answer_text=elsewhere))["id"]
+    )
+    latencies = [item for item in draft["statements"] if item["fields"]["title"]["value"] == "Payment latency"]
+    employers = sorted((item["origin"], item["fields"]["employer"]["value"]) for item in latencies)
+    assert employers == [("extracted", "Harbor Freight"), ("profile", "Northwind Pay")]
+    assert (
+        draft["question"] is not None and draft["question"]["question"] == "Which part of this did you personally do?"
+    )
+    while draft["question"] is not None:
+        draft = (
+            await client.post(
+                f"{API}/candidate/intake/{draft['id']}/questions/{draft['question']['id']}", json={"choice": "skip"}
+            )
+        ).json()
+    await submit(client, draft["id"])
+
+    # The profile keeps both, each with its own employer: the newer one didn't overwrite the older.
+    profile = (await client.get(f"{API}/candidate/career-profile")).json()
+    kept = sorted(
+        item["fields"]["employer"]["value"] or ""
+        for item in profile["experiences"]
+        if item["fields"]["title"]["value"] == "Payment latency"
+    )
+    assert kept == ["Harbor Freight", "Northwind Pay"]

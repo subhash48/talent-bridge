@@ -88,6 +88,9 @@ const REFUSALS = new Set([
   "seat_limit",
   "plan_upgrade_required",
   "ai_credits_exhausted",
+  // An applicant's recording that this team may not open (not shortlisted, not approved, expired, deleted...):
+  // the reason is shown where the recording would be.
+  "recording_not_available",
 ]);
 
 /**
@@ -141,6 +144,14 @@ export async function apiDownload(path: string): Promise<Blob> {
     throw new ApiError("This file isn't served by the Hirvello API.", 0, "invalid_path");
   }
   return (await send(url.href)).blob();
+}
+
+/**
+ * The response itself, for bytes: a part of a recording going up (give the body its own Content-Type) or a range of
+ * one coming down (read the headers). Sent with the user's token like every other call, and only ever to the API.
+ */
+export async function apiResponse(path: string, init: RequestInit = {}): Promise<Response> {
+  return send(`${API_URL}${path}`, init);
 }
 
 /** fetch with the user's token. Anything but a 2xx is an ApiError, and a session that's no longer valid leaves the page. */

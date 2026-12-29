@@ -2,6 +2,7 @@
 
 from app.models.activity import CandidateActivity
 from app.models.ai_analysis import AIAnalysis
+from app.models.ai_router import AIBudgetPeriod, AIModelEvaluation, AIProviderStatus, AIReservation
 from app.models.application import Application, CandidateStageHistory
 from app.models.assistant import AssistantAction
 from app.models.audit import AIGeneration, AuditEvent
@@ -44,9 +45,13 @@ from app.models.user import User
 
 __all__ = [
     "AIAnalysis",
+    "AIBudgetPeriod",
     "AICreditPeriod",
     "AICreditTransaction",
     "AIGeneration",
+    "AIModelEvaluation",
+    "AIProviderStatus",
+    "AIReservation",
     "Application",
     "ApplicationDraft",
     "ApplicationEvidence",

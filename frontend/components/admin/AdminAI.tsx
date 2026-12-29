@@ -46,6 +46,18 @@ const NOT_LIVE: Record<Exclude<AIAnsweredBy, "live">, { badge: string; answered:
   fixture: { badge: "Test fixture, not the real provider", answered: "A test fixture answered." },
 };
 
+// Below sm a table's columns don't fit a phone: its rows become stacked blocks, the header row goes, and a cell
+// that needs it names its own column (data-label).
+const TABLE = {
+  table: "block w-full text-left text-sm sm:table",
+  head: "hidden text-xs text-stone sm:table-header-group",
+  body: "block divide-y divide-border/70 align-top sm:table-row-group",
+  row: "block py-2 sm:table-row sm:py-0",
+  cell: "block sm:table-cell sm:py-2 sm:pr-3",
+  figure: "mr-4 inline-block sm:mr-0 sm:table-cell sm:py-2 sm:pr-3",
+  label: "before:mr-1.5 before:text-xs before:text-stone before:content-[attr(data-label)] sm:before:content-none",
+};
+
 /** "structured_extraction" as "Structured extraction". */
 function words(value: string): string {
   const text = value.replaceAll("_", " ");
@@ -477,8 +489,8 @@ function Tasks({ status, labels }: { status: AIStatus; labels: Record<string, st
         types their answers, a recruiter reviews without suggestions.
       </p>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left text-sm" data-testid="ai-tasks">
-          <thead className="text-xs text-stone">
+        <table className={TABLE.table} data-testid="ai-tasks">
+          <thead className={TABLE.head}>
             <tr>
               <th className="py-2 pr-3 font-medium">Feature</th>
               <th className="py-2 pr-3 font-medium">Task</th>
@@ -486,13 +498,22 @@ function Tasks({ status, labels }: { status: AIStatus; labels: Record<string, st
               <th className="py-2 font-medium">Right now</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/70 align-top">
+          <tbody className={TABLE.body}>
             {status.tasks.map((row) => (
-              <tr key={`${row.feature}-${row.task}`} data-feature={row.feature} data-available={row.available}>
-                <td className="py-2 pr-3 font-mono text-xs text-ink">{row.feature}</td>
-                <td className="py-2 pr-3 text-charcoal">{words(row.task)}</td>
-                <td className="py-2 pr-3 text-charcoal">{PAYERS[row.payer] ?? row.payer}</td>
-                <td className="py-2 text-charcoal">
+              <tr
+                key={`${row.feature}-${row.task}`}
+                data-feature={row.feature}
+                data-available={row.available}
+                className={TABLE.row}
+              >
+                <td className={cn(TABLE.cell, "font-mono text-xs text-ink")}>{row.feature}</td>
+                <td data-label="Task" className={cn(TABLE.cell, TABLE.label, "text-charcoal")}>
+                  {words(row.task)}
+                </td>
+                <td data-label="Paid by" className={cn(TABLE.cell, TABLE.label, "text-charcoal")}>
+                  {PAYERS[row.payer] ?? row.payer}
+                </td>
+                <td data-label="Right now" className={cn(TABLE.cell, TABLE.label, "text-charcoal")}>
                   {row.available && row.chosen ? (
                     <span className="text-ink">{routeName(row.chosen, labels)}</span>
                   ) : (
@@ -645,8 +666,8 @@ function Simulator({ status, labels }: { status: AIStatus; labels: Record<string
 function Routes({ routes, labels }: { routes: AIRouteEstimate[]; labels: Record<string, string> }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="text-xs text-stone">
+      <table className={TABLE.table}>
+        <thead className={TABLE.head}>
           <tr>
             <th className="py-2 pr-3 font-medium">Provider</th>
             <th className="py-2 pr-3 font-medium">Model</th>
@@ -656,15 +677,23 @@ function Routes({ routes, labels }: { routes: AIRouteEstimate[]; labels: Record<
             <th className="py-2 font-medium">Quality</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border/70 tabular-nums">
+        <tbody className={cn(TABLE.body, "tabular-nums")}>
           {routes.map((route) => (
-            <tr key={`${route.provider}:${route.model}`}>
-              <td className="py-2 pr-3 text-ink">{labels[route.provider] ?? route.provider}</td>
-              <td className="py-2 pr-3 font-mono text-xs break-all text-ink">{route.model}</td>
-              <td className="py-2 pr-3 text-charcoal">{route.expected.display}</td>
-              <td className="py-2 pr-3 text-charcoal">{route.worstCase.display}</td>
-              <td className="py-2 pr-3 text-charcoal">{route.hold.display}</td>
-              <td className="py-2 text-charcoal">{route.quality === null ? "Not gated" : route.quality.toFixed(2)}</td>
+            <tr key={`${route.provider}:${route.model}`} className={TABLE.row}>
+              <td className={cn(TABLE.cell, "text-ink")}>{labels[route.provider] ?? route.provider}</td>
+              <td className={cn(TABLE.cell, "font-mono text-xs break-all text-ink")}>{route.model}</td>
+              <td data-label="Expected" className={cn(TABLE.figure, TABLE.label, "text-charcoal")}>
+                {route.expected.display}
+              </td>
+              <td data-label="Worst case" className={cn(TABLE.figure, TABLE.label, "text-charcoal")}>
+                {route.worstCase.display}
+              </td>
+              <td data-label="Held" className={cn(TABLE.figure, TABLE.label, "text-charcoal")}>
+                {route.hold.display}
+              </td>
+              <td data-label="Quality" className={cn(TABLE.figure, TABLE.label, "text-charcoal")}>
+                {route.quality === null ? "Not gated" : route.quality.toFixed(2)}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -708,20 +737,20 @@ function SimulationResult({ result, labels }: { result: AISimulation; labels: Re
         <div>
           <h4 className="mb-1 text-xs font-medium text-stone">Left out, and why</h4>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm" data-testid="simulation-excluded">
-              <thead className="text-xs text-stone">
+            <table className={TABLE.table} data-testid="simulation-excluded">
+              <thead className={TABLE.head}>
                 <tr>
                   <th className="py-2 pr-3 font-medium">Provider</th>
                   <th className="py-2 pr-3 font-medium">Model</th>
                   <th className="py-2 font-medium">Why</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/70 align-top">
+              <tbody className={TABLE.body}>
                 {result.excluded.map((item) => (
-                  <tr key={`${item.provider}:${item.model}`} data-code={item.code}>
-                    <td className="py-2 pr-3 text-ink">{labels[item.provider] ?? item.provider}</td>
-                    <td className="py-2 pr-3 font-mono text-xs break-all text-ink">{item.model}</td>
-                    <td className="py-2 text-charcoal">{item.reason}</td>
+                  <tr key={`${item.provider}:${item.model}`} data-code={item.code} className={TABLE.row}>
+                    <td className={cn(TABLE.cell, "text-ink")}>{labels[item.provider] ?? item.provider}</td>
+                    <td className={cn(TABLE.cell, "font-mono text-xs break-all text-ink")}>{item.model}</td>
+                    <td className={cn(TABLE.cell, "text-charcoal")}>{item.reason}</td>
                   </tr>
                 ))}
               </tbody>

@@ -468,6 +468,16 @@ export function routerJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, show
       if (where === "/admin/ai") say("phone: /admin/ai fits a 390 px screen, with a provider's models open and a dry run shown", over.page <= 1, `overflow ${over.page}px`);
       say(`phone: the admin header, with its AI link, fits a 390 px screen on ${where}`, over.header <= 1, `overflow ${over.header}px`);
     }
+    // Below sm the page's tables stack their rows: none is wider than the card it sits in.
+    const tables = await small.evaluate(() =>
+      [...document.querySelectorAll('[data-testid="admin-ai"] table')].map((table) => table.parentElement.scrollWidth - table.parentElement.clientWidth));
+    say("phone: no table on /admin/ai needs a sideways scroll", tables.length >= 2 && tables.every((over) => over <= 1), `${tables.length} tables, overflow ${tables.join(", ")}px`);
+    await small.evaluate(AXE);
+    const smallProblems = await small.evaluate(async () => {
+      const found = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] });
+      return found.violations.filter((item) => ["serious", "critical"].includes(item.impact)).map((item) => `${item.id}: ${item.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" ; ")}`);
+    });
+    say("phone: no serious accessibility problem on the page", smallProblems.length === 0, smallProblems.join(" | "));
     say("phone: the dry run of a recording names a speech-to-text model", ["groq", "deepgram"].includes(((await small.getByTestId("simulation-result").getAttribute("data-chosen")) ?? "").split(":")[0]), (await small.getByTestId("simulation-result").getAttribute("data-chosen")) ?? "");
     await small.screenshot({ path: path.join(SHOTS, "router-admin-ai-390.png"), fullPage: true });
     say("phone: no page error", smallErrors.length === 0, smallErrors.join(" | "));

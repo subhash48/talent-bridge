@@ -244,6 +244,26 @@ async def test_an_upload_that_cannot_be_kept_says_so_and_is_limited(
     assert limited.status_code == 429 and code(limited) == "too_many_uploads"
 
 
+def test_a_recording_is_never_kept_on_the_apis_own_disk_in_production(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    from app.core.config import Settings
+    from app.integrations import media_storage
+
+    local = {"video_applications_enabled": True, "media_storage": "local", "media_storage_dir": str(tmp_path)}
+    development = {**local, "environment": "development", "railway_environment_name": None}
+    assert Settings(_env_file=None, **development).guided_applications_on  # type: ignore[arg-type]
+    # ENVIRONMENT=production, or a Railway environment named production with ENVIRONMENT left unset: either way the
+    # folder is refused, the feature isn't offered and no store is handed out.
+    railway = {"railway_environment_name": "production"}
+    for production in ({"environment": "production"}, railway):
+        assert not Settings(_env_file=None, **{**development, **production}).guided_applications_on  # type: ignore[arg-type]
+        for name, value in {**development, **production}.items():
+            monkeypatch.setattr(media_storage.settings, name, value)
+        assert media_storage._configured.__wrapped__() is None
+    assert list(tmp_path.iterdir()) == []
+
+
 async def test_a_key_can_only_ever_name_a_recording(tmp_path: Any) -> None:
     store = LocalMediaStorage(tmp_path)
     for key in ("../../etc/passwd", "a/b", "/abs", "..\\..\\secrets", "0" * 36 + "/" + "0" * 36 + "/../x", ""):

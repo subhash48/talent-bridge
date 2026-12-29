@@ -339,8 +339,8 @@ def _configured() -> MediaStorage | None:
         return SupabaseMediaStorage(
             settings.supabase_url, settings.supabase_secret_key.get_secret_value(), settings.media_bucket
         )
-    if settings.environment == "production":
-        return None  # the API's own disk is not somewhere to keep a recording
+    if settings.hosted_production:
+        return None  # the API's own disk is not somewhere to keep a recording (nor is a Railway production's)
     return LocalMediaStorage(settings.media_storage_dir)
 
 

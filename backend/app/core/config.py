@@ -373,12 +373,13 @@ class Settings(BaseSettings):
     @property
     def guided_applications_on(self) -> bool:
         """Guided applications are offered: the flag is on and there is somewhere private that lasts to keep a
-        recording. In production that is the Supabase bucket, never the API's own disk."""
+        recording. In production that is the Supabase bucket, never the API's own disk: production as the AI guards
+        know it, so a Railway environment named production counts even if ENVIRONMENT was left unset."""
         if not self.video_applications_enabled:
             return False
         if self.media_storage == "supabase":
             return bool(self.supabase_url and self.supabase_secret_key)
-        return self.environment != "production"
+        return not self.hosted_production
 
     @property
     def stripe_mode(self) -> Literal["test", "live"] | None:

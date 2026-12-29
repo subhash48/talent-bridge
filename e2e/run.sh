@@ -49,6 +49,12 @@ export OPENAI_BASE_URL="$E2E_AI_URL/openai/v1" ANTHROPIC_BASE_URL="$E2E_AI_URL/a
   GROQ_BASE_URL="$E2E_AI_URL/groq/openai/v1" XAI_BASE_URL="$E2E_AI_URL/xai/v1" \
   GEMINI_BASE_URL="$E2E_AI_URL/gemini/v1beta" DEEPGRAM_BASE_URL="$E2E_AI_URL/deepgram/v1" \
   ELEVENLABS_BASE_URL="$E2E_AI_URL/elevenlabs/v1"
+# Applications made by describing experience (application-journeys.mjs): switched on for this stack, with recordings
+# kept in a folder of their own that every run starts empty. It stands in for the private bucket: nothing in it has a
+# URL, so a recording is only ever read through the API, which checks who is asking each time.
+export E2E_MEDIA_DIR="${E2E_MEDIA_DIR:-$HERE/.media}"
+rm -rf "$E2E_MEDIA_DIR" && mkdir -p "$E2E_MEDIA_DIR"
+export VIDEO_APPLICATIONS_ENABLED=true MEDIA_STORAGE=local MEDIA_STORAGE_DIR="$E2E_MEDIA_DIR"
 
 pids=()
 stop() {

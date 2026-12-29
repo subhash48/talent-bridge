@@ -18,7 +18,10 @@ escalation
 directAccess
 sessions
 headerDoors
+applicationDesktop
+applicationPhone
 studio
 siteBuilder
 marketing
 billing
+router

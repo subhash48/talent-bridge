@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { accessJourneys } from "./access-journeys.mjs";
+import { applicationJourneys } from "./application-journeys.mjs";
 import { marketingJourneys } from "./marketing-journeys.mjs";
 import { platformJourneys } from "./platform-journeys.mjs";
 import { routerJourneys } from "./router-journeys.mjs";
@@ -1317,7 +1318,9 @@ const access = accessJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, BOOKING, che
 const studioJourney = studioJourneys({ WEB, SHOTS, check });
 const builder = siteBuilderJourneys({ WEB, SHOTS, check });
 const cms = marketingJourneys({ WEB, SHOTS, check, shows });
-const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, ...access, boardSamples, billing, ...studioJourney, ...builder, ...cms };
+// Applications made by describing experience: a recorded answer, its evidence and the gate on the recording.
+const applications = applicationJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, shows, sql, signIn });
+const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, ...access, ...applications, boardSamples, billing, ...studioJourney, ...builder, ...cms };
 Object.assign(SCENARIOS, routerJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, shows, sql, signIn })); // the model router, against the AI stand-in
 // A mistyped name would otherwise run nothing and "pass" with 0/0 checks, which a CI gate would take for success.
 const unknown = [...only].filter((name) => !(name in SCENARIOS));

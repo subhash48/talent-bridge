@@ -25,6 +25,7 @@ backend/app/BUILD_COMMIT
 
 # End-to-end runs (e2e/README.md)
 e2e/shots/
+e2e/.media/
 e2e/next-build.log
 e2e/results*.json
 

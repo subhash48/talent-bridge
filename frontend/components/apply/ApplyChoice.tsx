@@ -26,14 +26,19 @@ export function ApplyChoice({ job, candidate, intake }: Props) {
   const [draft, setDraft] = useState<Draft | null>(intake?.draft?.status === "open" ? intake.draft : null);
   const [way, setWay] = useState<"choose" | "guided" | "resume">(draft ? "guided" : "choose");
 
-  if (!intake || (!intake.available && !draft)) return <CandidateApplyForm job={job} candidate={candidate} />;
+  // A job that doesn't take applications this way opens the résumé form exactly as before.
+  if (!intake || !intake.offered) return <CandidateApplyForm job={job} candidate={candidate} />;
 
-  if (intake.applied && intake.applicationId && !draft) {
+  if (intake.applied && intake.applicationId) {
     return (
       <div className="sky-card rounded-[20px] p-6 sm:p-8">
         <CheckCircle2 aria-hidden className="size-8 text-brand-ink" />
-        <h2 className="mt-4 text-2xl font-semibold text-ink">You&apos;ve applied for this job</h2>
-        <p className="mt-3 text-charcoal">Your application for {job.title} at {job.company} is in your candidate portal.</p>
+        <h2 className="mt-4 text-2xl font-semibold text-ink">{intake.withdrawn ? "You withdrew your application" : "You've applied for this job"}</h2>
+        <p className="mt-3 text-charcoal">
+          {intake.withdrawn
+            ? `You applied for ${job.title} at ${job.company} and then withdrew. It stays in your candidate portal, and it can't be sent again.`
+            : `Your application for ${job.title} at ${job.company} is in your candidate portal.`}
+        </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href={`/candidate/application/${intake.applicationId}`} className={buttonStyles({ size: "lg" })}>View your application</Link>
           <Link href="/jobs" className={buttonStyles({ variant: "secondary", size: "lg" })}>Browse more jobs</Link>

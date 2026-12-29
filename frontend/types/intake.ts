@@ -105,12 +105,17 @@ export type Draft = {
 };
 
 export type IntakeState = {
+  /** This job takes applications made by describing your experience. */
+  offered: boolean;
+  /** ...and this candidate can start one: they haven't applied to it yet. */
   available: boolean;
   reason: string | null;
   jobId: string;
   jobTitle: string;
   company: string | null;
   applied: boolean;
+  /** They applied and then withdrew. */
+  withdrawn: boolean;
   applicationId: string | null;
   draft: Draft | null;
   limits: Limits;

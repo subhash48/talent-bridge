@@ -47,6 +47,9 @@ class Job(UUIDPrimaryKey, Timestamps, Base):
     # Identity-neutral screening (migration 026): the screening API withholds applicants' names, contact details
     # and addresses, and audits every reveal.
     blind_review: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    # Applicants may describe their experience (a short recording, voice or text) instead of only sending a
+    # résumé (migration 032). The employer turns it on per job, once the job's screening criteria are approved.
+    guided_applications: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
 
     # Joined, so job.company is always there to read, including in async code.
     company: Mapped["Company"] = relationship(back_populates="jobs", lazy="joined")

@@ -23,7 +23,9 @@ from app.models.contact import ContactRequest
 from app.models.demo import DemoApplication, DemoJobPosting, DemoResume
 from app.models.demographics import CandidateDemographics, DemoApplicationDemographics
 from app.models.engagement import CandidateEngagementEvent, PortalSession
+from app.models.evidence import ApplicationEvidence, EvidenceVerification, MediaAccessGrant
 from app.models.gig import Gig, GigBlock, GigMessage, GigReport, GigResponse, SavedGig
+from app.models.intake import ApplicationDraft, ApplicationMedia, ApplicationSubmission, CandidateCareerProfile
 from app.models.integration import AshbySyncState, AshbyWebhookEvent
 from app.models.interview import Interview
 from app.models.invitation import WorkspaceInvitation
@@ -46,6 +48,10 @@ __all__ = [
     "AICreditTransaction",
     "AIGeneration",
     "Application",
+    "ApplicationDraft",
+    "ApplicationEvidence",
+    "ApplicationMedia",
+    "ApplicationSubmission",
     "AshbySyncState",
     "AshbyWebhookEvent",
     "AssistantAction",
@@ -58,6 +64,7 @@ __all__ = [
     "BillingSubscription",
     "Candidate",
     "CandidateActivity",
+    "CandidateCareerProfile",
     "CandidateDemographics",
     "CandidateEngagementEvent",
     "CandidateResume",
@@ -74,6 +81,7 @@ __all__ = [
     "DemoJobPosting",
     "DemoResume",
     "EvidenceSubmission",
+    "EvidenceVerification",
     "ExternalJob",
     "Gig",
     "GigBlock",
@@ -85,6 +93,7 @@ __all__ = [
     "JobAlert",
     "JobSource",
     "JobView",
+    "MediaAccessGrant",
     "Message",
     "MessageDelivery",
     "PortalSession",

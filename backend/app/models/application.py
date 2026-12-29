@@ -62,6 +62,12 @@ class Application(UUIDPrimaryKey, Base):
     assigned_to: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     review_flag: Mapped[str | None] = mapped_column(Text)
     review_flagged_at: Mapped[datetime | None]
+    # A person shortlisted it (migration 032). Only a recruiter's own action sets this, never a filter, a rule or
+    # a model; an applicant's recording can be asked for only after it.
+    shortlisted_at: Mapped[datetime | None]
+    shortlisted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # The candidate withdrew it themselves (migration 032). It is archived at the same moment.
+    withdrawn_at: Mapped[datetime | None]
 
     # Ashby (migration 011). Null for applications created in Hirvello.
     external_id: Mapped[str | None] = mapped_column(Text, unique=True)

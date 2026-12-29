@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
+import { ApplyChoice } from "@/components/apply/ApplyChoice";
 import { ApplyForm } from "@/components/careers/ApplyForm";
-import { CandidateApplyForm } from "@/components/jobs/CandidateApplyForm";
 import { JobTags } from "@/components/jobs/JobTags";
 import { SwitchCandidateAccount } from "@/components/jobs/SwitchCandidateAccount";
 import { boardFrom, jobHref } from "@/components/jobs/board";
@@ -12,6 +12,7 @@ import { getPublicJob } from "@/components/jobs/getPublicJob";
 import { buttonStyles } from "@/components/ui/Button";
 import { loginPath } from "@/lib/auth";
 import { getSignedInUser } from "@/lib/session";
+import { intakeState } from "@/services/intake";
 import { getCandidateProfile } from "@/services/portal";
 
 export const metadata: Metadata = { title: "Apply for a job" };
@@ -29,6 +30,9 @@ export default async function ApplyPage({ params, searchParams }: Props) {
   const applicant = user?.role === "candidate"
     ? { fullName: profile?.fullName ?? user.name, email: profile?.email ?? user.email, phone: profile?.phone ?? null }
     : null;
+  // Whether this job also takes an application made by describing your experience (a short recording, a voice note
+  // or a written answer). If that can't be read, the résumé form opens as it always has.
+  const intake = applicant ? await intakeState(job.id).catch(() => null) : null;
   return (
     <div className="mx-auto max-w-3xl px-5 pt-6 pb-20 sm:px-8 sm:pt-10">
       <Link href={jobHref(job.id, from)} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-ink">
@@ -37,7 +41,7 @@ export default async function ApplyPage({ params, searchParams }: Props) {
       <p className="mt-5 text-sm font-medium text-brand-ink">{job.company}</p>
       <h1 className="mt-2 text-3xl font-medium tracking-[-0.03em] text-ink">Apply for {job.title}</h1>
       <JobTags job={job} className="mt-4 mb-7" />
-      {applicant ? <CandidateApplyForm job={job} candidate={applicant} /> : user ? (
+      {applicant ? <ApplyChoice job={job} candidate={applicant} intake={intake} /> : user ? (
         <div className="sky-card rounded-[20px] p-6">
           <p className="text-charcoal">You&apos;re signed in with an employer account. Sign out and sign in with your candidate account to apply.</p>
           <SwitchCandidateAccount next={next} />

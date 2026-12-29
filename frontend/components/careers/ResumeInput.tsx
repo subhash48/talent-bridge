@@ -40,13 +40,15 @@ type ResumeInputProps = {
   onChange: (file: File | null) => void;
   error?: string;
   disabled?: boolean;
+  /** The résumé can be left out (an application made by describing your experience). */
+  optional?: boolean;
 };
 
 /**
  * A file input that also takes a dropped file. The native input stays the control (visually hidden,
  * still focusable), so the keyboard, screen readers and the label work as usual.
  */
-export function ResumeInput({ id, file, onChange, error, disabled }: ResumeInputProps) {
+export function ResumeInput({ id, file, onChange, error, disabled, optional = false }: ResumeInputProps) {
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const hintId = `${id}-hint`;
@@ -101,7 +103,7 @@ export function ResumeInput({ id, file, onChange, error, disabled }: ResumeInput
         id={id}
         type="file"
         accept=".pdf,.doc,.docx"
-        required
+        required={!optional}
         disabled={disabled}
         aria-label="Résumé"
         aria-invalid={error ? true : undefined}

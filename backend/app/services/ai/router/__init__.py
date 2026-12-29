@@ -61,8 +61,16 @@ __all__ = [
 
 
 def get_model_router() -> ModelRouter:
-    """The router in use. Until the routing service is configured this is the offline one: every task is
+    """The router in use: the routing service (service.py) once anything is set up for it, which is a provider's key
+    or, outside production, the local fixture provider. With nothing set up it is the offline one: every task is
     unavailable, and the manual ways through an application and its review are what work."""
+    from app.core.config import settings
+    from app.services.ai.router import registry
+
+    if settings.ai_fixtures_enabled or any(registry.configured(settings, name) for name in registry.PROVIDERS):
+        from app.services.ai.router.service import get_service
+
+        return get_service()
     return OfflineRouter()
 
 

@@ -16,10 +16,13 @@ from typing import Any
 
 from app.core.config import settings
 
-# (input, output) US dollars per million tokens. Checked 2026-12-20; see docs/billing.md, "AI cost".
+# (input, output) US dollars per million tokens. The two gpt-oss prices were read on 2026-12-28 from
+# console.groq.com/docs/models (they were 0.15/0.60 and 0.075/0.30 here before); the rest on 2026-12-20. See
+# docs/billing.md, "AI cost". The model router prices what it routes from its own registry
+# (services/ai/router/registry.py), which records a source and a date for every entry.
 MODEL_PRICES: dict[str, tuple[float, float]] = {
-    "openai/gpt-oss-120b": (0.15, 0.60),
-    "openai/gpt-oss-20b": (0.075, 0.30),
+    "openai/gpt-oss-120b": (0.33, 0.71),
+    "openai/gpt-oss-20b": (0.17, 0.36),
     "llama-3.3-70b-versatile": (0.59, 0.79),
     "llama-3.1-8b-instant": (0.05, 0.08),
     "gemini-2.5-flash": (0.30, 2.50),
@@ -70,6 +73,31 @@ def record_transcription() -> None:
     usage = _current.get()
     if usage is not None:
         usage.transcriptions += 1
+
+
+def add(input_tokens: int | None, output_tokens: int | None) -> None:
+    """Add the tokens one answer used, for a provider whose answer the model router read itself."""
+    usage = _current.get()
+    if usage is None or input_tokens is None or output_tokens is None:
+        return
+    usage.input_tokens += max(input_tokens, 0)
+    usage.output_tokens += max(output_tokens, 0)
+    usage.reported = True
+
+
+def snapshot() -> tuple[int, int] | None:
+    """The counts so far, to tell afterwards what one call added (since())."""
+    usage = _current.get()
+    return None if usage is None else (usage.input_tokens, usage.output_tokens)
+
+
+def since(before: tuple[int, int] | None) -> tuple[int, int] | None:
+    """The (input, output) tokens reported since the snapshot, or None when nothing was."""
+    usage = _current.get()
+    if usage is None or before is None or not usage.reported:
+        return None
+    added = (usage.input_tokens - before[0], usage.output_tokens - before[1])
+    return added if added != (0, 0) else None
 
 
 def prices() -> dict[str, tuple[float, float]]:

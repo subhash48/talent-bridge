@@ -21,6 +21,11 @@ text has no rule-based version, so it's refused (403 plan_upgrade_required / ai_
 The offline mock provider costs nothing: it isn't a model. While BILLING_ENFORCED is off nothing is refused, but
 hosted requests still spend credits, so usage and cost are recorded from day one.
 
+The model router (services/ai/router) needs to know what a request is before it can route it, and a provider method
+is only handed a prompt. So start() and attempt() bind the request's scope (services/ai/scope.py): the feature, who
+asked, the plan the server resolved and the session. The router writes back which provider and model answered and
+what it cost, and finish() records that instead of the provider's own name.
+
 Durability: on Postgres the credit and metadata writes use their own short transaction (a separate session on the
 same engine), so they commit at once and never commit or roll back the caller's work, and no lock is held while the
 model runs. SQLite allows one writer at a time, so there they go through the caller's session and commit it.
@@ -41,6 +46,7 @@ from app.core.config import settings
 from app.core.errors import ForbiddenError
 from app.models import AIGeneration, User
 from app.models.base import utcnow
+from app.services.ai import scope as ai_scope
 from app.services.ai import usage as ai_usage
 from app.services.ai.client import AIProvider, AIProviderError
 
@@ -83,6 +89,9 @@ class Meter:
     provider: str = ""
     model: str = ""
     tracked: bool = False  # whether finish() has anything to record
+    # What the model router knows this request as (services/ai/scope.py), and what it reports back.
+    scope: ai_scope.CallScope | None = None
+    cost_micros: int | None = None  # the router's own figure, when it has one
 
     @property
     def credits(self) -> int:
@@ -111,19 +120,24 @@ async def start(
     user: User | uuid.UUID | None,
     action: str,
     provider: AIProvider,
+    scope: entitlements.Scope | None = None,
 ) -> Meter:
-    """Check the plan and take the credits. A denied meter means: answer with the rules (or refuse, see refuse())."""
+    """Check the plan and take the credits. A denied meter means: answer with the rules (or refuse, see refuse()).
+    scope: whose credits, when it isn't the user's own scope (a workspace's request with no one person behind it)."""
     spec = action_for(action)
     user_id = user.id if isinstance(user, User) else user
     meter = Meter(action=spec, feature_name=action, user_id=user_id, provider=provider.name, model=provider.model)
+    meter.scope = ai_scope.CallScope(feature=action, user_id=user_id, session=session)
+    ai_scope.bind(meter.scope)
     hosted = _hosted(provider)
     # The mock provider isn't a model: nothing to charge, and nothing to check unless billing is enforced.
-    if session is None or user is None or (not hosted and not settings.billing_enforced):
+    if session is None or (user is None and scope is None) or (not hosted and not settings.billing_enforced):
         return meter
-    scope = await entitlements.scope_of_user(session, user)
+    scope = scope or await entitlements.scope_of_user(session, user)
     if scope is None:
         return meter
     entitlement = await entitlements.resolve(session, scope)
+    meter.scope.plan_code = entitlement.plan_code
     if spec.feature is not None and not entitlement.allows(spec.feature):
         meter.denied = PLAN_REQUIRED
         return meter
@@ -131,7 +145,7 @@ async def start(
         return meter
     async with _durable(session) as writer:
         account = await entitlements.ensure_account(writer, scope)
-        meter.account_id = account.id
+        meter.account_id = meter.scope.account_id = account.id
         meter.spent = await credits.spend(
             writer,
             account.id,
@@ -169,6 +183,7 @@ async def attempt[Result](
         return await call(MockProvider()), RULES_BECAUSE[meter.denied]
     meter.usage = ai_usage.start()
     meter.attempts = 1
+    ai_scope.bind(meter.scope)  # several attempts may run side by side, each in its own task
     try:
         result = await call(provider)
     except AIProviderError as exc:
@@ -178,7 +193,15 @@ async def attempt[Result](
         logger.warning("%s failed (%s); answering with the mock provider instead.", provider.name, exc)
         return await call(MockProvider()), f"mock (fallback from {provider.name})"
     meter.outcome = "ok"
-    return result, provider.model
+    return result, _answered_by(meter)[1] or provider.model
+
+
+def _answered_by(meter: Meter) -> tuple[str, str]:
+    """The provider and model that did the work: the route the model router chose, when it chose one."""
+    routed = meter.scope
+    if routed is not None and routed.provider and routed.model:
+        return routed.provider, routed.model
+    return meter.provider, meter.model
 
 
 async def finish(session: AsyncSession | None, meter: Meter) -> None:
@@ -186,6 +209,8 @@ async def finish(session: AsyncSession | None, meter: Meter) -> None:
     if session is None or not meter.tracked:
         return
     answered = meter.outcome == "ok"
+    provider, model = _answered_by(meter)
+    cost = meter.cost_micros if meter.cost_micros is not None else meter.scope.cost_micros if meter.scope else None
     async with _durable(session) as writer:
         if meter.spent is not None and not answered and meter.account_id is not None:
             await credits.refund(
@@ -196,8 +221,8 @@ async def finish(session: AsyncSession | None, meter: Meter) -> None:
                 id=uuid.uuid4(),
                 user_id=meter.user_id,
                 feature=meter.feature_name,
-                provider=meter.provider,
-                model=meter.model,
+                provider=provider,
+                model=model,
                 outcome=meter.outcome if meter.denied is None else "fallback",
                 attempts=meter.attempts,
                 latency_ms=int((time.monotonic() - meter.started) * 1000),
@@ -206,7 +231,7 @@ async def finish(session: AsyncSession | None, meter: Meter) -> None:
                 credits=meter.credits if answered else 0,
                 input_tokens=meter.usage.input_tokens if meter.usage.reported else None,
                 output_tokens=meter.usage.output_tokens if meter.usage.reported else None,
-                cost_micros=ai_usage.cost_micros(meter.model, meter.usage),
+                cost_micros=cost if cost is not None else ai_usage.cost_micros(model, meter.usage),
                 created_at=utcnow(),
             )
         )

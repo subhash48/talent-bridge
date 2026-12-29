@@ -45,7 +45,10 @@ test("when nothing could be read, the person still gets to the details", () => {
 test("examples brought from the career profile don't skip the answer until they are touched", () => {
   const fromProfile = statement({ origin: "profile" });
   assert.equal(stepOf(draft({ statements: [fromProfile] })), "answer");
-  assert.equal(stepOf(draft({ statements: [{ ...fromProfile, include: false }] })), "review");
+  // Brought in left out, because it doesn't relate to this job: still nothing the candidate did.
+  assert.equal(stepOf(draft({ statements: [{ ...fromProfile, include: false }] })), "answer");
+  assert.equal(stepOf(draft({ statements: [{ ...fromProfile, include: false, touched: true }] })), "review");
+  assert.equal(stepOf(draft({ statements: [{ ...fromProfile, touched: true }] })), "review");
   assert.equal(stepOf(draft({ statements: [statement({ origin: "candidate" })] })), "review");
 });
 

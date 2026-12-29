@@ -28,6 +28,8 @@ export type Statement = {
   ownership: "individual" | "team" | "unknown";
   gaps: string[];
   corrected: string[];
+  /** The candidate has changed it on the review page: included it, left it out or edited a detail. */
+  touched?: boolean;
 };
 
 export type FollowUpQuestion = { id: string; statementId: string; about: string; question: string; number: number; of: number };

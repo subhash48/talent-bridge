@@ -59,6 +59,7 @@ class StatementOut(APIModel):
     ownership: Literal["individual", "team", "unknown"]
     gaps: list[str]  # personal_contribution, measurement
     corrected: list[str]  # the fields they changed from what was read
+    touched: bool = False  # the candidate has changed it on the review page (included, left out or edited)
 
 
 class QuestionOut(APIModel):

@@ -100,7 +100,11 @@ def snapshot_of(draft: ApplicationDraft, job: Job, kept: list[ApplicationMedia])
             "read_by": {key: transcript.get(key) for key in ("source", "provider", "model")} if transcript else None,
             "media_id": transcript.get("media_id"),
         },
-        "statements": [copy.deepcopy(item) for item in details.get("statements", []) if item.get("include", True)],
+        "statements": [
+            {key: copy.deepcopy(value) for key, value in item.items() if key != "touched"}
+            for item in details.get("statements", [])
+            if item.get("include", True)
+        ],
         "skills": [str(skill) for skill in details.get("skills", [])],
         "clarifications": copy.deepcopy(draft.clarifications or []),
         "extraction": details.get("read") or {"source": "manual"},

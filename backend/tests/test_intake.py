@@ -276,6 +276,9 @@ async def test_a_written_application_is_read_asked_about_corrected_and_submitted
     # What the candidate sees afterwards is exactly what was frozen.
     mine = (await client.get(f"{API}/candidate/applications/{result['application_id']}/submission")).json()
     assert mine["guided"] is True and (mine["version"], mine["method"]) == (1, "text")
+    # Where the candidate was on the page (they corrected an example above) is not part of what they sent.
+    assert latency["touched"] is True
+    assert not any("touched" in item for item in versions[0].snapshot["statements"])
     assert mine["source_text"] == ANSWER and len(mine["statements"]) == 3 and mine["fixture"] is True
     assert mine["recording"]["exists"] is False and mine["access"] == [] and mine["can_withdraw"] is True
     assert [item["answer"] for item in mine["answered"]] == [OWN_PART]
@@ -645,12 +648,15 @@ async def test_confirmed_examples_are_kept_for_next_time_and_stay_the_candidates
     # Both are there to choose from; only the one about Redis and caching, which this job asks for, starts included.
     brought = {item["fields"]["title"]["value"]: item["include"] for item in draft["statements"]}
     assert brought == {"Payment latency": True, "On-call runbook": False}
+    # Neither is the candidate's choice yet, so the page still opens at the answer.
+    assert [item["touched"] for item in draft["statements"]] == [False, False]
     carried = by_title(draft)["Payment latency"]
     assert carried["origin"] == "profile" and carried["fields"]["action"]["value"] == "I added Redis caching"
     assert carried["fields"]["action"]["source"] == "profile" and draft["question"] is None
     assert draft["can_submit"] is True
     # Left out of this application, it simply isn't sent.
     draft = await save(client, draft, statements=[{"id": carried["id"], "include": False}], answer_text=ANSWER)
+    assert by_title(draft)["Payment latency"]["touched"] is True and by_title(draft)["On-call runbook"]["touched"] is False
     application_id = (await submit(client, draft["id"]))["application_id"]
     detail = (await client.get(f"{API}/applications/{application_id}/evidence", headers=ALEX)).json()
     assert detail["statements"] == []

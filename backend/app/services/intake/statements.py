@@ -12,6 +12,8 @@
     field = {"value", "source", "edited", "original", "ref"}
 
 `declined` (optional) lists the follow-up questions about this piece of work the candidate chose not to answer.
+`touched` (optional) is true once the candidate has changed the example on the review page, whether by including it,
+leaving it out or editing a detail: the page uses it to know where they were. It is not part of what is sent.
 
 A field's `source` says whose words it is: "answer" (what they said or typed in their answer), "clarification" (their
 reply to a follow-up question; `ref` points at the reply and the span), "candidate" (typed in by them while

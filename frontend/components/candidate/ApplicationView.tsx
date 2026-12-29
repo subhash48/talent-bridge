@@ -14,6 +14,7 @@ import { Avatar } from "@/components/shared/Avatar";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { RelativeTime } from "@/components/shared/RelativeTime";
 import { PortalStatusBadge } from "@/components/candidate/PortalStatusBadge";
+import { SubmissionCard } from "@/components/candidate/SubmissionCard";
 import { buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -102,7 +103,9 @@ export function ApplicationView({ applicationId, initialDetail }: ApplicationVie
             </Card>
             )}
 
-            {/* A question from the hiring team waits here, so it comes before the timeline. */}
+            {/* What they sent, and what is theirs to decide: sharing a recording, deleting it, withdrawing. A request
+                from the hiring team waits here, so it comes before the timeline. */}
+            <SubmissionCard applicationId={application.id} onChanged={() => void refresh()} />
             <ApplicationMaterial applicationId={application.id} />
 
             <Card className="p-5 sm:p-5">

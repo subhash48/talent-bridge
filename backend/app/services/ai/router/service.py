@@ -15,7 +15,8 @@ One request, in order:
 4. For each candidate, cheapest first: hold its worst case in every budget the request spends from, in one
    conditional UPDATE each (ledger.hold); send; settle the hold to what the provider reported.
    - A transient error (rate limit, 5xx, a connection that never opened) is retried on the same route after a
-     bounded wait, AI_ROUTE_ATTEMPTS times in all. A refused key, a spend limit or an invalid request never is.
+     bounded wait, AI_ROUTE_ATTEMPTS times in all. A refused key, a spend limit or an invalid request never is,
+     and after a refused key or a spend limit none of that provider's other models is asked in this request.
    - A timeout or a gateway error is ambiguous: the provider may have billed. The worst case is counted as spent
      and the same route isn't tried again.
    - An answer that isn't valid for the schema, or that the caller's check refuses, is billed and retried once.
@@ -118,6 +119,7 @@ class _Outcome[Result]:
     unsupported: int = 0
     used: base.Used | None = None
     last: bool = False  # don't try another route
+    shut: bool = False  # the key was refused or the account can't pay: none of its models is asked again
 
 
 @dataclass(frozen=True)
@@ -692,6 +694,7 @@ class RoutingService:
         ambiguous = False
         holding: policy.Candidate | None = None
         tried = 0
+        shut: set[str] = set()
         try:
             for candidate in decision.ranked:
                 if tried >= config.ai_max_routes:
@@ -699,6 +702,10 @@ class RoutingService:
                 if time.monotonic() >= deadline:
                     failure = (PROVIDER_FAILED, "The request ran out of time before a provider answered.")
                     break
+                if candidate.entry.provider in shut:
+                    # It just refused its key or can't be paid: its other models would say the same.
+                    job.routes.append(_route(candidate, "skipped", policy.BLOCKED, 0))
+                    continue
                 short = await self._hold(session, job, reservation, candidate, scopes, period_start)
                 if short is not None:
                     failure = (OVER_BUDGET, "This month's AI budget doesn't cover this request.")
@@ -718,6 +725,8 @@ class RoutingService:
                     answered = (candidate, outcome)
                     break
                 failure = (outcome.code, outcome.reason)
+                if outcome.shut:
+                    shut.add(candidate.entry.provider)
                 if outcome.last:
                     break
         except asyncio.CancelledError:
@@ -788,6 +797,7 @@ class RoutingService:
                 error = _as_provider_error(entry.provider, raw)
                 self.health.failed(entry.provider, error)
                 outcome.detail = error.code or error.kind
+                outcome.shut = error.kind in (base.AUTH, base.BILLING)
                 outcome.code, outcome.reason = (
                     PROVIDER_FAILED,
                     f"{registry.PROVIDERS[entry.provider].label} didn't answer.",

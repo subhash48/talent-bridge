@@ -283,6 +283,27 @@ async def test_a_spend_limit_on_the_providers_side_stops_the_route_without_a_ret
     assert "openai" in service.health.blocked()
 
 
+async def test_a_provider_that_refused_its_key_is_not_asked_for_its_other_models_in_the_same_request(
+    sessions: Sessions,
+) -> None:
+    wire = Wire().add("groq", error_reply(401)).add("deepgram", deepgram_reply())
+    service, _ = build(wire, "groq", "deepgram", ai_test_provider_pause_seconds=0)  # no pause: the request's own rule
+    context = ctx("application.transcription", Task.TRANSCRIPTION, "draft-9:transcribe")
+    async with sessions() as session:
+        routed = await service.transcribe(  # a minute of sound: both of Groq's models cost less than Deepgram's
+            session, context, audio=b"0" * 240_000, content_type="audio/webm", duration_ms=60_000
+        )
+
+    assert (routed.provider, routed.model) == ("deepgram", "nova-3")
+    assert wire.providers() == ["groq", "deepgram"]  # Groq's other Whisper model would have met the same key
+    (row,) = await reservations(sessions)
+    assert [(route["model"], route["outcome"], route["code"]) for route in row.routes] == [
+        ("whisper-large-v3-turbo", "failed", "api_error"),
+        ("whisper-large-v3", "skipped", "provider_blocked"),
+        ("nova-3", "answered", None),
+    ]
+
+
 async def test_the_test_pause_setting_lets_a_refused_provider_be_asked_again_at_once(sessions: Sessions) -> None:
     refused = error_reply(401, {"error": {"type": "authentication_error"}})
     wire = Wire().add("openai", refused, openai_reply(GOOD)).add("anthropic", anthropic_reply(GOOD))

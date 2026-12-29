@@ -282,8 +282,8 @@ A change of price or model in `registry.py` itself bumps `REGISTRY_VERSION` and 
 6. **Retry only what may succeed.** A rate limit, a 5xx or a connection that never opened is retried on the same
    route after the wait the provider asks for, or half a second doubling. When the provider asks for longer than
    `AI_RETRY_MAX_WAIT_SECONDS`, the route is left for the next one. A refused key (401, 403) or a spend limit on the
-   provider's side is never retried and pauses that provider for five minutes. Three transient failures in a row
-   pause it for one minute.
+   provider's side is never retried, pauses that provider for five minutes, and none of its other models is asked
+   in the same request. Three transient failures in a row pause it for one minute.
 7. **A timeout or a gateway error is ambiguous**: the provider may have billed. The worst case is counted as spent
    and that route isn't asked again.
 8. **An answer is validated** against its schema and by the caller's check of it against the source. One that fails

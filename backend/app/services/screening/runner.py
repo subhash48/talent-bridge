@@ -2,8 +2,9 @@
 
 The material read is what the candidate gave this employer: the résumé sent with the application (or the one on
 their record from before résumés were kept per application), the experience they wrote in the application, and
-any extra material they submitted that the team accepted (rule 14). A résumé in their private library is never
-read. The deterministic evidence engine assesses each criterion (rules 1 to 8, 10); an optional AI pass may
+any extra material they submitted that the team accepted (rule 14). For an application made by describing their
+experience, also what they said (the frozen submission), read with its structure. A résumé in their private
+library is never read, nor a draft, nor a recording. The deterministic evidence engine assesses each criterion (rules 1 to 8, 10); an optional AI pass may
 point to passages for criteria the rules couldn't match, and each of its claims is checked against the source
 text: a passage that isn't there is dropped and counted as unsupported, and one that is shows only as a
 suggestion for a person to check (rule 13). The run records the criteria version, the parser and model
@@ -20,13 +21,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.dependencies import Workspace
 from app.core.enums import ResumePurpose
 from app.core.errors import ConflictError, NotFoundError
-from app.models import Application, CandidateResume, EvidenceSubmission, ScreeningCriteriaVersion, ScreeningRun
+from app.models import (
+    Application,
+    ApplicationSubmission,
+    CandidateResume,
+    EvidenceSubmission,
+    Job,
+    ScreeningCriteriaVersion,
+    ScreeningRun,
+)
 from app.models.base import utcnow
 from app.services import audit
 from app.services.ai import structured
 from app.services.ai.client import AIProvider
 from app.services.ai.untrusted import fence
-from app.services.evidence import conflicts, matcher, resume, timeline, verify
+from app.services.evidence import conflicts, matcher, resume, support, timeline, verify
 from app.services.evidence.criteria import Criterion
 from app.services.evidence.matcher import Assessment, Evidence
 from app.services.screening.criteria import criteria_of, current, settings_of
@@ -55,6 +64,16 @@ async def resume_for(session: AsyncSession, application: Application) -> Candida
             ),
         )
         .order_by((CandidateResume.application_id == application.id).desc(), CandidateResume.created_at.desc())
+        .limit(1)
+    )
+
+
+async def submission_for(session: AsyncSession, application: Application) -> ApplicationSubmission | None:
+    """What the candidate submitted when they applied by describing their experience: the latest frozen version."""
+    return await session.scalar(
+        select(ApplicationSubmission)
+        .where(ApplicationSubmission.application_id == application.id)
+        .order_by(ApplicationSubmission.version.desc())
         .limit(1)
     )
 
@@ -155,8 +174,12 @@ def _with_suggestions(assessment: Assessment, passages: list[str]) -> Assessment
 
 
 async def run(
-    session: AsyncSession, workspace: Workspace, application_id: uuid.UUID, provider: AIProvider
+    session: AsyncSession, workspace: Workspace | None, application_id: uuid.UUID, provider: AIProvider | None
 ) -> ScreeningRun:
+    """Read one application against the job's current criteria. Asked by a recruiter (`workspace`), it may also ask
+    a model to point to passages (`provider`), on their account. Asked by nobody (the application was just
+    submitted, screen_submission below), it is the rules alone: no model, nobody's credits, recorded as the
+    system's."""
     application = await own_application(session, application_id)
     version: ScreeningCriteriaVersion | None = await current(session, application.job_id)
     if version is None:
@@ -171,9 +194,14 @@ async def run(
             .order_by(EvidenceSubmission.created_at)
         )
     )
-    submissions: list[tuple[str, str]] = [("Accepted material from the candidate", item.content) for item in accepted]
+    submissions: list[tuple[str, str]] = [(support.ACCEPTED_LABEL, item.content) for item in accepted]
     if application.experience_note:
         submissions.append(("The candidate's application answer", application.experience_note))
+    submitted = await submission_for(session, application)
+    snapshot = submitted.snapshot if submitted is not None and submitted.redacted_at is None else None
+    said = ((snapshot or {}).get("source") or {}).get("text") or ""
+    if said:
+        submissions.append((support.GUIDED_LABEL, said))
 
     parsed = resume.parse(text, utcnow().date())
     built = timeline.build(parsed)
@@ -190,7 +218,9 @@ async def run(
     for index, (_, content) in enumerate(submissions):
         sources[f"submission {index + 1}"] = content
     suggestions, unsupported, model = (
-        await _ai_suggestions(session, provider, workspace, assessments, sources) if sources else ({}, 0, "rules")
+        await _ai_suggestions(session, provider, workspace, assessments, sources)
+        if sources and workspace is not None and provider is not None
+        else ({}, 0, "rules")
     )
     assessments = [
         _with_suggestions(item, suggestions[item.criterion.id]) if item.criterion.id in suggestions else item
@@ -220,19 +250,39 @@ async def run(
             ([{"kind": "resume", "id": str(row.id), "file_name": row.file_name}] if row else [])
             + [{"kind": "accepted_submission", "id": str(item.id)} for item in accepted]
             + ([{"kind": "application_answer"}] if application.experience_note else [])
+            + (
+                [{"kind": "application_submission", "id": str(submitted.id), "version": submitted.version}]
+                if submitted is not None and snapshot is not None
+                else []
+            )
         ),
         unsupported_claims=unsupported,
-        created_by=workspace.user.id,
+        created_by=workspace.user.id if workspace else None,
         created_at=utcnow(),
     )
     session.add(run_row)
+    await session.flush()
+    # What each criterion's support is and exactly where it comes from, kept beside the run (migration 032).
+    session.add_all(
+        support.rows(
+            application_id=application.id,
+            run_id=run_row.id,
+            version_id=version.id,
+            assessments=assessments,
+            snapshot=snapshot,
+            resume_text=text,
+            resume_id=row.id if row else None,
+        )
+    )
+    job = await session.get(Job, application.job_id)
     await audit.record(
         session,
         "screening.run",
-        actor=workspace.user,
+        actor=workspace.user if workspace else None,
+        actor_role=None if workspace else "system",
         entity_type="screening_run",
         entity_id=run_row.id,
-        company_id=workspace.company.id,
+        company_id=workspace.company.id if workspace else (job.company_id if job else None),
         job_id=application.job_id,
         application_id=application.id,
         details={
@@ -246,6 +296,16 @@ async def run(
     )
     await session.commit()
     return run_row
+
+
+async def screen_submission(session: AsyncSession, application_id: uuid.UUID) -> ScreeningRun | None:
+    """Right after a candidate submits by describing their experience: read it against the job's approved criteria
+    with the rules alone, so the hiring team opens evidence, not an empty page. It decides nothing and moves
+    nothing. None when the job has no approved criteria (then a recruiter runs it once they have)."""
+    application = await session.get(Application, application_id)
+    if application is None or await current(session, application.job_id) is None:
+        return None
+    return await run(session, None, application_id, None)
 
 
 async def run_job(session: AsyncSession, workspace: Workspace, job_id: uuid.UUID, provider: AIProvider) -> int:

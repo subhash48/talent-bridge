@@ -539,6 +539,8 @@ def _warnings(config: Settings, view: _View, entries: list[registry.ModelEntry])
             ignored.append("AI_FIXTURE_PROVIDER")
         if config.ai_test_assumed_quality is not None:
             ignored.append("AI_TEST_ASSUMED_QUALITY")
+        if config.ai_test_provider_pause_seconds is not None:
+            ignored.append("AI_TEST_PROVIDER_PAUSE_SECONDS")
         if ignored:
             found.append(f"Set here and ignored in production: {', '.join(ignored)}. Remove them.")
         if config.environment != "production":
@@ -552,6 +554,11 @@ def _warnings(config: Settings, view: _View, entries: list[registry.ModelEntry])
             found.append(
                 "AI_TEST_ASSUMED_QUALITY is in effect: a model with no measured quality is assumed good enough. "
                 "Production ignores it."
+            )
+        if config.ai_provider_pause_seconds is not None:
+            found.append(
+                f"AI_TEST_PROVIDER_PAUSE_SECONDS is in effect: a failing provider is paused for "
+                f"{config.ai_provider_pause_seconds:g} s, not for five minutes or one. Production ignores it."
             )
     if config.ai_assumed_quality is None:
         ready = {name for name in registry.PROVIDERS if registry.configured(config, name)}

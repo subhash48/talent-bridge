@@ -215,6 +215,7 @@ async def test_status_in_production_says_what_is_set_and_ignored(sessions: Sessi
         environment="production",
         openai_base_url="http://127.0.0.1:9/v1",
         ai_fixture_provider=True,
+        ai_test_provider_pause_seconds=0,
     )[0]
 
     async with sessions() as session:
@@ -222,7 +223,13 @@ async def test_status_in_production_says_what_is_set_and_ignored(sessions: Sessi
 
     assert status.production is True and status.fixture_provider is False and status.assumed_quality is None
     ignored = next(warning for warning in status.warnings if "ignored in production" in warning)
-    assert all(name in ignored for name in ("OPENAI_BASE_URL", "AI_FIXTURE_PROVIDER", "AI_TEST_ASSUMED_QUALITY"))
+    test_settings = (
+        "OPENAI_BASE_URL",
+        "AI_FIXTURE_PROVIDER",
+        "AI_TEST_ASSUMED_QUALITY",
+        "AI_TEST_PROVIDER_PAUSE_SECONDS",
+    )
+    assert all(name in ignored for name in test_settings)
     # With the test setting ignored and nothing measured live, nothing is chosen: a model is never assumed good.
     assert all(route.chosen is None for route in status.tasks)
     assert any("no measured quality" in warning for warning in status.warnings)

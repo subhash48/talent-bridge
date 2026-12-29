@@ -130,6 +130,9 @@ been measured at or above the task's floor. Otherwise the answer is *unavailable
 - **Per request:** `AI_ROUTE_ATTEMPTS` (2) tries of one route, at most `AI_RETRY_MAX_WAIT_SECONDS` (4) between them,
   `AI_ROUTER_DEADLINE_SECONDS` (90) in all; recordings up to `AI_MAX_AUDIO_BYTES` (25 MB); speech up to
   `AI_MAX_SPEECH_CHARACTERS` (1,200). `AI_REQUESTS_PER_HOUR` still limits the existing features per person.
+- **One attempt** may take as long as its task allows (60 seconds for speech to text, 10 to 30 for the rest), or
+  `AI_ATTEMPT_TIMEOUT_SECONDS` when that is set and shorter. A provider that hangs for all of it leaves the rest of
+  the 90 seconds for the next route.
 
 ### How a request is costed
 
@@ -148,7 +151,7 @@ attempt, $0.004852 held. A minute of speech on `nova-3`: $0.0043.
 
 ### Test settings
 
-Three settings exist only for laptops and the end-to-end tests. Production ignores each of them, and the admin page
+Four settings exist only for laptops and the end-to-end tests. Production ignores each of them, and the admin page
 warns when one is set there.
 
 | Setting | What it does |
@@ -156,6 +159,7 @@ warns when one is set there.
 | `AI_FIXTURE_PROVIDER=true` | The application tasks are answered by the local fixture provider: deterministic, marked `fixture`, nothing sent. |
 | `AI_TEST_ASSUMED_QUALITY=0.9` | A model with no measured quality is assumed to have this one, so routing works before `evaluate` has run. |
 | `OPENAI_BASE_URL` and the other `*_BASE_URL` | Sends that provider's requests to another address (the e2e stand-in). |
+| `AI_TEST_PROVIDER_PAUSE_SECONDS=0` | How long a failing provider is paused, in place of five minutes (a refused key, no credit) and one minute (three failures in a row). The e2e stack sets 0, so one journey's failure doesn't decide where the next one's request goes. |
 
 ## The registry
 
@@ -207,6 +211,31 @@ fails when the two differ. "Read" is the day the page at "Source" was read.
 
 The adapters use `httpx` directly, as the rest of the backend does, and no provider SDK: no new dependency. The
 connection test is `GET /models` (`GET /projects` for Deepgram), which runs no model.
+
+### Each API address and model name, and the page that states it (2026-12-28)
+
+The addresses are `AI_BASE_URLS` in `backend/app/core/config.py`. In production they can't be changed by a setting,
+so a wrong one is a code change, and it would show only in a live test: this is where each was read.
+
+| Provider | Address the adapters call | The page that states the address | Model names in the registry | The page that lists them |
+| --- | --- | --- | --- | --- |
+| OpenAI | `https://api.openai.com/v1` | developers.openai.com/api/reference/resources/responses/methods/create (`POST /v1/responses`); `GET /v1/models` on .../resources/models/methods/list | `gpt-6-luna`, `gpt-6.1-terra`, `gpt-6.2-sol` | developers.openai.com/api/docs/models and each model's own page there |
+| Anthropic Claude | `https://api.anthropic.com/v1` | platform.claude.com/docs/en/api/overview (`POST /v1/messages`); `GET /v1/models` on .../docs/en/api/models/list | `claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6` | platform.claude.com/docs/en/about-claude/models/overview |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta` | aistudio.google.com/api-reference/interactions-api/create-interaction (`POST /v1beta/interactions`); `GET /v1beta/models` on aistudio.google.com/api-reference/models/list-models | `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-3.8-flash`, `gemini-helium` | aistudio.google.com/docs/models |
+| xAI Grok | `https://api.grok.com/v1` | docs.grok.com/developers/rest-api-reference/inference/responses (`POST /v1/responses` on `https://api.grok.com`); `GET /v1/models` on .../inference/models | `grok-4.3`, `grok-4.7` | docs.grok.com/developers/models |
+| Groq | `https://api.groq.com/openai/v1` | console.groq.com/docs/api-reference (`POST /chat/completions`, `GET /models`); console.groq.com/docs/speech-to-text (`POST /audio/transcriptions`) | `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `whisper-large-v3-turbo`, `whisper-large-v3` | console.groq.com/docs/models |
+| Deepgram | `https://api.deepgram.com/v1` | developers.deepgram.com/reference/speech-to-text/listen-pre-recorded (`POST /v1/listen`); `GET /v1/projects` on .../reference/manage/projects/list | `nova-3` | developers.deepgram.com/docs/models-languages-overview |
+| ElevenLabs | `https://api.elevenlabs.io/v1` | elevenlabs.io/docs/api-reference/text-to-speech/convert (`POST /v1/text-to-speech/{voice_id}`); `GET /v1/models` on .../api-reference/models/list | `eleven_multilingual_v2` | elevenlabs.io/docs/overview/models |
+
+Three documentation sites had moved by that day: `platform.openai.com/docs` redirects to
+`developers.openai.com/api/docs`, `ai.google.dev/gemini-api/docs` to `aistudio.google.com/docs`, and `docs.x.ai` to
+`docs.grok.com`.
+
+**xAI's host, plainly.** The page that states it is docs.grok.com/developers/rest-api-reference/inference/responses,
+and the host it gives is `https://api.grok.com`. No page read that day documents the older `api.x.ai`. Whether that
+older host still serves the API is not known: an unauthenticated request to each was answered 401, which shows only
+that both exist. The adapter calls `api.grok.com`, and xAI's models stay switched off until its live test has shown
+that this host and this request work.
 
 ### What the documentation did not settle
 
@@ -382,10 +411,11 @@ All server-only. Unset means the default.
 | `AI_SPEND_CAP_USD` | unset | A monthly cap on every hosted AI request. Required for `auto`. |
 | `AI_ENABLED_MODELS`, `AI_DISABLED_MODELS`, `AI_REGISTRY_OVERRIDES` | empty | [Registry changes](#changing-the-registry-without-a-deploy). |
 | `AI_ROUTE_ATTEMPTS`, `AI_RETRY_MAX_WAIT_SECONDS`, `AI_ROUTER_DEADLINE_SECONDS` | 2, 4, 90 | Retries and time limits. |
+| `AI_ATTEMPT_TIMEOUT_SECONDS` | unset: the task's own limit | The longest one attempt at one provider may take. |
 | `AI_MAX_AUDIO_BYTES`, `AI_MAX_SPEECH_CHARACTERS` | 26214400, 1200 | Size limits. |
 | `AI_RESERVATION_TTL_SECONDS` | 900 | When `sweep` may close an open reservation. |
 | `ANTHROPIC_VERSION`, `GEMINI_API_REVISION` | `2026-10-21`, `2026-05-20` | The API versions the adapters were written against. |
-| `AI_FIXTURE_PROVIDER`, `AI_TEST_ASSUMED_QUALITY`, `*_BASE_URL` | off | [Test settings](#test-settings), ignored in production. |
+| `AI_FIXTURE_PROVIDER`, `AI_TEST_ASSUMED_QUALITY`, `AI_TEST_PROVIDER_PAUSE_SECONDS`, `*_BASE_URL` | off | [Test settings](#test-settings), ignored in production. |
 | `RAILWAY_ENVIRONMENT_NAME` | set by Railway | `production` counts as production for the AI guards. |
 
 ### Migration 031
@@ -454,7 +484,9 @@ route is configured, so a page can offer the manual way first.
   `backend/app/services/ai/router/fixtures/<feature>.json` when that file exists, otherwise from the smallest value
   with the schema's shape; the transcript is three made-up sentences; the speech is a quarter of a second of silence.
 - **The e2e stand-in** (`e2e/fake-ai.mjs`): a local server that speaks every adapter's wire format, so the real
-  adapters, budgets and fallbacks run end to end. `e2e/README.md` has its control API.
+  adapters, budgets and fallbacks run end to end. A journey tells it what to answer with rules (a transcript, a
+  structured answer, a status, a delay) and reads back every request it was sent. `e2e/README.md` has its control
+  API.
 
 Neither is a provider. Results from them are labelled `fixture` or `stand-in` and never count as a live success.
 

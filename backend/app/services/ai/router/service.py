@@ -163,7 +163,7 @@ class RoutingService:
         jitter: Callable[[], float] = random.random,
     ) -> None:
         self.config = config
-        self.health = Health()
+        self.health = Health(pause_seconds=config.ai_provider_pause_seconds)
         self._transport = transport
         self._sleep, self._now, self._jitter = sleep, now, jitter
         self._quality: tuple[float, dict[tuple[str, str], policy.Measured]] | None = None
@@ -770,8 +770,11 @@ class RoutingService:
                 outcome.last = True
                 break
             outcome.attempts += 1
+            limit = profile.latency_budget_ms / 1000
+            if self.config.ai_attempt_timeout_seconds is not None:
+                limit = min(limit, self.config.ai_attempt_timeout_seconds)
             try:
-                value, used = await job.call(candidate, min(profile.latency_budget_ms / 1000, left))
+                value, used = await job.call(candidate, min(limit, left))
             except _Invalid as invalid:
                 outcome.micros += costs.spent(entry, invalid.used, worst, today)
                 outcome.unsupported += invalid.unsupported

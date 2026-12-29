@@ -8,6 +8,8 @@
 
 The last error is also written to ai_provider_status (ledger.save_status) for the admin page, sanitized: the
 status and the provider's error code, never its message.
+
+Outside production the test setting AI_TEST_PROVIDER_PAUSE_SECONDS replaces both pauses (the e2e stack sets 0).
 """
 
 import time
@@ -38,8 +40,9 @@ class _Record:
 
 
 class Health:
-    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, clock: Callable[[], float] = time.monotonic, pause_seconds: float | None = None) -> None:
         self._clock = clock
+        self._pause = pause_seconds  # the test setting: both pauses last this long instead
         self._records: dict[str, _Record] = {}
 
     def _record(self, provider: str) -> _Record:
@@ -63,11 +66,12 @@ class Health:
         record, now = self._record(provider), self._clock()
         record.dirty = True
         if error.kind in (AUTH, BILLING):
-            record.paused_until, record.reason = now + AUTH_PAUSE_SECONDS, REASONS[error.kind]
+            pause = AUTH_PAUSE_SECONDS if self._pause is None else self._pause
+            record.paused_until, record.reason = now + pause, REASONS[error.kind]
         elif error.kind in (TRANSIENT, RATE_LIMITED, AMBIGUOUS):
             record.failures += 1
             if record.failures >= FAILURES_BEFORE_PAUSE:
-                record.paused_until = now + FAILURE_PAUSE_SECONDS
+                record.paused_until = now + (FAILURE_PAUSE_SECONDS if self._pause is None else self._pause)
                 record.reason = "It failed several times in a row and is paused for a minute."
 
     def clear(self, provider: str) -> None:

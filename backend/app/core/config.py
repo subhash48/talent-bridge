@@ -150,6 +150,13 @@ class Settings(BaseSettings):
     ai_route_attempts: int = Field(default=2, ge=1, le=3)
     ai_retry_max_wait_seconds: float = Field(default=4.0, ge=0, le=30)
     ai_router_deadline_seconds: float = Field(default=90.0, gt=0, le=600)
+    # The longest one attempt at one provider may take. Unset: the task's own limit (services/ai/router/tasks.py:
+    # 60 seconds for speech to text, 10 to 30 for the rest). Lower it to leave time for a fallback.
+    ai_attempt_timeout_seconds: float | None = Field(default=None, gt=0, le=600)
+    # TEST SETTING, ignored in production: how long a provider is paused after it refuses the key, runs out of
+    # credit or fails three times in a row (300 and 60 seconds otherwise). The e2e stack sets 0, so what one journey
+    # made a provider do doesn't decide where the next journey's request goes.
+    ai_test_provider_pause_seconds: float | None = Field(default=None, ge=0, le=300)
     ai_max_audio_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
     ai_max_speech_characters: int = Field(default=1200, gt=0, le=10_000)
     # A reservation still open after this long is counted as spent by `python -m app.db.ai_router sweep`.
@@ -318,6 +325,11 @@ class Settings(BaseSettings):
     def ai_assumed_quality(self) -> float | None:
         """The test setting AI_TEST_ASSUMED_QUALITY, which production ignores."""
         return None if self.hosted_production else self.ai_test_assumed_quality
+
+    @property
+    def ai_provider_pause_seconds(self) -> float | None:
+        """The test setting AI_TEST_PROVIDER_PAUSE_SECONDS, which production ignores."""
+        return None if self.hosted_production else self.ai_test_provider_pause_seconds
 
     @property
     def jwt_issuer(self) -> str | None:

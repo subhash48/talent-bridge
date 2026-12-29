@@ -32,6 +32,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.services.ai import structured
 from app.services.ai.router import OfflineRouter, get_model_router, ledger, registry
+from app.services.ai.router.adapters.base import AUTH, ProviderError
 from app.services.ai.router.contract import (
     CANCELLED,
     DUPLICATE,
@@ -280,6 +281,39 @@ async def test_a_spend_limit_on_the_providers_side_stops_the_route_without_a_ret
     assert (await extract(service, sessions)).provider == "anthropic"
     assert wire.providers() == ["openai", "anthropic"] and waits == []
     assert "openai" in service.health.blocked()
+
+
+async def test_the_test_pause_setting_lets_a_refused_provider_be_asked_again_at_once(sessions: Sessions) -> None:
+    refused = error_reply(401, {"error": {"type": "authentication_error"}})
+    wire = Wire().add("openai", refused, openai_reply(GOOD)).add("anthropic", anthropic_reply(GOOD))
+    service, _ = build(wire, "openai", "anthropic", ai_test_provider_pause_seconds=0)
+
+    first = await extract(service, sessions)
+    second = await extract(service, sessions)
+
+    assert (first.provider, second.provider) == ("anthropic", "openai")
+    assert wire.providers() == ["openai", "anthropic", "openai"] and service.health.blocked() == {}
+
+
+@pytest.mark.parametrize("production", [{"environment": "production"}, {"RAILWAY_ENVIRONMENT_NAME": "production"}])
+def test_production_ignores_the_test_pause_setting(production: dict[str, str]) -> None:
+    service, _ = build(Wire(), "openai", ai_test_provider_pause_seconds=0, **production)
+    assert service.config.ai_provider_pause_seconds is None
+    service.health.failed("openai", ProviderError("openai", AUTH, status=401))
+    assert "openai" in service.health.blocked()  # five minutes, as always
+
+
+async def test_one_attempt_gets_the_tasks_time_or_the_attempt_timeout_when_that_is_shorter(sessions: Sessions) -> None:
+    given: list[float] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        given.append(request.extensions["timeout"]["read"])
+        return openai_reply(GOOD)
+
+    for overrides in ({}, {"ai_attempt_timeout_seconds": 3}, {"ai_attempt_timeout_seconds": 300}):
+        service, _ = build(Wire().add("openai", answer), "openai", **overrides)
+        assert (await extract(service, sessions)).ok
+    assert given == [30, 3, 30]  # extraction's own limit is 30 seconds, and a longer setting doesn't stretch it
 
 
 async def test_a_rate_limit_waits_as_long_as_the_provider_asks_but_never_long(sessions: Sessions) -> None:

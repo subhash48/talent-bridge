@@ -117,8 +117,9 @@ Protection: required reviewer (the owner), deployment branches `main` only.
 | `DATABASE_URL` | production's Postgres, for migration status and approved applies |
 | `VERCEL_TOKEN`, `RAILWAY_TOKEN` | github-actions deploys and rollback (the Railway token scoped to production) |
 
-No workflow needs Supabase's service-role or secret key, the Groq or Gemini key, the Resend key or a Sanity write
-token: those stay on the platforms (Railway and Vercel environment variables) and never enter GitHub.
+No workflow needs Supabase's service-role or secret key, an AI provider's key, the Resend key or a Sanity write
+token: those stay on the platforms (Railway and Vercel environment variables) and never enter GitHub. AI provider keys
+live on Railway only, never on Vercel ([ai-router.md](ai-router.md#setting-it-up)).
 
 ## Application variables
 
@@ -134,9 +135,16 @@ Set on each platform per environment. *Secret* means it must never reach a brows
 | `SUPABASE_JWKS_URL` | | unset (derived) | unset |
 | `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) | yes | staging's | production's |
 | `FRONTEND_URL`, `CORS_ORIGINS` | | `https://staging.hirvello.com` | the production website |
-| `AI_PROVIDER` | | `groq` | `groq` |
+| `AI_PROVIDER` | | `groq` | `groq` (the other values: [ai-router.md](ai-router.md#what-ai_provider-means-now)) |
 | `GROQ_API_KEY`, `GEMINI_API_KEY` | yes | a separate key with a low spend limit | production's |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY`, `DEEPGRAM_API_KEY`, `ELEVENLABS_API_KEY` | yes | unset, or a separate key with a low spend limit | unset until that provider is used; then production's own key, sealed |
+| `ELEVENLABS_VOICE_ID` | | as production | a voice from the ElevenLabs account, set with its key |
 | `GROQ_MODEL`, `GEMINI_MODEL`, `GROQ_TRANSCRIPTION_MODEL` | | as production | `openai/gpt-oss-120b` |
+| `OPENAI_MODEL`, `ANTHROPIC_MODEL`, `XAI_MODEL` | | as production | unset (read only when `AI_PROVIDER` names that provider) |
+| `AI_CANDIDATE_DATA_PROVIDERS` | | as production | unset keeps today's behaviour (only `AI_PROVIDER`'s Groq or Gemini); list a provider once its data terms are accepted |
+| `AI_PLATFORM_BUDGET_USD`, `AI_SPEND_CAP_USD` | | small test amounts | unset until the owner sets a budget; unset means no hosted AI for applications |
+| `AI_ENABLED_MODELS`, `AI_DISABLED_MODELS`, `AI_REGISTRY_OVERRIDES` | | as production | as needed |
+| `AI_FIXTURE_PROVIDER`, `AI_TEST_ASSUMED_QUALITY`, the providers' `*_BASE_URL` | | unset | unset (ignored when `ENVIRONMENT=production`) |
 | `AI_REQUESTS_PER_HOUR` | | low (e.g. 20) | as needed |
 | `RESEND_API_KEY`, `EMAIL_FROM` | key: yes | unset (no email) or a sandbox | production's |
 | `CONTACT_BUSINESS_EMAIL`, `CONTACT_SUPPORT_EMAIL` | | the team's test inbox | unset (business@, support@) |

@@ -375,6 +375,22 @@ AI_ACTIONS: dict[str, AIAction] = {
 }
 
 
+# Which classes of model each plan's own AI features may be routed to (app/services/ai/router/registry.py gives
+# every model a class). Every plan gets the standard class: a higher plan buys capacity, its AI credits above, not
+# a different model. To give a plan the advanced class, add it here once that works and is priced. Applicant
+# evidence (the application.* actions and screening.suggestions) never reads this table: its model is chosen the
+# same way whatever anyone pays, so a plan can't buy an applicant a better or a worse reading.
+AI_MODEL_CLASS_NAMES = ("standard", "advanced")
+AI_MODEL_CLASSES: dict[str, tuple[str, ...]] = {code: ("standard",) for code in PLANS}
+# An account with no plan resolved (a recruiting workspace before its first plan, a request nobody is billed for).
+AI_DEFAULT_MODEL_CLASSES: tuple[str, ...] = ("standard",)
+
+
+def model_classes(plan_code: str | None) -> frozenset[str]:
+    """The model classes a plan permits. The code comes from the server's own entitlement check, never a request."""
+    return frozenset(AI_MODEL_CLASSES.get(plan_code or "", AI_DEFAULT_MODEL_CLASSES))
+
+
 def action_for(feature: str) -> AIAction:
     """The AI action a feature name from the AI layer belongs to ("copilot.draft.cover_letter" is copilot.drafts).
 
@@ -471,6 +487,12 @@ def _check() -> None:
         assert action.payer in ("account", "platform"), action.key
         # What Hirvello pays for is never behind a plan: nobody upgrades to apply for a job.
         assert action.payer == "account" or action.feature is None, action.key
+    assert set(AI_MODEL_CLASSES) == set(PLANS), "every plan names its model classes"
+    for category in Category:
+        for lower, higher in pairwise(plans_for(category)):
+            assert set(AI_MODEL_CLASSES[lower.code]) <= set(AI_MODEL_CLASSES[higher.code]), higher.code
+    for code, classes in AI_MODEL_CLASSES.items():
+        assert classes and set(classes) <= set(AI_MODEL_CLASS_NAMES), code
 
 
 _check()

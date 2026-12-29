@@ -39,6 +39,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               <Link href="/admin/billing" className="rounded-md px-2 py-1 font-medium text-charcoal hover:text-ink">
                 Billing
               </Link>
+              <Link href="/admin/ai" className="rounded-md px-2 py-1 font-medium text-charcoal hover:text-ink">
+                AI
+              </Link>
             </nav>
           </div>
           <div className="flex items-center gap-3 text-sm text-stone">

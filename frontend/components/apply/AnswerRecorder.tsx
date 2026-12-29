@@ -14,13 +14,13 @@ import { baseType, clock, megabytes, retryable, sendParts, UploadStopped, type U
 import { cn } from "@/lib/utils";
 import { ApiError, errorMessage } from "@/services/api";
 import { announceMedia, completeMedia, deleteMedia, myRecordingPath, processDraft, readDraft, sendPart } from "@/services/intake";
-import type { Draft, DraftChanges, Limits, Media, MediaKind } from "@/types/intake";
+import type { Draft, DraftChanges, Limits, Media, MediaKind, SaveOptions } from "@/types/intake";
 
 type Props = {
   draft: Draft;
   limits: Limits;
   onDraft: (draft: Draft) => void;
-  save: (changes: DraftChanges) => Promise<Draft | null>;
+  save: (changes: DraftChanges, options?: SaveOptions) => Promise<Draft | null>;
   /** Answer another way instead. */
   onSwitch: () => void;
   /** Shown when the person came back to an answer that has been read: keep it as it is. */

@@ -5,7 +5,7 @@ import { afterEach, test } from "node:test";
 
 import { changeFor, exampleTitle, gapNote, hasAnswer, listOf, methodLabel, profileChanges, provenance, readyRecording, stepOf } from "../lib/intake.ts";
 import { ApiError } from "../services/api.ts";
-import { intakeState, saveDraft, sendPart, submitDraft } from "../services/intake.ts";
+import { LEAVING_BYTES, intakeState, saveDraft, sendPart, submitDraft } from "../services/intake.ts";
 import { readRecording, refusalReason } from "../services/recordings.ts";
 
 const realFetch = globalThis.fetch;
@@ -117,7 +117,7 @@ test("labels", () => {
 function api(status, body, headers = {}) {
   const sent = [];
   globalThis.fetch = async (url, init = {}) => {
-    sent.push({ url: String(url), method: init.method ?? "GET", headers: new Headers(init.headers), body: init.body });
+    sent.push({ url: String(url), method: init.method ?? "GET", headers: new Headers(init.headers), body: init.body, keepalive: init.keepalive === true });
     return new Response(typeof body === "string" || body instanceof Blob ? body : JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
   };
   return sent;
@@ -142,6 +142,17 @@ test("a save sends the revision and the API's own field names", async () => {
   });
   assert.equal(saved.jobId, "j1");
   assert.equal(saved.statements[0].fields.artifactUrl.value, "https://example.com");
+});
+
+test("a save made as the page closes is one the browser may finish afterwards, when it is small enough for that", async () => {
+  const sent = api(200, { id: "d1", revision: 2 });
+  await saveDraft("d1", 1, { answerText: "x" });
+  await saveDraft("d1", 1, { answerText: "x" }, { leaving: true });
+  // Four bytes a character: over what a browser will finish after a page has gone, so it goes the ordinary way.
+  await saveDraft("d1", 1, { answerText: "𝒜".repeat(LEAVING_BYTES / 4) }, { leaving: true });
+  assert.deepEqual(sent.map((request) => request.keepalive), [false, true, false]);
+  assert.ok(new TextEncoder().encode(sent[1].body).length <= LEAVING_BYTES);
+  assert.ok(LEAVING_BYTES < 64 * 1024, "browsers allow 64 KiB for all such requests together");
 });
 
 test("submitting confirms, and sends the résumé only when there is one", async () => {

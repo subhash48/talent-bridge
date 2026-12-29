@@ -134,6 +134,9 @@ export type StatementChange = {
   tools?: string[];
 };
 
+/** How a save is sent. leaving: the page is being hidden or closed, so the browser is asked to finish it afterwards. */
+export type SaveOptions = { leaving?: boolean };
+
 export type DraftChanges = {
   method?: Method;
   recordingConsent?: boolean;

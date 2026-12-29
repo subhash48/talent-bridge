@@ -9,6 +9,7 @@ import type {
   Media,
   MediaKind,
   Method,
+  SaveOptions,
   StatementChange,
   Submission,
   SubmitResult,
@@ -44,9 +45,18 @@ export async function readDraft(draftId: string): Promise<Draft> {
   return camelize(await apiFetch(draft(draftId)));
 }
 
-/** Save changes with the revision this page last read. 409 stale_draft: another tab saved since, so read it again. */
-export async function saveDraft(draftId: string, revision: number, changes: DraftChanges): Promise<Draft> {
-  return camelize(await apiFetch(draft(draftId), send("PATCH", { revision, ...changes })));
+/** The most a save that has to outlive its page may carry: a browser finishes only small requests after a page has gone. */
+export const LEAVING_BYTES = 48_000;
+
+/**
+ * Save changes with the revision this page last read. 409 stale_draft: another tab saved since, so read it again.
+ * A save made as the page is hidden or closed (leaving) asks the browser to finish it after the page has gone; one
+ * too large for that is sent the ordinary way.
+ */
+export async function saveDraft(draftId: string, revision: number, changes: DraftChanges, { leaving = false }: SaveOptions = {}): Promise<Draft> {
+  const init = send("PATCH", { revision, ...changes });
+  const small = typeof init.body === "string" && new TextEncoder().encode(init.body).length <= LEAVING_BYTES;
+  return camelize(await apiFetch(draft(draftId), leaving && small ? { ...init, keepalive: true } : init));
 }
 
 /** Ask for the answer to be read (turned into text, then into details). Returns at once; poll readDraft for progress. */

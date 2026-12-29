@@ -17,7 +17,7 @@ import { methodLabel, stepOf, type Step } from "@/lib/intake";
 import { cn } from "@/lib/utils";
 import { ApiError, errorMessage } from "@/services/api";
 import { answerFollowUp, processDraft, readDraft, saveDraft } from "@/services/intake";
-import type { Draft, DraftChanges, IntakeState, SubmitResult } from "@/types/intake";
+import type { Draft, DraftChanges, IntakeState, SaveOptions, SubmitResult } from "@/types/intake";
 
 type Props = {
   intake: IntakeState;
@@ -125,7 +125,7 @@ export function GuidedApply({ intake, draft: initial, applicant, workDays, onRes
     return run;
   }, []);
 
-  const save = useCallback((changes: DraftChanges) => apply((latest) => saveDraft(latest.id, latest.revision, changes)), [apply]);
+  const save = useCallback((changes: DraftChanges, options?: SaveOptions) => apply((latest) => saveDraft(latest.id, latest.revision, changes, options)), [apply]);
   const read = useCallback(async () => {
     await apply((latest) => processDraft(latest.id));
   }, [apply]);

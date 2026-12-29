@@ -15,16 +15,17 @@ import { Textarea } from "@/components/ui/Textarea";
 import { WEEKDAYS, type Weekday } from "@/lib/days";
 import { changeFor, FIELD_LABELS, listOf } from "@/lib/intake";
 import { clock } from "@/lib/recording";
+import { useSaveOnHide } from "@/hooks/useSaveOnHide";
 import { ApiError, errorMessage } from "@/services/api";
 import { submitDraft } from "@/services/intake";
-import { STATEMENT_FIELDS, type Draft, type DraftChanges, type StatementChange, type StatementField, type SubmitResult } from "@/types/intake";
+import { STATEMENT_FIELDS, type Draft, type DraftChanges, type SaveOptions, type StatementChange, type StatementField, type SubmitResult } from "@/types/intake";
 
 type Props = {
   draft: Draft;
   company: string | null;
   workDays: readonly Weekday[];
   applicant: { fullName: string; email: string; phone: string | null };
-  save: (changes: DraftChanges) => Promise<Draft | null>;
+  save: (changes: DraftChanges, options?: SaveOptions) => Promise<Draft | null>;
   /** Read the draft again from the API (after it refused something, its state may have moved on). */
   refresh: () => Promise<void>;
   onSubmitted: (result: SubmitResult) => void;
@@ -98,12 +99,12 @@ export function Review({ draft, company, workDays, applicant, save, refresh, onS
   }
 
   /** Save what changed. One save at a time; a change made meanwhile is saved by the next one. */
-  function flush(): Promise<boolean> {
-    if (saving.current) return saving.current.then(() => flush());
+  function flush(options?: SaveOptions): Promise<boolean> {
+    if (saving.current) return saving.current.then(() => flush(options));
     if (savedVersion.current === version.current) return Promise.resolve(true);
     const sending = version.current;
     setStatus("saving");
-    const work = save(changes()).then((next) => {
+    const work = save(changes(), options).then((next) => {
       saving.current = null;
       if (!next) {
         setStatus("");
@@ -116,6 +117,9 @@ export function Review({ draft, company, workDays, applicant, save, refresh, onS
     saving.current = work;
     return work;
   }
+
+  // So does the page being hidden or closed: nothing typed just before it is lost.
+  useSaveOnHide(() => void flush({ leaving: true }));
 
   // A pause after a change saves it.
   useEffect(() => {

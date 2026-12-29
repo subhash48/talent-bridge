@@ -669,6 +669,55 @@ async def test_confirmed_examples_are_kept_for_next_time_and_stay_the_candidates
     assert recruiter.status_code == 403
 
 
+async def test_work_described_again_is_one_example_with_what_was_confirmed_before_filled_in(
+    client: AsyncClient, guided: LocalMediaStorage
+) -> None:
+    use(FakeRouter(structured_extraction=EXTRACTION))
+    first = await open_job(client)
+    draft = await process(client, (await save(client, await start(client, first), answer_text=ANSWER))["id"])
+    answered = await client.post(
+        f"{API}/candidate/intake/{draft['id']}/questions/{draft['question']['id']}",
+        json={"choice": "answer", "answer": OWN_PART},
+    )
+    assert answered.status_code == 200
+    await submit(client, draft["id"])
+
+    # Applying elsewhere, they describe the same two pieces of work again. Each is there once: read from this
+    # answer, cited to it, with their own part and its measurement (confirmed last time) filled in and marked as
+    # coming from their profile. Nothing already answered is asked again.
+    second = await open_job(client, title="Data Engineer")
+    draft = await start(client, second, "text")
+    assert sorted(by_title(draft)) == ["On-call runbook", "Payment latency"]
+    assert {item["origin"] for item in draft["statements"]} == {"profile"}
+    draft = await process(client, (await save(client, draft, answer_text=ANSWER))["id"])
+    assert sorted(item["fields"]["title"]["value"] for item in draft["statements"]) == ["On-call runbook", "Payment latency"]
+    latency = by_title(draft)["Payment latency"]
+    assert latency["origin"] == "extracted" and latency["quote"]["text"] == "Our team reduced payment latency by 40%"
+    assert (latency["fields"]["outcome"]["value"], latency["fields"]["outcome"]["source"]) == (
+        "Reduced payment latency by 40%",
+        "answer",
+    )
+    assert (latency["fields"]["action"]["value"], latency["fields"]["action"]["source"]) == (
+        "I added Redis caching",
+        "profile",
+    )
+    assert latency["fields"]["metric"]["source"] == "profile" and "500 ms to 300 ms" in latency["fields"]["metric"]["value"]
+    assert draft["question"] is None and draft["can_submit"] is True
+
+    # A profile example they have already changed in this application is theirs as it stands: it is kept beside
+    # what is read, never folded away.
+    third = await open_job(client, title="Site Reliability Engineer")
+    draft = await start(client, third, "text")
+    runbook = by_title(draft)["On-call runbook"]
+    draft = await save(
+        client, draft, answer_text=ANSWER, statements=[{"id": runbook["id"], "include": True, "fields": {"role": "On-call lead"}}]
+    )
+    draft = await process(client, draft["id"])
+    runbooks = [item for item in draft["statements"] if item["fields"]["title"]["value"] == "On-call runbook"]
+    assert sorted(item["origin"] for item in runbooks) == ["extracted", "profile"]
+    assert [item["fields"]["role"]["value"] for item in runbooks if item["origin"] == "profile"] == ["On-call lead"]
+
+
 async def test_a_job_that_stops_taking_applications_keeps_the_draft_but_not_the_submit_button(
     client: AsyncClient, guided: LocalMediaStorage
 ) -> None:

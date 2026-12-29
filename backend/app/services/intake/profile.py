@@ -20,7 +20,7 @@ from app.core.errors import ConflictError
 from app.models import Candidate, CandidateCareerProfile
 from app.schemas.intake import CareerProfileOut, CareerProfileUpdate
 from app.services.evidence.criteria import Criterion
-from app.services.intake import clarify, drafts, statements, text
+from app.services.intake import clarify, drafts, statements
 
 MAX_EXPERIENCES = 40
 
@@ -28,16 +28,6 @@ MAX_EXPERIENCES = 40
 async def _row(session: AsyncSession, candidate: Candidate) -> CandidateCareerProfile | None:
     return await session.scalar(
         select(CandidateCareerProfile).where(CandidateCareerProfile.candidate_id == candidate.id)
-    )
-
-
-def _key(statement: dict[str, Any]) -> str:
-    """What makes two examples the same one: its name, else what happened, else what they did."""
-    return text.normalise(
-        statements.value(statement, "title")
-        or statements.value(statement, "outcome")
-        or statements.value(statement, "action")
-        or ""
     )
 
 
@@ -90,9 +80,9 @@ async def absorb(
         row = CandidateCareerProfile(id=uuid.uuid4(), candidate_id=candidate.id, experiences=[], skills=[], revision=1)
         session.add(row)
     experiences = copy.deepcopy(row.experiences)
-    by_key = {_key(item): item for item in experiences if _key(item)}
+    by_key = {statements.key(item): item for item in experiences if statements.key(item)}
     for statement in included:
-        key = _key(statement)
+        key = statements.key(statement)
         if not key:
             continue
         fresh = _as_profile(statement, "")

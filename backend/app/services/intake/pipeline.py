@@ -24,6 +24,7 @@ import copy
 import hashlib
 import logging
 import uuid
+from typing import Any
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -282,7 +283,9 @@ async def _extract(session: AsyncSession, router: ModelRouter, draft: Applicatio
         return
     kept = extraction.check(source, routed.value)
     details = copy.deepcopy(draft.details or {})
-    others = [item for item in details.get("statements", []) if item.get("origin") != "extracted"]
+    others = _once(
+        kept.statements, [item for item in details.get("statements", []) if item.get("origin") != "extracted"]
+    )
     details["statements"] = [*kept.statements, *others]
     details["skills"] = list(dict.fromkeys([*kept.skills, *(str(skill) for skill in details.get("skills", []))]))[
         : statements.MAX_SKILLS
@@ -315,6 +318,22 @@ async def _extract(session: AsyncSession, router: ModelRouter, draft: Applicatio
         "intake.extracted draft=%s source=%s examples=%s dropped=%s questions=%s",
         draft.id, routed.source, len(kept.statements), kept.unsupported, len(questions),
     )  # fmt: skip
+
+
+def _once(read: list[dict[str, Any]], others: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A piece of work the answer describes and the candidate's career profile already holds is one example, not
+    two: the one read from this answer stays, with what they confirmed before filled in where the answer says
+    nothing. A profile example they have already put something of their own into here is left as it is. Returns
+    the others that remain."""
+    by_key = {statements.key(item): item for item in read if statements.key(item)}
+    remaining = []
+    for item in others:
+        same = by_key.get(statements.key(item)) if item.get("origin") == "profile" else None
+        if same is None or statements.touched(item):
+            remaining.append(item)
+        else:
+            statements.fill_from_profile(same, item)
+    return remaining
 
 
 async def select_stale(session: AsyncSession) -> list[uuid.UUID]:

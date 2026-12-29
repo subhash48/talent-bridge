@@ -148,6 +148,28 @@ def corrected(statement: dict[str, Any]) -> list[str]:
     return changed
 
 
+def touched(statement: dict[str, Any]) -> bool:
+    """Whether the candidate has put anything of their own into this example in this application: a correction, or
+    a detail typed in where nothing was."""
+    parts = [*(statement.get("fields") or {}).values(), statement.get("tools") or {}]
+    return any(part.get("edited") or (part.get("source") == "candidate" and part.get("value")) for part in parts)
+
+
+def key(statement: dict[str, Any]) -> str:
+    """What makes two examples the same piece of work: its name, else what came of it, else what they did."""
+    return text.normalise(value(statement, "title") or value(statement, "outcome") or value(statement, "action") or "")
+
+
+def fill_from_profile(statement: dict[str, Any], known: dict[str, Any]) -> None:
+    """Details the candidate confirmed for the same piece of work in an earlier application, put where this
+    example says nothing and marked as from their profile. What this answer says is never replaced."""
+    for name in FIELDS:
+        if not value(statement, name) and value(known, name):
+            statement["fields"][name] = field(value(known, name), "profile")
+    if not tools(statement) and tools(known):
+        statement["tools"] = {"value": tools(known), "source": "profile", "edited": False, "original": None}
+
+
 def summary(statement: dict[str, Any]) -> str:
     """One line naming the example, for lists: its title, else the start of what was said."""
     return (

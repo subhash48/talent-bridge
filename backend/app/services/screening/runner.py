@@ -215,9 +215,7 @@ async def run(
     # An application made by describing experience is read with its structure (support.py), not as loose text,
     # and each criterion's status follows what it supports: one reading, whoever looks at it.
     assessments = [
-        support.align(
-            item, support.from_submission(item.criterion, snapshot), listed_counts=rules.listed_counts
-        )
+        support.align(item, support.from_submission(item.criterion, snapshot), listed_counts=rules.listed_counts)
         for item in assessments
     ]
     sources = {"resume": text} if text else {}

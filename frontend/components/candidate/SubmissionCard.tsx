@@ -94,10 +94,7 @@ export function SubmissionCard({ applicationId, onChanged }: Props) {
             <p className="mt-3 text-[13px] leading-relaxed text-charcoal">The text of this application was deleted when its retention period ended. The application itself is still on record.</p>
           ) : (
             <details className="mt-3 rounded-[12px] border border-border p-3.5">
-              <summary className="cursor-pointer text-sm font-medium text-ink">
-                {data.statements.length === 1 ? "1 work example" : `${data.statements.length} work examples`}
-                {data.skills.length > 0 && `, ${data.skills.length === 1 ? "1 skill" : `${data.skills.length} skills`}`}
-              </summary>
+              <summary className="cursor-pointer text-sm font-medium text-ink">{sentSummary(data)}</summary>
               <p className="mt-2 text-xs leading-relaxed text-stone">This is exactly what the hiring team reads. It can&apos;t be changed after sending.</p>
               <ul className="mt-3 flex flex-col gap-4">
                 {data.statements.filter((statement) => statement.include).map((statement) => (
@@ -234,6 +231,16 @@ export function SubmissionCard({ applicationId, onChanged }: Props) {
       </Modal>
     </Card>
   );
+}
+
+/** What the frozen application holds, in a few words: its examples and skills, or just the answer itself. */
+function sentSummary(data: Submission): string {
+  const examples = data.statements.filter((statement) => statement.include).length;
+  const parts = [];
+  if (examples > 0) parts.push(examples === 1 ? "1 work example" : `${examples} work examples`);
+  if (data.skills.length > 0) parts.push(data.skills.length === 1 ? "1 skill" : `${data.skills.length} skills`);
+  if (parts.length === 0) return data.method === "text" ? "Your written answer" : "Your answer, as text";
+  return parts.join(", ");
 }
 
 /** A hiring team asked to open the recording. Sharing is its own agreement, asked here and nowhere else. */

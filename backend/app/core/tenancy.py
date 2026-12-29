@@ -10,7 +10,8 @@ that session sees only the workspace's own rows, however it's written:
     candidates     people with an application to one of them (one person can apply to several
                    employers; each sees only its own applications and what the candidate shared there)
     everything kept per application: messages and their delivery, interviews, timeline, stage history,
-    drafts, résumés sent with an application, portal sessions
+    drafts, résumés sent with an application, portal sessions, submitted answers, their evidence,
+    verifications and requests to open a recording
     companies      only its own; SLA rules, its own; invitations to join it, its own
     billing        its own billing account, subscription, grants, history, Stripe events and AI credits
 
@@ -30,7 +31,7 @@ across every employer they applied to, and nothing of anyone else's.
 
 import uuid
 
-from sqlalchemy import and_, event, or_, select
+from sqlalchemy import and_, event, false, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
 from sqlalchemy.sql.base import ExecutableOption
@@ -41,6 +42,10 @@ from app.models import (
     AICreditPeriod,
     AICreditTransaction,
     Application,
+    ApplicationDraft,
+    ApplicationEvidence,
+    ApplicationMedia,
+    ApplicationSubmission,
     AssistantAction,
     AuditEvent,
     BillingAccount,
@@ -50,6 +55,7 @@ from app.models import (
     BillingSubscription,
     Candidate,
     CandidateActivity,
+    CandidateCareerProfile,
     CandidateDemographics,
     CandidateEngagementEvent,
     CandidateResume,
@@ -62,8 +68,10 @@ from app.models import (
     DemoJobPosting,
     DemoResume,
     EvidenceSubmission,
+    EvidenceVerification,
     Interview,
     Job,
+    MediaAccessGrant,
     Message,
     MessageDelivery,
     PortalSession,
@@ -106,6 +114,13 @@ PER_APPLICATION = (
     ScreeningReview,
     ClarificationRequest,
     EvidenceSubmission,
+    # Guided applications (migration 032). A recording still on a draft has no application yet, so no workspace
+    # can load it; once submitted it is that employer's row, and opening it is services/intake/access.py's decision.
+    ApplicationSubmission,
+    ApplicationEvidence,
+    EvidenceVerification,
+    MediaAccessGrant,
+    ApplicationMedia,
 )
 
 
@@ -171,6 +186,10 @@ def criteria(company_id: uuid.UUID) -> list[ExecutableOption]:
         with_loader_criteria(ScreeningCriteriaVersion, ScreeningCriteriaVersion.job_id.in_(job_ids)),
         with_loader_criteria(DemoApplication, DemoApplication.job_id.in_(job_ids)),
         with_loader_criteria(DemoResume, DemoResume.demo_application_id.in_(demo_application_ids)),
+        # An application in progress and a candidate's career profile are the candidate's alone: no workspace
+        # session can load either, whatever the query says.
+        with_loader_criteria(ApplicationDraft, false()),
+        with_loader_criteria(CandidateCareerProfile, false()),
     ]
     options += [
         with_loader_criteria(model, model.application_id.in_(application_ids), include_aliases=True)

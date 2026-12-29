@@ -271,6 +271,76 @@ def test_a_run_made_before_evidence_rows_were_kept_is_read_by_the_same_rules() -
     assert resume[caching.span_start : caching.span_end] == caching.excerpt
 
 
+# --- one reading, whoever looks at it --------------------------------------------------------------------------
+
+
+def reading(crit: Criterion, status: str = "not_evidenced", evidence: tuple[Any, ...] = ()) -> Assessment:
+    """A screening run's reading of a criterion before the application is taken into account."""
+    return Assessment(crit, status, list(evidence), "As the résumé alone reads.")  # type: ignore[arg-type]
+
+
+def said_in(crit: Criterion, snapshot: dict[str, Any]) -> list[support.Found]:
+    return support.from_submission(crit, snapshot)
+
+
+def test_a_runs_status_follows_what_the_application_supports() -> None:
+    caching, terraform, redis = criterion("Caching"), criterion("Terraform"), criterion("Redis")
+    snapshot = submission(ANSWER, example(quote=CACHE, action=CACHE, tools=[]))
+
+    # An example described in the application is shown, and the run's record says where.
+    shown = support.align(reading(caching), said_in(caching, snapshot))
+    assert (shown.status, shown.explanation) == ("evidenced", "Described with an example in their application.")
+    cited = shown.evidence[-1]
+    assert (cited.quote, cited.entry, cited.context, cited.match) == (CACHE, support.GUIDED_LABEL, "application", "exact")
+    assert (cited.source, cited.note) == ("candidate_submission", support.GUIDED_NOTE)
+    assert ANSWER[cited.start : cited.end] == CACHE
+
+    # Naming a thing is partly shown, exactly as a skill a résumé only lists; where the job doesn't count listing
+    # alone it stays not shown, and the explanation says why.
+    named = support.align(reading(terraform), said_in(terraform, snapshot))
+    assert (named.status, named.explanation) == (
+        "partially_evidenced",
+        "Named in their application, with no example of using it.",
+    )
+    strict = support.align(reading(terraform), said_in(terraform, snapshot), listed_counts=False)
+    assert strict.status == "not_evidenced" and "naming alone isn't counted" in strict.explanation
+    assert [item.quote for item in strict.evidence] == ["I also know Terraform."]
+
+    # Nothing in the application about it: the run's reading is left exactly as it was.
+    untouched = reading(redis)
+    assert support.align(untouched, said_in(redis, snapshot)) is untouched
+    assert said_in(redis, None) == []
+
+
+def test_years_come_only_from_dated_work_and_a_resumes_reading_is_never_lowered() -> None:
+    snapshot = submission(ANSWER, example(quote=CACHE, action=CACHE, tools=[]))
+    years = Criterion.from_dict({"id": "caching", "label": "3+ years of caching", "terms": ["Caching"], "min_years": 3})
+    partly = support.align(reading(years), said_in(years, snapshot))
+    assert partly.status == "partially_evidenced"
+    assert partly.explanation == (
+        "Described with an example in their application. The job asks for 3+ years, and years are counted only "
+        "from dated work in a résumé."
+    )
+    # The résumé already showed the years: an application that only describes an example changes nothing but the
+    # evidence it adds.
+    dated = reading(years, "evidenced")
+    kept = support.align(dated, said_in(years, snapshot))
+    assert (kept.status, kept.explanation) == ("evidenced", dated.explanation) and len(kept.evidence) == 1
+
+    # A résumé that shows Terraform in use isn't lowered because the application only names it.
+    terraform = criterion("Terraform")
+    used = reading(terraform, "evidenced")
+    assert support.align(used, said_in(terraform, snapshot)).status == "evidenced"
+    # Related experience in the résumé and the thing itself named in the application: partly shown.
+    assert support.align(reading(terraform, "related"), said_in(terraform, snapshot)).status == "partially_evidenced"
+    # A résumé that only lists it and an application that describes using it: shown.
+    caching = criterion("Caching")
+    assert support.align(reading(caching, "partially_evidenced"), said_in(caching, snapshot)).status == "evidenced"
+    # A qualification marked as worth verifying stays so, whatever the application says.
+    unsure = reading(caching, "needs_verification")
+    assert support.align(unsure, said_in(caching, snapshot)).status == "needs_verification"
+
+
 def test_self_description_is_recognised_however_it_is_phrased_and_never_swallows_real_work() -> None:
     only_claims = [
         "I am an expert in Redis, Python and Terraform.",

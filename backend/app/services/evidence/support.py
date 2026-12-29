@@ -32,13 +32,13 @@ typed in themselves. A row never states anything the excerpt doesn't.
 
 import re
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.models import ApplicationEvidence
 from app.services.evidence import skills
 from app.services.evidence.criteria import Criterion
-from app.services.evidence.matcher import Assessment
+from app.services.evidence.matcher import Assessment, Evidence
 from app.services.intake import statements, text
 
 NO_INFORMATION = "no_information"
@@ -56,6 +56,8 @@ LABELS = {
 }
 MAX_ROWS = 4
 GUIDED_LABEL = "What the candidate said in their application"
+GUIDED_NOTE = "From their application, as they confirmed it before sending."
+MAX_CITED = 3
 ACCEPTED_LABEL = "Accepted material from the candidate"
 MENTION_CONTEXTS = frozenset({"listed", "summary", "academic"})
 FIELD_LABELS = {
@@ -293,6 +295,67 @@ def _from_submission(criterion: Criterion, snapshot: dict[str, Any]) -> list[Fou
                 )
             ]
     return []
+
+
+def from_submission(criterion: Criterion, snapshot: dict[str, Any] | None) -> list[Found]:
+    """What the application itself supports for one criterion: nothing from a résumé or other material."""
+    return _from_submission(criterion, snapshot) if snapshot else []
+
+
+def align(assessment: Assessment, guided: list[Found], *, listed_counts: bool = True) -> Assessment:
+    """A screening run's reading of one criterion, brought into line with what the application itself supports,
+    so a criterion never reads two ways on one screen (or one way to the hiring team and another to the candidate).
+
+    The run reads a résumé's lines. It doesn't read an application made by describing experience: that has its own
+    structure (which passage an example rests on, what the applicant typed in, what they replied to a follow-up
+    question), read above. Its support becomes the run's status like this:
+
+        described with an example,   shown. Where the criterion asks for a number of years: partly shown, since
+        or an artifact supplied      years are counted only from dated work in a résumé
+        mentioned only               partly shown, exactly as a skill that a résumé only lists (not shown where
+                                     the job doesn't count listing alone)
+
+    A reading the résumé or accepted material already supports is never lowered, and a qualification marked as
+    worth verifying stays so. The passages are added to the run's evidence, so its record shows where the status
+    comes from."""
+    if not guided:
+        return assessment
+    criterion = assessment.criterion
+    described = level_of(guided) in (DESCRIBED, ARTIFACT)
+    status, explanation = assessment.status, assessment.explanation
+    if status == "needs_verification":
+        pass
+    elif criterion.min_years is not None:
+        if status in ("not_evidenced", "related"):
+            status = "partially_evidenced"
+            explanation = (
+                f"{'Described with an example' if described else 'Named'} in their application. The job asks for "
+                f"{criterion.min_years}+ years, and years are counted only from dated work in a résumé."
+            )
+    elif described:
+        if status != "evidenced":
+            status, explanation = "evidenced", "Described with an example in their application."
+    elif status in ("not_evidenced", "related"):
+        if listed_counts:
+            status, explanation = "partially_evidenced", "Named in their application, with no example of using it."
+        elif status == "not_evidenced":
+            explanation = "Only named in their application; naming alone isn't counted for this job."
+    cited = [
+        Evidence(
+            quote=item.excerpt,
+            start=item.span_start or 0,
+            end=item.span_end or 0,
+            source="candidate_submission",
+            section="submission",
+            context="application",
+            term=next((term for term in criterion.terms if _shows(term, item.excerpt)), criterion.label),
+            match="exact",
+            entry=GUIDED_LABEL,
+            note=GUIDED_NOTE,
+        )
+        for item in guided[:MAX_CITED]
+    ]
+    return replace(assessment, status=status, explanation=explanation, evidence=[*assessment.evidence, *cited])
 
 
 def _resume_level(context: str, quote: str) -> str:

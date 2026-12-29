@@ -28,15 +28,15 @@ from app.services.evidence.timeline import union_months
 
 Status = Literal["evidenced", "partially_evidenced", "related", "needs_verification", "not_evidenced"]
 Context = Literal[
-    "listed", "summary", "academic", "project", "open_source", "volunteer", "internship", "freelance",
-    "professional", "production", "leadership",
+    "listed", "summary", "application", "academic", "project", "open_source", "volunteer", "internship",
+    "freelance", "professional", "production", "leadership",
 ]  # fmt: skip
 Source = Literal["resume", "candidate_submission"]
 
 # Strongest first, for ordering a criterion's evidence and naming its strongest context.
 CONTEXT_ORDER: tuple[Context, ...] = (
     "leadership", "production", "professional", "freelance", "internship", "open_source", "project", "volunteer",
-    "academic", "summary", "listed",
+    "academic", "application", "summary", "listed",
 )  # fmt: skip
 CONTEXT_LABELS: dict[Context, str] = {
     "leadership": "Led work using it",
@@ -48,6 +48,8 @@ CONTEXT_LABELS: dict[Context, str] = {
     "project": "Used in a project",
     "volunteer": "Used in volunteer work",
     "academic": "Used in study",
+    # What someone said when they applied by describing their experience (services/evidence/support.py).
+    "application": "Said in their application",
     "summary": "Mentioned in the summary",
     "listed": "Listed as a skill",
 }

@@ -355,6 +355,32 @@ async def test_a_caching_example_supports_caching_and_never_stands_in_for_redis(
             assert row.excerpt and row.source_type and row.excerpt in SAID
     assert "independently_verified" not in {row.support_level for row in rows}
 
+    # One reading, whoever looks at it: the screening record's status for each criterion follows that support...
+    screening = (await client.get(f"{API}/applications/{application_id}/screening", headers=ALEX)).json()
+    results = {item["label"]: item for item in screening["results"]}
+    assert {label: item["status"] for label, item in results.items()} == {
+        "Python": "not_evidenced",
+        "Redis": "not_evidenced",
+        "Caching": "evidenced",
+        "3+ years of PostgreSQL": "not_evidenced",
+        "Terraform": "partially_evidenced",
+    }
+    cited = results["Caching"]["evidence"][0]
+    assert cited["quote"].startswith("I added a write-through cache")
+    assert cited["context_label"] == "Said in their application"
+    # ...and so does what the candidate is shown about their own application.
+    mine = (await client.get(f"{API}/candidate/applications/{application_id}/screening")).json()
+    shown = {item["label"]: item["shown"] for item in mine["criteria"]}
+    assert shown == {
+        "Python": False,
+        "Redis": False,
+        "Caching": True,
+        "3+ years of PostgreSQL": False,
+        "Terraform": True,
+    }
+    found = next(item for item in mine["criteria"] if item["label"] == "Caching")["found"]
+    assert found and found[0].startswith("I added a write-through cache")
+
 
 async def test_only_a_reviewers_record_makes_a_criterion_verified_and_revoking_it_takes_that_back(
     client: AsyncClient, guided: LocalMediaStorage, sessions: async_sessionmaker[AsyncSession]

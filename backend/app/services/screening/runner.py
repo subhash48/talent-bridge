@@ -200,8 +200,6 @@ async def run(
     submitted = await submission_for(session, application)
     snapshot = submitted.snapshot if submitted is not None and submitted.redacted_at is None else None
     said = ((snapshot or {}).get("source") or {}).get("text") or ""
-    if said:
-        submissions.append((support.GUIDED_LABEL, said))
 
     parsed = resume.parse(text, utcnow().date())
     built = timeline.build(parsed)
@@ -214,8 +212,16 @@ async def run(
         matcher.assess(parsed, criterion, settings=rules, submissions=submissions, total_work_years=total_years)
         for criterion in criteria_of(version)
     ]
+    # An application made by describing experience is read with its structure (support.py), not as loose text,
+    # and each criterion's status follows what it supports: one reading, whoever looks at it.
+    assessments = [
+        support.align(
+            item, support.from_submission(item.criterion, snapshot), listed_counts=rules.listed_counts
+        )
+        for item in assessments
+    ]
     sources = {"resume": text} if text else {}
-    for index, (_, content) in enumerate(submissions):
+    for index, content in enumerate([content for _, content in submissions] + ([said] if said else [])):
         sources[f"submission {index + 1}"] = content
     suggestions, unsupported, model = (
         await _ai_suggestions(session, provider, workspace, assessments, sources)

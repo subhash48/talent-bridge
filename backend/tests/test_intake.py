@@ -96,6 +96,7 @@ async def test_it_is_off_everywhere_until_switched_on_and_the_resume_way_never_c
     assert (await client.get(f"{API}/careers/jobs/{job_id}")).json()["guided_applications"] is False
     state = (await client.get(f"{API}/candidate/jobs/{job_id}/intake")).json()
     assert state["available"] is False and state["draft"] is None and "résumé" in state["reason"]
+    assert state["offered"] is False
     refused = await client.post(
         f"{API}/candidate/jobs/{job_id}/intake", json={"method": "text", "processing_consent": True}
     )
@@ -269,6 +270,8 @@ async def test_a_written_application_is_read_asked_about_corrected_and_submitted
     assert any((item.meta or {}).get("method") == "text" for item in activity)
     state = (await client.get(f"{API}/candidate/jobs/{job_id}/intake")).json()
     assert state["applied"] is True and state["available"] is False and state["draft"] is None
+    # The job still takes applications this way: this candidate has simply sent theirs.
+    assert state["offered"] is True and state["withdrawn"] is False
 
     # What the candidate sees afterwards is exactly what was frozen.
     mine = (await client.get(f"{API}/candidate/applications/{result['application_id']}/submission")).json()
@@ -589,6 +592,8 @@ async def test_withdrawing_takes_the_application_out_and_deletes_the_recording(
     listed = (await client.get(f"{API}/candidate/applications")).json()
     shown = next(item for item in listed if item["id"] == application_id)
     assert shown["withdrawn"] is True and shown["status"] == "inactive"
+    state = (await client.get(f"{API}/candidate/jobs/{job_id}/intake")).json()
+    assert (state["applied"], state["withdrawn"], state["available"]) == (True, True, False)
     assert (await client.get(f"{API}/jobs/{job_id}/screening", headers=ALEX)).json()["total"] == 0
     restored = await client.post(f"{API}/applications/{application_id}/restore", headers=ALEX)
     assert restored.status_code == 400 and code(restored) == "application_withdrawn"

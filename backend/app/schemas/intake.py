@@ -172,12 +172,14 @@ class IntakeState(APIModel):
     """GET /candidate/jobs/{id}/intake: whether this job can be applied to by describing your experience, and the
     application in progress if there is one."""
 
-    available: bool
-    reason: str | None  # why not, in words
+    offered: bool  # this job takes applications made this way
+    available: bool  # ...and this candidate can start one (they haven't applied yet)
+    reason: str | None  # why the job doesn't take them, in words
     job_id: UUID
     job_title: str
     company: str | None
     applied: bool
+    withdrawn: bool  # they applied and then withdrew
     application_id: UUID | None
     draft: DraftOut | None
     limits: LimitsOut

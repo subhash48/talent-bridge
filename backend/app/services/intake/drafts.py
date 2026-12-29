@@ -365,12 +365,14 @@ async def state(session: AsyncSession, router: ModelRouter, candidate: Candidate
     )
     on = offered(job)
     return IntakeState(
+        offered=on,
         available=on and application is None,
         reason=None if on else NOT_OFFERED,
         job_id=job.id,
         job_title=job.title,
         company=job.company.name,
         applied=application is not None,
+        withdrawn=application is not None and application.withdrawn_at is not None,
         application_id=application.id if application else None,
         draft=view(draft, job, await media_of(session, draft), router)
         if draft is not None and on and draft.status == "open"

@@ -5,13 +5,16 @@
     python scripts/ci/check_env_exposure.py --bundle studio/dist     # the Marketing Studio's build
 
 The repository check refuses committed env files (only the .env.example templates belong in git), key files, and any
-NEXT_PUBLIC_ or SANITY_STUDIO_ variable whose name sounds secret: Next.js copies every NEXT_PUBLIC_ value, and Sanity
-every SANITY_STUDIO_ value, into the JavaScript anyone can download.
+NEXT_PUBLIC_ or SANITY_STUDIO_ variable whose name sounds secret or names an AI provider: Next.js copies every
+NEXT_PUBLIC_ value, and Sanity every SANITY_STUDIO_ value, into the JavaScript anyone can download. It also refuses an
+AI provider's key or address setting named anywhere in the website or the Studio: those are the backend's alone
+(docs/ai-router.md), so neither app has a reason to read one.
 
 The bundle check reads what browsers download from a build: the static chunks and the prerendered pages. CI builds the
 frontend with every server secret the apps read set to a canary (CANARY + its name, see .github/workflows/ci.yml), so
 a canary found there means some code, or next.config's `env`, put a server value into the browser. It also looks for
-values that are secret whatever they're called: Supabase secret keys, private keys, Groq keys, database passwords.
+values that are secret whatever they're called: Supabase secret keys, private keys, database passwords, and the AI
+providers' keys where their shape is distinctive (a Deepgram key is bare hex, so only its canary finds it).
 
 Standard library only, so it runs before anything is installed.
 """
@@ -32,6 +35,11 @@ SERVER_ONLY_NAMES = [
     "SUPABASE_SERVICE_ROLE_KEY",
     "GROQ_API_KEY",
     "GEMINI_API_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "XAI_API_KEY",
+    "DEEPGRAM_API_KEY",
+    "ELEVENLABS_API_KEY",
     "RESEND_API_KEY",
     "ASHBY_API_KEY",
     "ASHBY_WEBHOOK_SECRET",
@@ -40,7 +48,23 @@ SERVER_ONLY_NAMES = [
     "STRIPE_SECRET_KEY",
     "STRIPE_WEBHOOK_SECRET",
 ]
+# Server-only settings that aren't secrets: where the backend reaches each AI provider. A deployment may point one at
+# a private gateway, and a browser that knew a provider's address could be made to call it. They get canaries too.
+SERVER_ONLY_SETTINGS = [
+    "OPENAI_BASE_URL",
+    "ANTHROPIC_BASE_URL",
+    "XAI_BASE_URL",
+    "GEMINI_BASE_URL",
+    "GROQ_BASE_URL",
+    "DEEPGRAM_BASE_URL",
+    "ELEVENLABS_BASE_URL",
+]
 SECRET_NAME = re.compile(r"SECRET|SERVICE_ROLE|PRIVATE|PASSWORD|TOKEN|DATABASE|API_KEY|WEBHOOK|CREDENTIAL")
+# Which AI provider answers, at which address and with which key is decided on the server (docs/ai-router.md). A
+# public variable named after a provider would move that choice, or a key, into the browser.
+AI_PROVIDER_NAMES = "OPENAI|ANTHROPIC|XAI|GEMINI|GROQ|DEEPGRAM|ELEVENLABS"
+AI_PUBLIC_NAME = re.compile(rf"^(?:(?:{AI_PROVIDER_NAMES})_|AI_PROVIDER$)")
+AI_SERVER_SETTING = re.compile(rf"\b(?:{AI_PROVIDER_NAMES})_(?:API_KEY|BASE_URL)\b")
 PUBLIC_NAME = re.compile(r"\b(?:NEXT_PUBLIC|SANITY_STUDIO)_[A-Z0-9_]+")
 ENV_FILE = re.compile(r"(^|/)\.env(\.[^/]+)?$")
 KEY_FILE = re.compile(r"\.(pem|key|p12|pfx)$|(^|/)id_(rsa|ed25519|ecdsa)$")
@@ -48,6 +72,11 @@ LEAK_PATTERNS = [
     ("a Supabase secret key", re.compile(r"sb_secret_[A-Za-z0-9_-]{10,}")),
     ("a private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
     ("a Groq API key", re.compile(r"gsk_[A-Za-z0-9]{20,}")),
+    ("an OpenAI or Anthropic API key", re.compile(r"\bsk-(?:proj-|svcacct-|admin-|ant-)[A-Za-z0-9_-]{20,}")),
+    ("an OpenAI API key", re.compile(r"\bsk-[A-Za-z0-9]{40,}\b")),
+    ("a Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("an xAI API key", re.compile(r"\bxai-[A-Za-z0-9]{40,}")),
+    ("an ElevenLabs API key", re.compile(r"\bsk_[a-f0-9]{40,}\b")),
     ("a database URL with a password", re.compile(r"postgres(?:ql)?://[^:\s/\"'`]+:[^@\s\"'`]+@")),
     # A token in JavaScript is a quoted string; unquoted runs like this turn up inside base64 blobs (wasm).
     ("a Sanity API token", re.compile(r"[\"'`]sk[A-Za-z0-9]{80,}[\"'`]")),
@@ -79,11 +108,26 @@ def check_repository() -> list[str]:
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         for variable in sorted(set(PUBLIC_NAME.findall(text))):
-            if SECRET_NAME.search(variable.removeprefix("NEXT_PUBLIC_").removeprefix("SANITY_STUDIO_")):
+            problem = public_name_problem(variable)
+            if problem:
+                problems.append(f"{name}: {variable} would be copied into the browser's JavaScript, and {problem}")
+        if name.startswith(("frontend/", "studio/")):
+            for setting in sorted(set(AI_SERVER_SETTING.findall(text))):
                 problems.append(
-                    f"{name}: {variable} would be copied into the browser's JavaScript, and its name says it's secret."
+                    f"{name}: {setting} is named here. An AI provider's key and address are the backend's alone "
+                    "(docs/ai-router.md): the website and the Studio never read them."
                 )
     return problems
+
+
+def public_name_problem(variable: str) -> str | None:
+    """Why a NEXT_PUBLIC_ or SANITY_STUDIO_ variable must not exist, or None."""
+    rest = variable.removeprefix("NEXT_PUBLIC_").removeprefix("SANITY_STUDIO_")
+    if SECRET_NAME.search(rest):
+        return "its name says it's secret."
+    if rest in SERVER_ONLY_SETTINGS or AI_PUBLIC_NAME.search(rest):
+        return "it names an AI provider: which one answers, where and with which key is decided on the server."
+    return None
 
 
 def browser_files(build: Path) -> list[Path]:
@@ -121,7 +165,7 @@ def main() -> int:
     parser.add_argument("--print-canaries", action="store_true", help="print NAME=canary lines for $GITHUB_ENV")
     args = parser.parse_args()
     if args.print_canaries:
-        print("\n".join(f"{name}={CANARY}{name}" for name in SERVER_ONLY_NAMES))
+        print("\n".join(f"{name}={CANARY}{name}" for name in SERVER_ONLY_NAMES + SERVER_ONLY_SETTINGS))
         return 0
     problems = check_bundle(args.bundle) if args.bundle else check_repository()
     for problem in problems:

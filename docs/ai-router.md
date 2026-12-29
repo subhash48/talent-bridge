@@ -386,8 +386,10 @@ Staging gets its own keys with low limits, never production's.
 ### Never on Vercel
 
 No provider variable belongs in Vercel, in a `NEXT_PUBLIC_` name, in the Marketing Studio or in Git.
-`python scripts/ci/check_env_exposure.py` fails when one of these names is given a public prefix or a key-shaped value
-appears in the source or in the built website.
+`python scripts/ci/check_env_exposure.py` fails when a `NEXT_PUBLIC_` or `SANITY_STUDIO_` variable names a provider,
+or when a provider's key or address setting is named anywhere in `frontend/` or `studio/`. The website's build is
+checked as well (`--bundle frontend/.next`): every provider key and address is set to a canary for that build, and a
+canary or a key-shaped value in what browsers download fails it.
 
 ### Workers and schedules
 
@@ -620,6 +622,10 @@ it is not a live result.
 | `test_ai_router_legacy.py` | Every `AI_PROVIDER` value; Groq and Gemini requests byte for byte as before; `auto` |
 | `test_ai_router_admin.py` | Admin-only access, the status page, the dry run, the connection test, the commands, no key anywhere |
 | `test_ai_router_docs.py` | This page's registry table against the code |
+| `test_ai_router_exposure.py` | `scripts/ci/check_env_exposure.py`: every provider's key and address has a build canary, no public name, key shapes found |
+
+`test_ai_router_service.py` and `test_ai_router_admin.py` are in the security suite
+(`backend/tests/SECURITY_SUITE.txt`), so CI runs them on Postgres, where the three concurrency tests run.
 
 The browser journey `router` (`e2e/router-journeys.mjs`) covers the admin page and the simulator against the stand-in.
 

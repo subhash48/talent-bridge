@@ -28,3 +28,5 @@ tests/test_intake_media.py
 tests/test_media_storage.py
 tests/test_evidence_review.py
 tests/test_intake_retention.py
+tests/test_ai_router_service.py
+tests/test_ai_router_admin.py

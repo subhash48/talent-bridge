@@ -14,9 +14,9 @@ nothing.
 import logging
 import re
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import datetime, timedelta
-from typing import Literal
+from typing import Literal, Protocol
 
 from sqlalchemy import BigInteger, ColumnElement, and_, case, cast, func, literal, or_, select, text, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -189,6 +189,7 @@ def _detail(job: Job) -> CareerJobDetail:
         about_role="\n\n".join(paragraphs[1:]) or None,
         requirements=list(parse_requirements(job.description)),
         preferred_qualifications=job_text.sections("\n".join(listed)).preferred,
+        guided_applications=settings.guided_applications_on and job.guided_applications,
     )
 
 
@@ -425,16 +426,30 @@ async def _application_of(session: AsyncSession, candidate: Candidate, job: Job)
     )
 
 
+class Answers(Protocol):
+    """What an application gives the employer besides who it's from, however it was made: the résumé form
+    (schemas/careers.py) or an application described in the candidate's own words (services/intake/submit.py)."""
+
+    phone: str | None
+    phone_consent: bool
+    linkedin_url: str | None
+    availability: Sequence[Weekday]
+    experience_note: str | None
+
+
 async def _create_application(
     session: AsyncSession,
     candidate: Candidate,
     job: Job,
-    data: ApplicationCreate | CandidateApplicationCreate,
-    resume: Resume,
+    data: Answers,
+    resume: Resume | None,
     title: str,
+    *,
+    method: str | None = None,
 ) -> Application:
     """A new application from the board, in the job's employer's workspace: just applied, with the answers it
-    came with, its first stage in the history, the timeline's first entry and the résumé. Flushes."""
+    came with, its first stage in the history, the timeline's first entry and the résumé, when one was sent (an
+    application described in the candidate's own words needs none). Flushes."""
     now = utcnow()
     application = Application(
         candidate_id=candidate.id,
@@ -457,9 +472,15 @@ async def _create_application(
         )
     )
     record_activity(
-        session, application.id, ActivityType.APPLICATION_CREATED, title, metadata={"source": SOURCE}, at=now
+        session,
+        application.id,
+        ActivityType.APPLICATION_CREATED,
+        title,
+        metadata={"source": SOURCE, "method": method} if method else {"source": SOURCE},
+        at=now,
     )
-    await resumes.store(session, candidate, application, resume)
+    if resume is not None:
+        await resumes.store(session, candidate, application, resume)
     return application
 
 

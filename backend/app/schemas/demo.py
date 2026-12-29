@@ -237,6 +237,9 @@ class CareerJobDetail(CareerJobSummary):
     preferred_qualifications: list[str] = []
     skills: list[str] = []
     about_team: str | None = None
+    # This job can also be applied to by describing your experience (a short recording, a voice note or in
+    # writing), once signed in. False everywhere until the employer turns it on for the job.
+    guided_applications: bool = False
 
 
 class ResumeUpload(APIModel):

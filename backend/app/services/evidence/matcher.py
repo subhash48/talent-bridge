@@ -49,7 +49,7 @@ CONTEXT_LABELS: dict[Context, str] = {
     "volunteer": "Used in volunteer work",
     "academic": "Used in study",
     # What someone said when they applied by describing their experience (services/evidence/support.py).
-    "application": "Said in their application",
+    "application": "From their application",
     "summary": "Mentioned in the summary",
     "listed": "Listed as a skill",
 }

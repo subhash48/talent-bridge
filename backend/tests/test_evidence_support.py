@@ -291,8 +291,8 @@ def test_a_runs_status_follows_what_the_application_supports() -> None:
     shown = support.align(reading(caching), said_in(caching, snapshot))
     assert (shown.status, shown.explanation) == ("evidenced", "Described with an example in their application.")
     cited = shown.evidence[-1]
-    assert (cited.quote, cited.entry, cited.context, cited.match) == (CACHE, support.GUIDED_LABEL, "application", "exact")
-    assert (cited.source, cited.note) == ("candidate_submission", support.GUIDED_NOTE)
+    assert (cited.quote, cited.entry, cited.context, cited.match) == (CACHE, "Their written answer", "application", "exact")
+    assert (cited.source, cited.section, cited.note) == ("candidate_submission", support.GUIDED_SECTION, support.GUIDED_NOTE)
     assert ANSWER[cited.start : cited.end] == CACHE
 
     # Naming a thing is partly shown, exactly as a skill a résumé only lists; where the job doesn't count listing

@@ -55,7 +55,8 @@ LABELS = {
     VERIFIED: "Independently verified",
 }
 MAX_ROWS = 4
-GUIDED_LABEL = "What the candidate said in their application"
+# How a screening run's own evidence marks a passage that comes from an application made by describing experience.
+GUIDED_SECTION = "application"
 GUIDED_NOTE = "From their application, as they confirmed it before sending."
 MAX_CITED = 3
 ACCEPTED_LABEL = "Accepted material from the candidate"
@@ -297,6 +298,17 @@ def _from_submission(criterion: Criterion, snapshot: dict[str, Any]) -> list[Fou
     return []
 
 
+def _place(item: Found) -> str:
+    """Where in the application a passage is, as a heading for the screening record."""
+    if item.source_type == "transcript":
+        if item.t_start_ms is None:
+            return "Their recorded answer"
+        return f"Their recorded answer, at {item.t_start_ms // 60000}:{item.t_start_ms // 1000 % 60:02d}"
+    if item.source_type == "typed_answer":
+        return "Their written answer"
+    return item.document_location or "Their application"
+
+
 def from_submission(criterion: Criterion, snapshot: dict[str, Any] | None) -> list[Found]:
     """What the application itself supports for one criterion: nothing from a résumé or other material."""
     return _from_submission(criterion, snapshot) if snapshot else []
@@ -346,11 +358,11 @@ def align(assessment: Assessment, guided: list[Found], *, listed_counts: bool = 
             start=item.span_start or 0,
             end=item.span_end or 0,
             source="candidate_submission",
-            section="submission",
+            section=GUIDED_SECTION,
             context="application",
             term=next((term for term in criterion.terms if _shows(term, item.excerpt)), criterion.label),
             match="exact",
-            entry=GUIDED_LABEL,
+            entry=_place(item),
             note=GUIDED_NOTE,
         )
         for item in guided[:MAX_CITED]
@@ -390,7 +402,7 @@ def _from_material(entry: dict[str, Any], resume_id: uuid.UUID | None) -> Found 
             span_end=entry.get("end"),
             document_location=_location(entry),
         )
-    if entry.get("entry") == GUIDED_LABEL:
+    if entry.get("section") == GUIDED_SECTION:
         return None  # the application's own answer is read from its snapshot, with its structure
     return Found(
         level=DESCRIBED if reads_as_example(quote) else MENTIONED_ONLY,

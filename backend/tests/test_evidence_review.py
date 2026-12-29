@@ -367,7 +367,7 @@ async def test_a_caching_example_supports_caching_and_never_stands_in_for_redis(
     }
     cited = results["Caching"]["evidence"][0]
     assert cited["quote"].startswith("I added a write-through cache")
-    assert cited["context_label"] == "Said in their application"
+    assert (cited["context_label"], cited["entry"]) == ("From their application", "Their written answer")
     # ...and so does what the candidate is shown about their own application.
     mine = (await client.get(f"{API}/candidate/applications/{application_id}/screening")).json()
     shown = {item["label"]: item["shown"] for item in mine["criteria"]}

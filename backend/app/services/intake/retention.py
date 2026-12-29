@@ -178,7 +178,7 @@ def _without_submission(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     concluded stays; the words it quoted go."""
     cleaned = []
     for item in results:
-        evidence = [entry for entry in item.get("evidence", []) if entry.get("entry") != support.GUIDED_LABEL]
+        evidence = [entry for entry in item.get("evidence", []) if entry.get("section") != support.GUIDED_SECTION]
         changed = len(evidence) != len(item.get("evidence", []))
         cleaned.append(
             {**item, "evidence": evidence, **({"strongest_context": None, "explanation": REDACTED} if changed else {})}

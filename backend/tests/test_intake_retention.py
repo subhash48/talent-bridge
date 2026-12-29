@@ -328,7 +328,7 @@ async def test_a_submission_is_emptied_when_its_period_ends_and_the_application_
         assert rows and all(row.excerpt is None and row.statement is None for row in rows)
         run = (await session.scalars(select(ScreeningRun).where(ScreeningRun.application_id == key))).one()
         quoted = [entry for item in run.results for entry in item.get("evidence", [])]
-        assert all(entry.get("entry") != support.GUIDED_LABEL for entry in quoted)
+        assert all(entry.get("section") != support.GUIDED_SECTION for entry in quoted)
         everything = f"{submission.snapshot} {run.results} {[row.__dict__ for row in rows]}"
         assert "write-through" not in everything and "Northwind" not in everything and "Terraform." not in everything
 

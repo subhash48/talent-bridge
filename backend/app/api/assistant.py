@@ -183,7 +183,8 @@ async def transcribe(
         ) from None
     finally:
         await metering.finish(session, meter)
-    return TranscriptionRead(text=text, model_name=settings.groq_transcription_model)
+    routed = meter.scope.model if meter.scope is not None else None  # the model the router chose, when it chose
+    return TranscriptionRead(text=text, model_name=routed or settings.groq_transcription_model)
 
 
 # Words a recruiter says when creating a job or narrowing a list, so speech is spelled as they mean it.

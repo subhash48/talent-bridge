@@ -91,6 +91,8 @@ async def generate[Result: BaseModel](
         await metering.finish(session, meter)
         return _fallback(fallback, metering.RULES_BECAUSE[meter.denied], (metering.NOTE[meter.denied],))
     meter.usage = ai_usage.start()
+    if meter.scope is not None:
+        meter.scope.schema = schema  # so a routed model is held to the answer's shape (services/ai/router)
 
     unsupported = 0
     outcome = "error"
@@ -129,7 +131,7 @@ async def _finish(
 ) -> None:
     """Keep or refund the request's credits and record it; a request no scope pays for is only recorded."""
     if not meter.tracked:
-        await _record(session, user_id, feature, provider, outcome, attempts, started, unsupported)
+        await _record(session, user_id, feature, provider, outcome, attempts, started, unsupported, meter)
         return
     meter.outcome, meter.attempts, meter.unsupported_claims = outcome, attempts, unsupported
     await metering.finish(session, meter)
@@ -148,16 +150,18 @@ async def _record(
     attempts: int,
     started: float,
     unsupported: int = 0,
+    meter: metering.Meter | None = None,
 ) -> None:
     if session is None:
         return
+    routed = meter.scope if meter is not None else None  # the route the model router chose, when it chose one
     session.add(
         AIGeneration(
             id=uuid.uuid4(),
             user_id=user_id,
             feature=feature,
-            provider=provider.name,
-            model=provider.model,
+            provider=routed.provider if routed and routed.provider else provider.name,
+            model=routed.model if routed and routed.model else provider.model,
             outcome=outcome,
             attempts=attempts,
             latency_ms=int((time.monotonic() - started) * 1000),

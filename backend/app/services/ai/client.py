@@ -1,8 +1,8 @@
 """Provider-neutral AI interface and provider selection.
 
-Call sites never name a vendor. AI_PROVIDER picks the implementation: mock (default, offline),
-gemini or groq. Without the matching API key the mock provider answers, so development and the
-demo always work.
+Call sites never name a vendor. AI_PROVIDER picks the implementation: mock (default, offline), one
+provider's model, or auto (the model router chooses per request: services/ai/router). Whatever isn't
+configured, the mock provider answers, so development and the demo always work.
 """
 
 import logging
@@ -106,29 +106,51 @@ def _warn_once(message: str) -> None:
 
 
 def get_ai_provider() -> AIProvider:
+    """The provider behind the existing AI features, from AI_PROVIDER (docs/ai-router.md):
+
+    - mock (the default): the offline rules.
+    - groq, gemini, openai, anthropic or xai: that provider's *_MODEL for every feature. Its key must be set, and
+      openai, anthropic and xai must also be approved for candidate data (AI_CANDIDATE_DATA_PROVIDERS).
+    - auto: the model router picks a model per request. It needs a spend cap (AI_SPEND_CAP_USD).
+
+    Whatever isn't ready falls back to the mock provider with one warning, so the app always answers.
+    """
     from app.services.ai.fallback import MockProvider
 
     choice = settings.ai_provider
-    if choice == "gemini":
-        if settings.gemini_api_key:
-            from app.services.ai.gemini import GeminiProvider
+    if choice == "mock":
+        return MockProvider()
+    from app.core.config import AI_PROVIDER_PINS
+    from app.services.ai.router import registry
 
-            return GeminiProvider(
-                api_key=settings.gemini_api_key.get_secret_value(),
-                model=settings.gemini_model,
-                timeout=settings.ai_timeout_seconds,
+    if choice in AI_PROVIDER_PINS:
+        key = registry.PROVIDERS[choice].key_setting
+        if not settings.ai_key(choice):
+            _warn_once(f"AI_PROVIDER is {choice} but {key} is empty; using the mock provider.")
+        elif choice not in registry.candidate_data_providers(settings):
+            _warn_once(
+                f"AI_PROVIDER is {choice} but {choice} isn't approved for candidate data "
+                "(AI_CANDIDATE_DATA_PROVIDERS); using the mock provider."
             )
-        _warn_once("AI_PROVIDER is gemini but GEMINI_API_KEY is empty; using the mock provider.")
-    elif choice == "groq":
-        if settings.groq_api_key:
-            from app.services.ai.groq import GroqProvider
-
-            return GroqProvider(
-                api_key=settings.groq_api_key.get_secret_value(),
-                model=settings.groq_model,
-                timeout=settings.ai_timeout_seconds,
-            )
-        _warn_once("AI_PROVIDER is groq but GROQ_API_KEY is empty; using the mock provider.")
-    elif choice != "mock":
-        _warn_once(f"Unknown AI_PROVIDER {choice!r} (use mock, gemini or groq); using the mock provider.")
+        else:
+            return _routed()
+    elif choice == "auto":
+        if settings.ai_spend_cap_usd is None:
+            _warn_once("AI_PROVIDER is auto but AI_SPEND_CAP_USD is empty; using the mock provider.")
+        elif not any(registry.configured(settings, name) for name in registry.PROVIDERS):
+            _warn_once("AI_PROVIDER is auto but no provider has a key; using the mock provider.")
+        else:
+            return _routed()
+    else:
+        _warn_once(
+            f"Unknown AI_PROVIDER {choice!r} (use mock, gemini, groq, openai, anthropic, xai or auto); "
+            "using the mock provider."
+        )
     return MockProvider()
+
+
+def _routed() -> AIProvider:
+    from app.services.ai.router.provider import RoutedProvider
+    from app.services.ai.router.service import get_service
+
+    return RoutedProvider(get_service())

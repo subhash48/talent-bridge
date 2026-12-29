@@ -681,6 +681,7 @@ async def test_the_fixture_provider_answers_locally_and_says_it_is_a_fixture(ses
         typed = await service.structured(
             session, ctx("application.clarification", Task.CLARIFICATION), system="s", prompt=PROMPT, schema=Details
         )
+
         # The answer on file for application.extraction quotes the fixture transcript. It doesn't fit a request
         # about anything else, so the caller's check turns it down and nothing is read: still a fixture's answer,
         # never an error and never something made up about what was typed.

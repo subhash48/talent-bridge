@@ -227,7 +227,9 @@ def test_a_tool_only_listed_for_an_example_is_named_not_shown() -> None:
     assert brief[named.span_start : named.span_end] == named.excerpt
     fuller = f"{CACHE} The cache itself ran on a three-node Redis cluster that I sized and deployed."
     (shown,) = support.find(
-        criterion("Redis"), [], snapshot=submission(fuller, example(fuller, quote=CACHE, action=action, tools=["Redis"]))
+        criterion("Redis"),
+        [],
+        snapshot=submission(fuller, example(fuller, quote=CACHE, action=action, tools=["Redis"])),
     )
     assert shown.level == support.DESCRIBED and shown.excerpt.startswith("The cache itself ran on")
 
@@ -321,8 +323,17 @@ def test_a_runs_status_follows_what_the_application_supports() -> None:
     shown = support.align(reading(caching), said_in(caching, snapshot))
     assert (shown.status, shown.explanation) == ("evidenced", "Described with an example in their application.")
     cited = shown.evidence[-1]
-    assert (cited.quote, cited.entry, cited.context, cited.match) == (CACHE, "Their written answer", "application", "exact")
-    assert (cited.source, cited.section, cited.note) == ("candidate_submission", support.GUIDED_SECTION, support.GUIDED_NOTE)
+    assert (cited.quote, cited.entry, cited.context, cited.match) == (
+        CACHE,
+        "Their written answer",
+        "application",
+        "exact",
+    )
+    assert (cited.source, cited.section, cited.note) == (
+        "candidate_submission",
+        support.GUIDED_SECTION,
+        support.GUIDED_NOTE,
+    )
     assert ANSWER[cited.start : cited.end] == CACHE
 
     # Naming a thing is partly shown, exactly as a skill a résumé only lists; where the job doesn't count listing

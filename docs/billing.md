@@ -99,6 +99,22 @@ How credits are spent (`app/billing/credits.py`, `metering.py`):
 - **Usage is recorded** in `ai_generations`: account, credits, tokens and estimated cost. Admins see it per account,
   per month.
 
+Which model answers, and what Hirvello pays a provider for it, is the model router's business
+([ai-router.md](ai-router.md)). What it means for plans:
+- **For AI, a plan buys credits and nothing else.** `AI_MODEL_CLASSES` in `catalog.py` names the model classes a
+  plan's own AI features may use, and every plan has the same one (`standard`). A higher plan has more credits, not
+  a better model.
+- **The AI behind an application is free for candidates.** The four `application.*` actions (recordings to text,
+  details from an answer, follow-up questions, questions read aloud) are marked `payer="platform"` in `AI_ACTIONS`:
+  they spend nobody's credits, check nobody's plan and never appear in a plan's feature list. Hirvello pays for them
+  from its own monthly budget, `AI_PLATFORM_BUDGET_USD`. With that unset, the default, none of it is sent and the
+  form works as always. Their credit numbers in the catalog only size the work; they are never taken from an
+  allowance.
+- **Evidence standards don't depend on a plan.** The model for applicant evidence (`application.*` and
+  `screening.suggestions`) is chosen the same way for every employer and every candidate.
+- **Dollar limits are not prices.** `AI_PLATFORM_BUDGET_USD` and `AI_SPEND_CAP_USD` cap what Hirvello spends with
+  providers in a month. They charge nobody and change no plan.
+
 ## Architecture
 
 ```
@@ -255,31 +271,32 @@ Nothing there charges or refunds anyone. Refunds and invoice edits are done in S
 
 Estimated cost per request, assuming a typical request of about 4,000 input and 1,000 output tokens (the heavy
 3-credit actions about 6,000 and 2,000). The default model is Groq's `openai/gpt-oss-120b`, at the list prices in
-`app/services/ai/usage.py`: $0.15 per million input tokens and $0.60 per million output.
+`app/services/ai/usage.py`: $0.33 per million input tokens and $0.71 per million output, as read on 2026-12-28 from
+console.groq.com/docs/models (this table used $0.15 and $0.60 before, so its Groq figures were about half of these).
 
 | Model | 1-credit request | 3-credit request | per credit |
 | --- | --- | --- | --- |
-| Groq gpt-oss-120b (default) | ≈ $0.0012 | ≈ $0.0021 | ≈ $0.001 |
+| Groq gpt-oss-120b (default) | ≈ $0.0020 | ≈ $0.0034 | ≈ $0.002 |
 | Gemini 2.5 Flash | ≈ $0.0037 | ≈ $0.0068 | ≈ $0.003 |
 | Gemini 2.5 Pro | ≈ $0.015 | ≈ $0.028 | ≈ $0.012 |
 
 Worst case: every credit used, every month.
 
-| Plan | Price / mo | AI at ≈$0.001/credit | AI at ≈$0.012/credit | Stripe fees (≈2.9% + 30¢ + 0.7% Billing) |
+| Plan | Price / mo | AI at ≈$0.002/credit | AI at ≈$0.012/credit | Stripe fees (≈2.9% + 30¢ + 0.7% Billing) |
 | --- | --- | --- | --- | --- |
-| Candidate Basic (free) | $0 | $0.005 | $0.06 | – |
-| Candidate Plus | $9.99 | $0.10 | $1.20 | ≈ $0.66 |
-| Candidate Pro | $19.99 | $0.30 | $3.60 | ≈ $1.02 |
-| Small business Basic (free) | $0 | $0.02 | $0.24 | – |
-| Small business Plus | $29 | $0.30 | $3.60 | ≈ $1.34 |
-| Small business Pro | $79 | $1.00 | $12.00 | ≈ $3.14 |
-| Recruiting Basic | $49 | $0.50 | $6.00 | ≈ $2.06 |
-| Recruiting Plus | $149 | $2.50 | $30.00 | ≈ $5.66 |
-| Recruiting Pro | $299 | $10.00 | $120.00 | ≈ $11.06 |
+| Candidate Basic (free) | $0 | $0.01 | $0.06 | – |
+| Candidate Plus | $9.99 | $0.20 | $1.20 | ≈ $0.66 |
+| Candidate Pro | $19.99 | $0.60 | $3.60 | ≈ $1.02 |
+| Small business Basic (free) | $0 | $0.04 | $0.24 | – |
+| Small business Plus | $29 | $0.60 | $3.60 | ≈ $1.34 |
+| Small business Pro | $79 | $2.00 | $12.00 | ≈ $3.14 |
+| Recruiting Basic | $49 | $1.00 | $6.00 | ≈ $2.06 |
+| Recruiting Plus | $149 | $5.00 | $30.00 | ≈ $5.66 |
+| Recruiting Pro | $299 | $20.00 | $120.00 | ≈ $11.06 |
 
 What this means:
-- **On the default model every plan has a wide margin on AI.** At about $0.001 per credit, the largest allowance
-  (Recruiting Pro, 10,000 credits) costs about $10 against $299.
+- **On the default model every plan has a wide margin on AI.** At about $0.002 per credit, the largest allowance
+  (Recruiting Pro, 10,000 credits) costs about $20 against $299.
 - **The risk is a costlier model.** On Gemini 2.5 Pro, Recruiting Pro's allowance could cost $120 a month, 40% of its
   price, and Plus about 20%. If a premium model is ever used, charge more credits for it rather than raising
   allowances.
@@ -290,7 +307,13 @@ What this means:
 - **These are estimates.**
   - Token sizes are assumptions. `ai_generations` now records real tokens and cost per request: read the admin page's
     AI use for 30 days of the beta and replace these numbers before enforcing.
-  - Provider prices change: `AI_MODEL_PRICES` overrides the table.
+  - Provider prices change: `AI_MODEL_PRICES` overrides the table. The models the router can choose are priced in
+    its own registry, each with its source and the date it was read ([ai-router.md](ai-router.md#the-registry)).
+  - The AI behind an application isn't in the plan table: it's paid from `AI_PLATFORM_BUDGET_USD`, not from a plan.
+    At the registry's list prices a one-minute recording costs $0.0007 to $0.0043 to transcribe, depending on the
+    model, and turning 4,000 characters into fields about $0.0006 on the cheapest models
+    ([worked example](ai-router.md#how-a-request-is-costed)). Read the real spend on `/admin/ai` before sizing that
+    budget.
   - Stripe's fees here are its standard US card pricing plus Billing's 0.7%. International cards, currency conversion
     and Stripe Tax cost more. Check the account's actual pricing.
 

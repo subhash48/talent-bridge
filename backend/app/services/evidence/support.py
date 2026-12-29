@@ -20,6 +20,8 @@ What counts as support is deliberately narrow:
 - A named technology or tool (a term Hirvello recognises as a skill) is supported only by a passage that names it,
   or one of its other spellings. A caching example that never says "Redis" can support "caching"; it can't
   support "Redis".
+- A tool that only an example's list of tools names is a mention: the list says it was used, and nothing in the
+  example describes using it. Otherwise every skill a job asks for could be typed into one list.
 - A related skill of the same family, or an alternative pathway, is shown to the reviewer but is not support.
 - How often a term appears, where someone studied and who employed them are never looked at.
 - A passage a model pointed to counts only if it is in the applicant's material word for word (verified before it
@@ -177,8 +179,8 @@ def _in_statement(
     criterion: Criterion, statement: dict[str, Any], source: dict[str, Any], questions: dict[str, dict[str, Any]]
 ) -> Found | None:
     """Where one example supports a criterion, looking first at the applicant's own words: the passage they said,
-    their reply to a follow-up question, a detail they typed in, and last a detail read from the answer (which is
-    then cited at the place in the answer that names it)."""
+    their reply to a follow-up question, a detail they typed in, and then a detail read from the answer (which is
+    cited at the place in the answer that names it). Last, the example's list of tools: see _named_as_tool."""
     kind = source.get("kind") or "typed_answer"
     answer = source.get("text") or ""
     quote = statement.get("quote")
@@ -193,8 +195,6 @@ def _in_statement(
     parts: list[tuple[str, str, dict[str, Any]]] = [
         (name, item.get("value") or "", item) for name, item in (statement.get("fields") or {}).items()
     ]
-    tools = statement.get("tools") or {}
-    parts.append(("tools", ", ".join(statements.tools(statement)), tools))
     read: list[str] = []
     for term in criterion.terms:
         for name, value, item in parts:
@@ -202,16 +202,11 @@ def _in_statement(
                 continue
             origin = item.get("source")
             if item.get("edited") or origin in ("candidate", "profile"):
-                place = (
-                    "From their career profile, confirmed in an earlier application"
-                    if origin == "profile" and not item.get("edited")
-                    else "Entered by the candidate while reviewing"
-                )
                 return _from_statement(
                     statement,
                     source_type="candidate_entry",
                     excerpt=value,
-                    document_location=f"{place}: {FIELD_LABELS[name]}",
+                    document_location=f"{_entered(item)}: {FIELD_LABELS[name]}",
                 )
             if origin == "clarification":
                 ref = item.get("ref") or {}
@@ -242,7 +237,49 @@ def _in_statement(
                 ),
                 source,
             )
-    return None
+    return _named_as_tool(criterion, statement, source)
+
+
+def _entered(item: dict[str, Any]) -> str:
+    """Where a detail the applicant put in themselves comes from."""
+    if item.get("source") == "profile" and not item.get("edited"):
+        return "From their career profile, confirmed in an earlier application"
+    return "Entered by the candidate while reviewing"
+
+
+def _named_as_tool(criterion: Criterion, statement: dict[str, Any], source: dict[str, Any]) -> Found | None:
+    """A criterion that only an example's list of tools names. The list says the tool was used; nothing in the
+    example describes using it. That is a mention, however good the example is, or every skill a job asks for
+    could be typed into one list. Where the answer's own sentence about the tool describes work, that sentence is
+    the example."""
+    tools = statement.get("tools") or {}
+    listed = ", ".join(statements.tools(statement))
+    term = next((term for term in criterion.terms if listed and _shows(term, listed)), None)
+    if term is None:
+        return None
+    if tools.get("edited") or tools.get("source") in ("candidate", "profile"):
+        return Found(
+            level=MENTIONED_ONLY,
+            source_type="candidate_entry",
+            statement=listed,
+            excerpt=listed,
+            document_location=f"{_entered(tools)}: {FIELD_LABELS['tools']}",
+            candidate_corrected=bool(tools.get("edited")),
+        )
+    answer = source.get("text") or ""
+    span = _sentence_with(term, answer) if answer else None
+    if span is None:
+        return None
+    passage = span.of(answer)
+    where: dict[str, Any] = {
+        "source_type": source.get("kind") or "typed_answer",
+        "excerpt": passage,
+        "span_start": span.start,
+        "span_end": span.end,
+    }
+    if reads_as_example(passage):
+        return _timed(_from_statement(statement, **where), source)
+    return _timed(Found(level=MENTIONED_ONLY, statement=passage, **where), source)
 
 
 def _containing(snapshot: dict[str, Any], span: text.Span) -> dict[str, Any] | None:

@@ -202,6 +202,36 @@ def test_what_the_candidate_typed_in_is_told_apart_from_what_was_read() -> None:
     assert found.document_location == "Entered by the candidate while reviewing: what they did themselves"
 
 
+def test_a_tool_only_listed_for_an_example_is_named_not_shown() -> None:
+    # The example is a good one, and the candidate put Redis in its list of tools. Nothing in it describes using
+    # Redis, so every skill a job asks for can't be typed into one list and come out as shown.
+    action = "Added a write-through cache in front of the ledger service"
+    statement = example(quote=CACHE, action=action)
+    statements.set_tools(statement, ["Python", "Redis"], by_candidate=True)
+    (found,) = support.find(criterion("Redis"), [], snapshot=submission(ANSWER, statement))
+    assert (found.level, found.source_type, found.excerpt) == (
+        support.MENTIONED_ONLY, "candidate_entry", "Python, Redis"
+    )  # fmt: skip
+    assert found.document_location == "Entered by the candidate while reviewing: tools"
+    assert found.individual_action is None and found.outcome is None  # the example's details aren't lent to it
+    # The same example still supports what it does describe.
+    (caching,) = support.find(criterion("Caching"), [], snapshot=submission(ANSWER, statement))
+    assert caching.level == support.DESCRIBED and caching.individual_action == action
+
+    # A tool read from the answer: the answer's own sentence about it decides.
+    brief = f"{CACHE} We used Redis."
+    (named,) = support.find(
+        criterion("Redis"), [], snapshot=submission(brief, example(brief, quote=CACHE, action=action, tools=["Redis"]))
+    )
+    assert named.level == support.MENTIONED_ONLY and named.excerpt == "We used Redis."
+    assert brief[named.span_start : named.span_end] == named.excerpt
+    fuller = f"{CACHE} The cache itself ran on a three-node Redis cluster that I sized and deployed."
+    (shown,) = support.find(
+        criterion("Redis"), [], snapshot=submission(fuller, example(fuller, quote=CACHE, action=action, tools=["Redis"]))
+    )
+    assert shown.level == support.DESCRIBED and shown.excerpt.startswith("The cache itself ran on")
+
+
 # --- a link is not a verification -----------------------------------------------------------------------------
 
 

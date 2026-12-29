@@ -29,7 +29,7 @@ export type Statement = {
   gaps: string[];
   corrected: string[];
   /** The candidate has changed it on the review page: included it, left it out or edited a detail. */
-  touched?: boolean;
+  changed?: boolean;
 };
 
 export type FollowUpQuestion = { id: string; statementId: string; about: string; question: string; number: number; of: number };

@@ -257,9 +257,7 @@ async def test_a_written_application_is_read_asked_about_corrected_and_submitted
     changed = await client.patch(f"{API}/candidate/intake/{draft['id']}", json={"revision": 99, "skills": ["x"]})
     assert changed.status_code == 409 and code(changed) == "already_submitted"
     async with sessions() as session:
-        applications = list(
-            await session.scalars(select(Application).where(Application.job_id == uuid.UUID(job_id)))
-        )
+        applications = list(await session.scalars(select(Application).where(Application.job_id == uuid.UUID(job_id))))
         versions = list(await session.scalars(select(ApplicationSubmission)))
         activity = list(
             await session.scalars(
@@ -277,8 +275,8 @@ async def test_a_written_application_is_read_asked_about_corrected_and_submitted
     mine = (await client.get(f"{API}/candidate/applications/{result['application_id']}/submission")).json()
     assert mine["guided"] is True and (mine["version"], mine["method"]) == (1, "text")
     # Where the candidate was on the page (they corrected an example above) is not part of what they sent.
-    assert latency["touched"] is True
-    assert not any("touched" in item for item in versions[0].snapshot["statements"])
+    assert latency["changed"] is True
+    assert not any("changed" in item for item in versions[0].snapshot["statements"])
     assert mine["source_text"] == ANSWER and len(mine["statements"]) == 3 and mine["fixture"] is True
     assert mine["recording"]["exists"] is False and mine["access"] == [] and mine["can_withdraw"] is True
     assert [item["answer"] for item in mine["answered"]] == [OWN_PART]
@@ -649,14 +647,16 @@ async def test_confirmed_examples_are_kept_for_next_time_and_stay_the_candidates
     brought = {item["fields"]["title"]["value"]: item["include"] for item in draft["statements"]}
     assert brought == {"Payment latency": True, "On-call runbook": False}
     # Neither is the candidate's choice yet, so the page still opens at the answer.
-    assert [item["touched"] for item in draft["statements"]] == [False, False]
+    assert [item["changed"] for item in draft["statements"]] == [False, False]
     carried = by_title(draft)["Payment latency"]
     assert carried["origin"] == "profile" and carried["fields"]["action"]["value"] == "I added Redis caching"
     assert carried["fields"]["action"]["source"] == "profile" and draft["question"] is None
     assert draft["can_submit"] is True
     # Left out of this application, it simply isn't sent.
     draft = await save(client, draft, statements=[{"id": carried["id"], "include": False}], answer_text=ANSWER)
-    assert by_title(draft)["Payment latency"]["touched"] is True and by_title(draft)["On-call runbook"]["touched"] is False
+    assert (
+        by_title(draft)["Payment latency"]["changed"] is True and by_title(draft)["On-call runbook"]["changed"] is False
+    )
     application_id = (await submit(client, draft["id"]))["application_id"]
     detail = (await client.get(f"{API}/applications/{application_id}/evidence", headers=ALEX)).json()
     assert detail["statements"] == []
@@ -736,7 +736,10 @@ async def test_work_described_again_is_one_example_with_what_was_confirmed_befor
     assert sorted(by_title(draft)) == ["On-call runbook", "Payment latency"]
     assert {item["origin"] for item in draft["statements"]} == {"profile"}
     draft = await process(client, (await save(client, draft, answer_text=ANSWER))["id"])
-    assert sorted(item["fields"]["title"]["value"] for item in draft["statements"]) == ["On-call runbook", "Payment latency"]
+    assert sorted(item["fields"]["title"]["value"] for item in draft["statements"]) == [
+        "On-call runbook",
+        "Payment latency",
+    ]
     latency = by_title(draft)["Payment latency"]
     assert latency["origin"] == "extracted" and latency["quote"]["text"] == "Our team reduced payment latency by 40%"
     assert (latency["fields"]["outcome"]["value"], latency["fields"]["outcome"]["source"]) == (
@@ -747,7 +750,10 @@ async def test_work_described_again_is_one_example_with_what_was_confirmed_befor
         "I added Redis caching",
         "profile",
     )
-    assert latency["fields"]["metric"]["source"] == "profile" and "500 ms to 300 ms" in latency["fields"]["metric"]["value"]
+    assert (
+        latency["fields"]["metric"]["source"] == "profile"
+        and "500 ms to 300 ms" in latency["fields"]["metric"]["value"]
+    )
     assert draft["question"] is None and draft["can_submit"] is True
 
     # A profile example they have already changed in this application is theirs as it stands: it is kept beside
@@ -756,7 +762,10 @@ async def test_work_described_again_is_one_example_with_what_was_confirmed_befor
     draft = await start(client, third, "text")
     runbook = by_title(draft)["On-call runbook"]
     draft = await save(
-        client, draft, answer_text=ANSWER, statements=[{"id": runbook["id"], "include": True, "fields": {"role": "On-call lead"}}]
+        client,
+        draft,
+        answer_text=ANSWER,
+        statements=[{"id": runbook["id"], "include": True, "fields": {"role": "On-call lead"}}],
     )
     draft = await process(client, draft["id"])
     runbooks = [item for item in draft["statements"] if item["fields"]["title"]["value"] == "On-call runbook"]

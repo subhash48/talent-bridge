@@ -71,7 +71,7 @@ export function stepOf(draft: Draft, manual = false): Step {
   if (draft.question) return "question";
   // An example from the career profile arrives included or left out by how it relates to the job: only one the
   // candidate has changed since says they reached the details.
-  const examples = draft.statements.some((statement) => statement.origin !== "profile" || statement.touched === true || statement.corrected.length > 0);
+  const examples = draft.statements.some((statement) => statement.origin !== "profile" || statement.changed === true || statement.corrected.length > 0);
   const read = draft.processing !== "idle";
   if (manual || examples || (hasAnswer(draft) && read)) return "review";
   return "answer";

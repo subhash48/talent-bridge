@@ -101,7 +101,7 @@ def snapshot_of(draft: ApplicationDraft, job: Job, kept: list[ApplicationMedia])
             "media_id": transcript.get("media_id"),
         },
         "statements": [
-            {key: copy.deepcopy(value) for key, value in item.items() if key != "touched"}
+            {key: copy.deepcopy(value) for key, value in item.items() if key != "changed"}
             for item in details.get("statements", [])
             if item.get("include", True)
         ],

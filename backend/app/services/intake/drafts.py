@@ -171,7 +171,7 @@ def statement_out(statement: dict[str, Any], segments: list[dict[str, Any]] | No
         ownership=statements.ownership(statement),  # type: ignore[arg-type]
         gaps=statements.gaps(statement),
         corrected=statements.corrected(statement),
-        touched=bool(statement.get("touched")),
+        changed=bool(statement.get("changed")),
     )
 
 
@@ -481,7 +481,7 @@ def _apply(details: dict[str, Any], items: list[StatementIn]) -> None:
                 current.remove(statement)
                 continue
         statement["include"] = item.include and not item.remove
-        statement["touched"] = True
+        statement["changed"] = True
         for name, value in item.fields.items():
             statements.set_field(statement, name, value, by_candidate=True)
         if item.tools is not None:

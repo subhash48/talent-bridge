@@ -16,12 +16,11 @@ import sys
 from typing import Any
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel
-
 from app.core.config import settings
 from app.core.database import dispose_engine, get_sessionmaker
 from app.services.ai.router import RouteContext, Task, get_model_router, registry
 from app.services.ai.router.contract import Routed, Speech, Transcript
+from pydantic import BaseModel
 
 LOCAL = {"127.0.0.1", "localhost", "::1"}
 # The two structured tasks Hirvello pays for: no account, no plan and nobody's credits are involved.

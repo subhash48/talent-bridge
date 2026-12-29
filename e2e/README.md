@@ -8,6 +8,8 @@ Sanity project is replaced by `fake-sanity.mjs`, a stand-in content lake that an
 [groq-js](https://github.com/sanity-io/groq-js) over documents the journeys put there, drafts and tokens handled the way
 Sanity's API handles them. The real Studio (`studio/`) is built against it (`SANITY_STUDIO_API_HOST`) and signed in as
 four made-up people, one per Sanity role (`studio-users.mjs`), with each role allowed exactly what Sanity allows it.
+The AI providers are replaced by `fake-ai.mjs`, which answers the model router's requests in each provider's own
+format and runs no model ([The AI providers](#the-ai-providers)).
 
 | Journey           | What it checks                                                                                      |
 | ----------------- | --------------------------------------------------------------------------------------------------- |
@@ -66,9 +68,9 @@ into its report. `critical-journeys.txt` is the set every pull request runs (whi
 is the Firefox and WebKit smoke (after `npx playwright-core install firefox webkit` here), and CI's load test uses it
 too.
 
-The stack uses ports 8200 (auth), 8300 (backend), 8400 (content lake), 3500 (the Studio, built only when the `studio`
+The stack uses ports 8200 (auth), 8300 (backend), 8400 (content lake), 8500 (the AI providers), 3500 (the Studio, built only when the `studio`
 journey runs) and 3100 (frontend), so it runs beside a dev setup on 3000 and 8000. `E2E_AUTH_PORT`, `E2E_API_PORT`,
-`E2E_SANITY_PORT`, `E2E_STUDIO_PORT` and `E2E_WEB_PORT` move them, so two runs can share a machine. The backend runs from `e2e/` with every setting given by `run.sh`: `backend/.env` is never read,
+`E2E_SANITY_PORT`, `E2E_AI_PORT`, `E2E_STUDIO_PORT` and `E2E_WEB_PORT` move them, so two runs can share a machine. The backend runs from `e2e/` with every setting given by `run.sh`: `backend/.env` is never read,
 so no real Supabase project, Sanity project, AI provider or email service is used.
 
 | Setting          | Default                                          |                                               |
@@ -86,3 +88,141 @@ so no real Supabase project, Sanity project, AI provider or email service is use
 
 The seeded people sign in with the password `Demo-pass-2026`, which exists only in the stand-in auth
 server. Voice input isn't covered (a headless browser has no microphone).
+
+## The AI providers
+
+`fake-ai.mjs` stands in for every provider the model router can use ([docs/ai-router.md](../docs/ai-router.md)). It
+answers each provider's endpoint in that provider's wire format, so the backend's real adapters, budgets, retries and
+fallbacks run against it unchanged. It runs no model and needs no network.
+
+| Provider      | Answers                                                                              | What `run.sh` gives the backend                                                         |
+| ------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| OpenAI        | `POST /openai/v1/responses`                                                          | `OPENAI_API_KEY=e2e-openai-key`, `OPENAI_BASE_URL`                                      |
+| Anthropic     | `POST /anthropic/v1/messages`                                                        | `ANTHROPIC_API_KEY=e2e-anthropic-key`, `ANTHROPIC_BASE_URL`                             |
+| Groq          | `POST /groq/openai/v1/chat/completions` and `POST /groq/openai/v1/audio/transcriptions` | `GROQ_API_KEY=e2e-groq-key`, `GROQ_BASE_URL`                                         |
+| Deepgram      | `POST /deepgram/v1/listen`                                                           | `DEEPGRAM_API_KEY=e2e-deepgram-key`, `DEEPGRAM_BASE_URL`                                |
+| ElevenLabs    | `POST /elevenlabs/v1/text-to-speech/{voice}`                                         | `ELEVENLABS_API_KEY=e2e-elevenlabs-key`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_BASE_URL`   |
+| xAI           | `POST /xai/v1/responses`                                                             | `XAI_API_KEY=e2e-xai-key`, `XAI_BASE_URL`. Its models are off in the registry: nothing is routed to it |
+| Google Gemini | `POST /gemini/v1beta/interactions`                                                   | `GEMINI_BASE_URL` and no key, so the admin page has a missing provider to show          |
+
+Each also answers the read its connection test makes (`GET …/models`; Deepgram's `GET /deepgram/v1/projects`). The
+keys are made up and valid only here. A request without its provider's key is answered 401 before any rule sees it.
+
+`run.sh` also sets `AI_CANDIDATE_DATA_PROVIDERS=openai,anthropic,groq,deepgram,elevenlabs`, `AI_PLATFORM_BUDGET_USD=5`,
+`AI_ATTEMPT_TIMEOUT_SECONDS=4` and `AI_ROUTER_DEADLINE_SECONDS=10` (a provider that hangs costs four seconds, and a
+fallback still fits in the ten a request may take), and two test settings that production ignores:
+`AI_TEST_ASSUMED_QUALITY=0.9` (a model counts as measured) and `AI_TEST_PROVIDER_PAUSE_SECONDS=0` (a provider that
+failed in one journey isn't paused for the next).
+
+`AI_PROVIDER` stays `mock`, so the AI features that existed before the router answer from their rules and never reach
+the stand-in. Only requests made through the router's contract do: `application.transcription`,
+`application.extraction`, `application.clarification`, `application.speech`, and `screening.suggestions` when it is
+asked for with `router.structured`.
+
+With no rule, a recording gets a fixed three-sentence transcript with word timings, a structured request gets the
+smallest object its schema allows (`{}` when it sent no schema), and a speech request gets a quarter of a second of
+silent MP3.
+
+### Rules
+
+`POST /__rules` with `{"rules": [...]}` replaces every rule and answers `{"rules": n}`. A field it doesn't know is a
+400 that lists the fields. The first rule that fits a request and has uses left answers it. `POST /__reset` removes
+the rules and empties the request log. `GET /__rules` shows the rules with what is `left` of each.
+
+| Field                  | What it does                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| `provider`             | Fits only requests to `openai`, `anthropic`, `groq`, `deepgram`, `elevenlabs`, `xai` or `gemini`          |
+| `kind`                 | Fits only `text`, `transcription`, `speech` or `connection` requests. Left out, the answer decides: `transcript` fits recordings, `audioBase64` speech, and `json`, `text`, `truncated` and `refusal` text. A rule with only `status`, `delayMs` or `raw` fits everything, connection tests included |
+| `match`                | Fits only requests whose address, body, system prompt or prompt contains this text (for Groq's Whisper, the form's fields) |
+| `times`                | How many requests it answers. Left out: every one                                                         |
+| `status`               | The HTTP status, 200 unless given. From 400 up the body is the provider's error envelope with its code for that status: 401 and 403 the key is refused, 402 the account can't pay, 429 a rate limit, 5xx a failure |
+| `code`                 | That error's code instead: `insufficient_quota` with 429 is a spend limit, which the router doesn't retry  |
+| `retryAfter`           | A `retry-after` header, in seconds                                                                        |
+| `delayMs`              | Wait this long before answering. More than 4000 is a timeout on this stack                                |
+| `transcript`           | Plain text, which gets even timings (320 ms a word, 400 ms between sentences), or `{segments: [{text, startMs, endMs, words: [{text, startMs, endMs}]}], durationMs?, language?}`, or `{words: [...]}` |
+| `json`                 | The model's structured answer                                                                             |
+| `text`                 | The model's text as it is, inside a valid response: `"not json"` is an answer that doesn't validate       |
+| `raw`, `contentType`   | The whole response body as it is: a response that isn't the provider's format                             |
+| `truncated`, `refusal` | `true`: the answer stops at its cap, or the model declines                                                |
+| `audioBase64`          | The audio a speech request gets                                                                           |
+
+```js
+const AI = process.env.E2E_AI_URL; // http://127.0.0.1:8500
+const rules = (...list) =>
+  fetch(`${AI}/__rules`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ rules: list }) });
+
+// What the applicant "said", and what the model "read" in it.
+await rules(
+  { transcript: "I ran the bar at Juniper for two years. I trained six new starters." },
+  { match: "You read a job applicant's own answer", json: { title: "Bar lead", years: 2 } },
+);
+await rules({ kind: "text", status: 500, times: 2 });               // the first route fails twice, the next one answers
+await rules({ kind: "text", status: 401, times: 1 });               // a refused key: asked once, then the next provider
+await rules({ kind: "text", delayMs: 6000, times: 1 });             // the first route hangs: given up after 4 s, the next answers
+await rules({ kind: "text", status: 429, retryAfter: 1, times: 1 }); // a rate limit: the same route again after a second
+await rules({ provider: "groq", status: 429, code: "insufficient_quota" }); // Groq's quota is used up: asked once, never again in that request
+await rules({ kind: "text", text: "not json at all" });             // no model gives a valid answer: invalid_output after 3 routes, 2 tries each
+await rules({ kind: "text", raw: "<html>502</html>", contentType: "text/html", times: 1 }); // a broken response, asked for once more
+await rules({ status: 503 });                                        // everything is down: provider_failed, and the manual way
+```
+
+### What was asked
+
+`GET /__requests` answers a list, oldest first, of every request since the last reset. `?provider=groq` and
+`?kind=text` narrow it. An empty list is the proof that nothing was sent.
+
+| Field                                         | What it is                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------- |
+| `n`, `at`                                     | Its number and time                                                       |
+| `provider`, `kind`, `method`, `path`, `model` | Who was asked for what                                                    |
+| `authorized`                                  | Whether the right made-up key came with it. The key itself is never kept  |
+| `bytes`                                       | The size of the request body                                              |
+| `status`                                      | What was answered; `null` when the backend hung up first                  |
+| `rule`                                        | The place in the list of the rule that answered, or `null` for the default |
+| `closed`                                      | `true` when the backend hung up before the answer: its timeout            |
+| text requests                                 | `system`, `prompt`, `schema`, `schemaName`, `maxOutputTokens`, `store`    |
+| recordings                                    | `language`, `audioBytes`, `contentType`, `options`                        |
+| speech                                        | `text`, `voice`, `outputFormat`                                           |
+
+### Which model is asked
+
+The router ranks routes by expected cost, so the order depends on the size of the request. On this stack a recording
+goes to Groq's `whisper-large-v3-turbo` first (then Groq's `whisper-large-v3` and Deepgram's `nova-3`; for a recording
+of a few seconds Deepgram comes second). A structured request goes to Groq's `openai/gpt-oss-20b` or OpenAI's
+`gpt-6-luna` first, with Anthropic's `claude-haiku-5-5` next. Speech has one route, ElevenLabs. One request tries
+three routes at most and each of them twice at most. So leave `provider` out of a rule that should fit whichever
+route comes first, and read `/__requests` to see who was asked. With the stack's settings,
+`python -m app.db.ai_router simulate --feature application.extraction` prints the order.
+
+### Running the budget out
+
+What Hirvello pays for the application tasks is one row of `ai_budget_periods`, which the API reads on every request.
+A journey changes it with `sql()`; nothing is restarted.
+
+```sql
+-- used up: every application.* request is refused as over_budget and nothing reaches the stand-in
+insert into ai_budget_periods (scope_key, period_start, period_end, spent_micros)
+values ('platform', date_trunc('month', now() at time zone 'utc') at time zone 'utc',
+        (date_trunc('month', now() at time zone 'utc') + interval '1 month') at time zone 'utc', 5000000)
+on conflict (scope_key, period_start) do update set spent_micros = 5000000;
+-- and back
+update ai_budget_periods set spent_micros = 0, reserved_micros = 0 where scope_key = 'platform';
+```
+
+5,000,000 millionths of a dollar is the $5 that `run.sh` sets. What an employer's workspace may spend
+(`screening.suggestions`) is its AI credits: [docs/billing.md](../docs/billing.md).
+
+### One request without a page
+
+`route_ai.py` makes the call the application flow makes, with made-up content, and prints what came back as one line
+of JSON: `ok`, `source`, `provider`, `model`, `code`, `reason`, `value`.
+
+```bash
+python route_ai.py structured --key a-new-key [--feature application.clarification] [--system TEXT] [--prompt TEXT]
+python route_ai.py transcribe --key a-new-key [--bytes 2048]
+python route_ai.py speak --key a-new-key [--text "Which shift did you lead?"]
+```
+
+It reads the settings `run.sh` exported, so a journey runs it from `e2e/`. It refuses to run in production or where
+a provider with a key would answer at its real address. The same key a second time answers `duplicate` and asks
+nothing.

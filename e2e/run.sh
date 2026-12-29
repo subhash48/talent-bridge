@@ -34,8 +34,9 @@ export PYTHONPATH="$ROOT/backend" DATABASE_URL="$E2E_DATABASE_URL" SUPABASE_URL=
   CONTACT_SUPPORT_EMAIL=support@hirvello.example
 # The AI providers' side (fake-ai.mjs, on E2E_AI_PORT, 8500 unless moved): every provider's address is the stand-in's
 # and every key is made up, valid only on this stack. Gemini gets no key (a provider the admin page shows as missing)
-# and xAI's models stay switched off in the registry. The rest are test settings, which production ignores: a model
-# counts as measured, a failing provider isn't paused, and one attempt gets 4 seconds of the 10 a request may take.
+# and xAI's models stay switched off in the registry. Two are test settings, which production ignores: a model counts
+# as measured, and a provider that failed isn't paused. The time limits are short so that a provider that hangs costs
+# a journey seconds: one attempt gets 4 of the 10 a request may take.
 AI_PORT="${E2E_AI_PORT:-8500}"
 unset GEMINI_API_KEY
 export E2E_AI_URL="http://127.0.0.1:$AI_PORT" FAKE_AI_PORT="$AI_PORT" \

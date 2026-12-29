@@ -109,6 +109,11 @@ is sent only when all of this is true: `AI_PLATFORM_BUDGET_USD` is set; a provid
 that provider is in `AI_CANDIDATE_DATA_PROVIDERS`; migration 031 is applied; and the model's quality on the task has
 been measured at or above the task's floor. Otherwise the answer is *unavailable* and the manual application works.
 
+Evidence mapping asked for through the contract (`screening.suggestions` with `router.structured`) doesn't read
+`AI_PROVIDER` either. It needs the same key, approval and measurement; the workspace's AI credits pay for it, and
+`AI_SPEND_CAP_USD` is held as well when it is set. The screening suggestions that exist today
+(`services/screening/runner.py`, through `structured.generate`) are an existing feature and follow `AI_PROVIDER`.
+
 ## Who pays, budgets and quotas
 
 | | Hirvello pays (`application.*`) | An account pays (everything else) |

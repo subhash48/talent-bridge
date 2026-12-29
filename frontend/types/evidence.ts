@@ -11,7 +11,7 @@ export type VerificationMethod = "reference" | "work_sample" | "credential_check
 
 export type RecordingState = "none" | "deleted" | "blind" | "not_shortlisted" | "can_request" | "requested" | "approved" | "declined" | "revoked" | "expired";
 
-export type Ownership = "individual" | "team" | "unknown";
+export type Ownership = "individual" | "team" | "both" | "unknown";
 
 export type EvidenceRow = {
   supportLevel: SupportLevel;

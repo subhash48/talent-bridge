@@ -399,10 +399,13 @@ function Source({ row, onPlayFrom }: { row: EvidenceRow; onPlayFrom?: (ms: numbe
             <dd className="min-w-0 break-words text-charcoal">{value}</dd>
           </div>
         ))}
-        <div className="flex flex-col sm:flex-row sm:gap-2">
-          <dt className="shrink-0 text-stone sm:w-44">Whose work</dt>
-          <dd className="min-w-0 text-charcoal">{OWNERSHIP_SHORT[row.ownership]}</dd>
-        </div>
+        {/* A bare mention describes no work, so there is nobody to say did it. */}
+        {row.supportLevel !== "mentioned_only" && (
+          <div className="flex flex-col sm:flex-row sm:gap-2">
+            <dt className="shrink-0 text-stone sm:w-44">Whose work</dt>
+            <dd className="min-w-0 text-charcoal">{OWNERSHIP_SHORT[row.ownership]}</dd>
+          </div>
+        )}
       </dl>
       {row.unresolvedGaps.length > 0 && (
         <ul className="mt-1 flex flex-col gap-0.5 text-[12.5px] text-charcoal">

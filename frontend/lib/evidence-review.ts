@@ -56,6 +56,7 @@ export function supportTone(level: string): "strong" | "some" | "none" {
 export const OWNERSHIP_SHORT: Record<Ownership, string> = {
   individual: "Their own part is stated",
   team: "A team's work; their own part isn't stated",
+  both: "Their own part and a team's are both described",
   unknown: "Who did it isn't stated",
 };
 

@@ -603,6 +603,10 @@ uses anything about a real person. Run on a developer's machine against a local 
 9. What `live-test` and `evaluate` spend isn't counted in `AI_PLATFORM_BUDGET_USD` or `AI_SPEND_CAP_USD`: `--max-usd`
    is their only limit. Check the provider's own usage page afterwards.
 10. To switch on a disabled model whose live test passed: `AI_ENABLED_MODELS=provider:model`, then `evaluate` it.
+11. A measurement counts in the database it was recorded in. Production sends an application task to a model only
+    when a `live` measurement is in production's own database, so going live ends with the same `evaluate` command
+    run with production's settings. That writes rows to production and makes paid requests: it needs the owner's
+    explicit approval for that run, like anything else done against production.
 
 A run against the stand-in or with injected fixtures prints `STAND-IN` or `FIXTURE` instead of `LIVE`, and says that
 it is not a live result.

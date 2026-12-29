@@ -153,6 +153,9 @@ Set on each platform per environment. *Secret* means it must never reach a brows
 | `ASHBY_API_KEY`, `ASHBY_WEBHOOK_SECRET` | yes | unset, or a sandbox | production's |
 | `ASHBY_SYNC_INVITE_MAX_AGE_DAYS`, `ASHBY_STAGE_TITLE_MAP` | | – | as needed |
 | `ENABLE_ASHBY_DEMO` | | unset (ignored in production mode) | unset |
+| `VIDEO_APPLICATIONS_ENABLED` | | `true` once its bucket is made, to test it | `false` until the owner approves the steps in [video-applications.md](video-applications.md#going-live-the-owners-decisions-in-this-order) |
+| `MEDIA_STORAGE`, `MEDIA_BUCKET` | | `supabase`, staging's own private bucket | `supabase` and `application-media` (`local` is never used in production: the feature stays off) |
+| `MEDIA_MAX_SECONDS`, `MEDIA_MAX_*_MB`, `MEDIA_RETENTION_DAYS`, `SUBMISSION_RETENTION_DAYS`, `DRAFT_RETENTION_DAYS`, `ORPHAN_UPLOAD_HOURS`, `MEDIA_GRANT_DAYS` | | as production | the defaults until the owner decides otherwise |
 | `JOB_FEED_REFRESH_MINUTES`, `AUDIT_RETENTION_DAYS` | | as production | as needed |
 | `BILLING_ENFORCED` | | `false` until billing is validated, then `true` to test enforcement | `false` until the owner approves ([billing.md](billing.md)) |
 | `STRIPE_SECRET_KEY` | yes | a Stripe **test-mode** restricted key (`rk_test_…`) | unset until the owner approves payments |

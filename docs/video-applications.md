@@ -1,0 +1,215 @@
+# Applying by describing your experience
+
+A candidate can apply to a job by describing work they have done: a short video, a voice recording or a written
+answer, beside the résumé form, which stays. Hirvello turns the answer into work examples the candidate checks and
+corrects, asks at most three short follow-up questions about facts the answer left out, and freezes what they send.
+Recruiters review that material against the job's approved criteria without watching anything: recordings stay
+closed unless a person shortlists the applicant, a recruiter asks, and the candidate agrees.
+
+Interviewing is a separate, later step. Nothing here is an interview, a test or a quiz, and nothing in it rates how a
+person speaks, looks or sounds.
+
+Code: `backend/app/services/intake/` (drafts, media, the reading pipeline, follow-up questions, submission, access to
+recordings, retention), `backend/app/services/evidence/support.py` (how a statement supports a criterion),
+`backend/app/services/screening/evidence.py` (the recruiter's view), `backend/app/integrations/media_storage.py`,
+`backend/app/db/media.py` (the operators' command line); `frontend/components/apply/`, `components/media/`,
+`components/screening/{EvidenceReview,CompareView,GuidedSwitch}.tsx`, `components/candidate/{SubmissionCard,
+CareerExamples}.tsx`, `lib/{intake,recording,evidence-review}.ts`. Migration `032_guided_applications.sql`.
+
+## Switching it on
+
+Off by default. With it off no route offers it, no job shows it, and nothing changes for anyone.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `VIDEO_APPLICATIONS_ENABLED` | `false` | The feature as a whole. Server only. |
+| `MEDIA_STORAGE` | `local` | Where recordings are kept: `local` (a folder; development, tests, e2e; never in production) or `supabase` (a private bucket). |
+| `MEDIA_STORAGE_DIR` | `./media_storage` | The folder, for `local`. |
+| `MEDIA_BUCKET` | `application-media` | The private bucket, for `supabase`. Reached with `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the backend only. |
+| `MEDIA_MAX_SECONDS`, `MEDIA_MAX_VIDEO_MB`, `MEDIA_MAX_AUDIO_MB` | 180, 60, 12 | Limits on one recording. |
+| `MEDIA_RETENTION_DAYS`, `SUBMISSION_RETENTION_DAYS`, `DRAFT_RETENTION_DAYS`, `ORPHAN_UPLOAD_HOURS`, `MEDIA_GRANT_DAYS` | 180, 730, 14, 24, 14 | Retention and how long a candidate's approval lasts (below). |
+
+It is on (`settings.guided_applications_on`) when the flag is true and a store is usable: `supabase` with its
+settings, or `local` outside production. `python -m app.db.media status` says which.
+
+Per job, a recruiter turns it on in Screening ("Applicants can describe their experience"), and only once the job's
+criteria are approved: the switch waits for them, because every applicant to a job version is read against the same
+approved criteria. API: `PUT /jobs/{id}/guided-applications {"enabled": true}`.
+
+The AI steps (turning a recording into text, reading examples out of an answer, wording a follow-up question) go
+through the model router (`docs/ai-router.md`). When no provider qualifies (none configured, the budget spent, every
+route failed, an answer that doesn't check out), the candidate is told plainly and adds their examples themselves:
+the application never depends on a model.
+
+### Going live (the owner's decisions, in this order)
+
+1. Migration 031 (the router's ledger), then 032, on the environment's database.
+2. `MEDIA_STORAGE=supabase` and `python -m app.db.media ensure-bucket` (creates the bucket, private).
+3. A provider for transcription and for structured reading, approved for applicant data
+   (`AI_CANDIDATE_DATA_PROVIDERS`), with a live quality measurement recorded (`docs/ai-router.md`, live-test checklist).
+4. The retention periods agreed (they are hiring records: the employer's and the law's to say), and
+   `python -m app.db.media sweep` on a scheduler.
+5. The consent and retention wording read by whoever answers for privacy. Its version is `CONSENT_VERSION` in
+   `services/intake/drafts.py`; every draft and approval records the version it was given under.
+6. `VIDEO_APPLICATIONS_ENABLED=true` on the API, then one job switched on.
+
+### Rollback
+
+Set `VIDEO_APPLICATIONS_ENABLED=false`: the next request offers nothing, the candidate routes answer 404, and the
+résumé form is what every job shows. Applications already sent stay ordinary applications in the pipeline, with
+their frozen material. Migration 032 is additive (new tables, new nullable columns, one column with a default) and
+needs no reversal; removing it later is an expand-and-contract change of its own.
+
+## The candidate's side
+
+1. **Choose how to apply**: a short video, a voice recording, a written answer, or the résumé form. A résumé is
+   optional with the first three. Consents are separate and explicit: having the answer read with the help of an AI
+   service (always), being recorded (video and voice), and, later and only if asked, sharing the recording with an
+   employer. "What happens to my answer" explains processing, who sees what and how long things are kept.
+2. **Record or write.** The camera or microphone starts only when asked for. A live preview (muted), a timer
+   against the limit, stop, play back, record again, cancel. A refused permission says how to allow it and offers
+   another way to answer. Nothing is uploaded until "Use this recording".
+3. **Upload.** In 2 MiB parts, each retried up to five times with a growing wait; offline is said plainly and the
+   recording kept in the page for Try again. The server checks each file's real type from its first bytes, its size
+   and its duration from the container, and that it belongs to this candidate and draft.
+4. **Reading.** The recording becomes text with timestamps; work examples are read from it into typed fields (title,
+   role, employer, period, situation, what they did themselves, tools, result, how it was measured, a link). Every
+   example must quote the answer exactly; anything that doesn't is dropped and the page says how many were. The
+   answer reaches the model fenced as data, never as instructions. Progress is shown; a refresh, a second tab or a
+   double click doesn't start a second reading.
+5. **Follow-up questions**: zero to three, one at a time, only for a missing fact the job needs: their own part in
+   work credited to a team, or how a stated result was measured. Skip, "I don't know or can't share" and a typed
+   reply are all fine; nothing is guessed in their place, and a question they declined isn't asked again, in this
+   application or a later one. A model may only reword a question; a wording that asks for numbers, quizzes, or
+   touches anything personal is refused and the plain question stands.
+6. **Check what will be sent.** Every field says whose words it is (from the answer, a reply, typed by them, from
+   their career profile). A correction keeps what was read beside it, with "Put it back". Examples can be left out,
+   added by hand, or the whole answer skipped in favour of filling in examples by hand.
+7. **Send.** Needs a tick that they checked the details. Sending twice (a double click, two tabs, a retry) makes one
+   application. What was sent is frozen as a versioned snapshot; the candidate portal shows exactly that, its status,
+   and lets them withdraw it or delete their recording.
+
+Drafts live on the server (one per candidate and job), save as they type, when the page is hidden, and when the
+connection comes back, and open where they were left. A **career profile** keeps the examples a candidate confirmed
+in earlier applications; a later application offers to start from it, brings in the examples that relate to the job
+already ticked, and asks only for what is still missing. It is theirs alone to change or delete.
+
+## Evidence
+
+Read by fixed rules (`services/evidence/support.py`), against the job's approved criteria version, the same for
+every applicant to that version. A row per criterion (`application_evidence`):
+
+| Field | |
+| --- | --- |
+| `criterion_id`, `criteria_version_id`, `position` | which requirement, in which approved version |
+| `statement`, `context`, `individual_action`, `tools`, `outcome`, `metric` | the candidate's own account, as sent; nullable |
+| `source_type`, `source_id` | transcript, typed answer, a reply to a question, an entry they typed, a résumé, accepted material |
+| `excerpt`, `span_start`/`span_end` or `document_location`, `t_start_ms`/`t_end_ms` | the exact passage, where it is, and when in the recording |
+| `candidate_corrected`, `unresolved_gaps` | whether they corrected it before sending; what is still not stated |
+| `support_level`, `mapped_by`, `match` | below; `rules` or `ai` |
+
+Support levels, in words, never a score: **no information** (unknown, not a no), **mentioned only**, **described
+with an example**, **artifact supplied** (a link alone doesn't show who made the work), **independently verified**.
+The last exists only as a row in `evidence_verifications`, recorded by an authorised reviewer with how they checked.
+A row can't claim it, and the database refuses an excerpt without a source or a "no information" row with one.
+
+The rules: a recognised skill counts only where it is named; other words also count in another form ("cache" for
+Caching). A list of tools or skills is a mention. A concrete example supports what it shows. So a résumé that lists
+Redis four times is "mentioned only"; "I added Redis caching and median latency went from 500 ms to 300 ms" shows
+caching and Redis with their own part, the team's result and the measurement told apart, self-reported; a caching
+example that never says "Redis" supports Caching and leaves Redis at no information. Counts of words, prestige of a
+college or an employer's name decide nothing. A model may suggest a mapping; a suggestion is labelled as one, and
+its citation is checked against the frozen material before it is kept.
+
+## The recruiter's side
+
+Screening (`/recruiter/screening`): the queue per job with filters by support per criterion, shortlisted, decision,
+flags, assignment and dates; earliest first, never ordered by merit. An application shows the criteria with their
+support and sources (expandable, no recording needed), the examples as sent with corrections marked, the transcript
+with cited passages highlighted, notes, decisions and the stage history. Compare puts up to four applicants side by
+side, criterion by criterion. Shortlisting is a person's decision and moves no stage. In blind review, names, contact
+details, links and addresses are withheld from every excerpt by the server, and recordings stay closed.
+
+## Recordings: who can open one
+
+Raw media is closed by default. Playback needs all of these, checked by the server on every request:
+
+1. the job's company is the recruiter's, and the application is active (not withdrawn or archived);
+2. a person shortlisted the applicant (`not_shortlisted`);
+3. a recruiter asked, with a reason (at most three requests per application) (`not_approved` until answered);
+4. the candidate approved, with their sharing consent recorded (`declined`), and hasn't taken it back (`revoked`);
+5. the approval is within its time (`expired`, `MEDIA_GRANT_DAYS`), blind review is off (`blind_review`), and the
+   recording exists (`deleted`).
+
+A refusal is 403 `recording_not_available` with the reason; another company gets 404. A recording is served only by
+the API, in ranges, `Cache-Control: no-store, private`, with no link, no download button, no thumbnail and no export.
+There are no public objects and no signed URLs. Requests, approvals, refusals, views, revocations, expiries and
+deletions are in the audit trail (`media.*`), with who did them. Logs and the AI usage ledger carry ids only: never a
+candidate's words, a recording, a key or a storage address.
+
+## Retention
+
+`python -m app.db.media sweep` (run it on a scheduler; nothing runs on its own):
+
+| What | Deleted |
+| --- | --- |
+| an upload that never finished | after `ORPHAN_UPLOAD_HOURS` |
+| a draft never sent, with its recordings | `DRAFT_RETENTION_DAYS` after its last change |
+| a recording | `MEDIA_RETENTION_DAYS` after the application was sent |
+| what was sent (the answer, the transcript, excerpts) | `SUBMISSION_RETENTION_DAYS` after; the application and its decisions stay |
+| an approval to open a recording | on its date |
+| a file in the store no record names | at once, unless that is most of the store (then it stops and says so) |
+
+`hold <application id> --reason …` keeps an application's recording and submission past their dates until
+`release <application id>`; a held recording still can't be opened. A candidate can delete their own recording at any
+time; the written evidence stays. Every deletion is audited by `system` with the reason, never the content.
+
+## Storage
+
+`local` keeps `<root>/<candidate id>/<media id>` (with `.part-NNNNN` files while uploading). `supabase` keeps each
+recording as the parts it arrived in plus a small index, so nothing depends on large single uploads or ranged
+downloads. Its requests, from Supabase's Storage API reference, read on 2026-12-28:
+
+| Request | Used for | Source |
+| --- | --- | --- |
+| `POST /storage/v1/object/{bucket}/{name}`, `x-upsert: true` | write a part (a resend replaces it) | [upload a new object](https://supabase.com/docs/reference/self-hosting-storage/upload-a-new-object), [standard uploads](https://supabase.com/docs/guides/storage/uploads/standard-uploads) |
+| `GET /storage/v1/object/authenticated/{bucket}/{name}` | read a part or the index | [retrieve an object](https://supabase.com/docs/reference/self-hosting-storage/retrieve-an-object), [downloads](https://supabase.com/docs/guides/storage/serving/downloads) |
+| `DELETE /storage/v1/object/{bucket}` with `{"prefixes": [...]}` | delete a recording | [delete multiple objects](https://supabase.com/docs/reference/self-hosting-storage/delete-multiple-objects) |
+| `POST /storage/v1/object/list/{bucket}` | the sweep's listing | [search for objects under a prefix](https://supabase.com/docs/reference/self-hosting-storage/search-for-objects-under-a-prefix) |
+| `GET /storage/v1/bucket/{bucket}`, `POST /storage/v1/bucket` (`public: false`) | `ensure-bucket` | [get details of a bucket](https://supabase.com/docs/reference/self-hosting-storage/get-details-of-a-bucket), [create a bucket](https://supabase.com/docs/reference/self-hosting-storage/create-a-bucket) |
+
+Keys: `apikey` with the project's secret key, and `Authorization: Bearer` too for a legacy `service_role` JWT
+([API keys](https://supabase.com/docs/guides/api/api-keys)). **Not yet run against a live project**: the tests run
+these requests against a stand-in.
+
+## Who pays
+
+Candidates never pay to apply. The four AI steps (`application.transcription`, `.extraction`, `.clarification`,
+`.speech`) are paid by Hirvello's platform budget (`backend/app/billing/catalog.py`), never by the candidate or the
+employer, and a plan never changes how an application is read or what counts as evidence.
+
+## Tests
+
+- Backend: `tests/test_intake*.py`, `test_evidence_review.py`, `test_evidence_support.py`, `test_screening.py`; the
+  access rules are in the security suite (`tests/SECURITY_SUITE.txt`).
+- Frontend: `tests/intake.test.mjs`, `recording.test.mjs`, `evidence-review.test.mjs`, `security-headers.test.mjs`.
+- Browser: `bash e2e/run.sh applicationDesktop applicationPhone` (`e2e/application-journeys.mjs`), against the AI
+  stand-in (`e2e/fake-ai.mjs`) and a fake camera. The desktop pass (1440 px) goes from a recruiter creating the job to
+  a candidate's recording, questions, corrections and sending, then the evidence, the recording gate (refused,
+  asked, approved, played, taken back), the audit trail and usage. The phone pass (390 px, touch) covers a refused
+  camera, a written answer, drafts on another device, a spent budget, a refused key, malformed AI answers, an
+  instruction hidden in an answer, skipped questions, repeated sends, withdrawal, a voice answer through a dropped
+  connection, an approval that expires, deleting a recording, the career profile, a second applicant, other
+  companies refused, spoofed plan fields ignored and the retention sweep with a hold. Stand-in results, not live
+  provider results.
+
+## Known limits
+
+- "3+ years of …" criteria show the example that describes the work; years are counted only from a résumé.
+- A recording isn't kept in the browser: a refresh during an upload means recording again.
+- A fragmented MP4 without a duration in its header keeps the length the browser declared (the size cap still
+  bounds it, and the transcript's length is checked again).
+- A recording open in a recruiter's page keeps playing until the page next checks (within about 30 seconds) after
+  the candidate takes their approval back; the next range request is refused at once.
+- Reading runs in the API process; a reading interrupted by a restart is picked up again after four minutes.
+- After withdrawing, a candidate can't apply to the same job again.

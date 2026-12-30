@@ -44,7 +44,7 @@ python scripts/ci/live_checks.py --tier staging --web https://staging.hirvello.c
 | Level | Where | Covers |
 | --- | --- | --- |
 | Unit and API | `backend/tests` (about 60 files), `frontend/tests`, `studio/tests` | every API route's behaviour, roles and refusals, services, AI on the mock provider, website helpers, Studio schemas |
-| Security suite | `backend/tests/SECURITY_SUITE.txt` | sign-in (Supabase JWTs, Google identity), sign-up, roles and escalation, tenant isolation between workspaces, candidates' own data only, audit trail, screening fairness, uploads, rate limits, what public routes expose |
+| Security suite | `backend/tests/SECURITY_SUITE.txt` | sign-in (Supabase JWTs, Google identity), sign-up, roles and escalation, tenant isolation between workspaces, candidates' own data only, audit trail, screening fairness, uploads, rate limits, what public routes expose, guided applications (drafts, recordings and who may open one, retention, evidence), the model router's budgets and its admin page |
 | Row-level security | `backend/tests/test_rls.py` | every table has RLS; Supabase's `anon` and `authenticated` roles read, change and insert nothing; no unexpected policies, views or functions |
 | Database | `scripts/ci/db_validate.py`, `test_migrations.py` | every migration from empty, the upgrade path from the released schema with data, integrity |
 | End to end | `e2e/` ([README](../e2e/README.md)) | the journeys in a real browser on the whole stack: sign-up, sign-in and reset, applying, both workspaces, Simple Hire, the job board, Copilot, screening, gigs, access control (requests across accounts and workspaces that must be refused), accessibility (axe), the Marketing Studio's publishing |

@@ -12,7 +12,7 @@ Everything below lives in code. Change it there, not per page:
 | Colour, shadow and motion tokens, light and dark | `frontend/app/globals.css` |
 | Typefaces (DM Sans; Playfair Display Italic for accent words) | `frontend/app/fonts.ts`, `frontend/components/site/AccentText.tsx` |
 | Logo (the slanted H) | `frontend/components/shared/HirvelloLogo.tsx`, `frontend/app/icon.svg` |
-| Bobby (the glossy teal orb) | `frontend/components/bobby/` and `frontend/public/bobby/` |
+| Bobby (the glossy royal-blue orb) | `frontend/components/bobby/` and `frontend/public/bobby/` |
 | Buttons | `frontend/components/ui/Button.tsx` |
 | Website section anatomy | `frontend/components/site/SectionIntro.tsx` |
 | Drawn product screens (illustrative) | `frontend/components/site/home/walkthrough/AppWindow.tsx` |
@@ -200,6 +200,7 @@ the hero's demo are initials with invented names, never photographs.
 
 ## Bobby
 
-The glossy teal orb (`public/bobby/bobby-{96,160,480}.webp`, recoloured from the original orb) with two glowing eyes
+The glossy royal-blue orb (`public/bobby/bobby-{96,160,480}.webp`, its hue turned from the original teal onto the
+brand blue #0F4BA3, about 22° in HSV, so its highlights and depth stay as drawn) with two glowing eyes in a pale blue
 drawn in CSS. `Bobby` for a large Bobby (the closing panel), `BobbyAvatar` beside his words. States: idle,
 thinking, speaking. Decorative unless given a `label`.

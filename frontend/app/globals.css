@@ -76,9 +76,11 @@
   --color-highlight: #c8502a;
   --color-on-highlight: #fff7f3;
 
-  --color-success: #1d7a55;
-  --color-caution: #8f5800;
-  --color-danger: #bf2f2b;
+  /* States: always with words or an icon. Each reads at 4.5:1 or better on the background and on a tint of itself up
+     to 15% (a status chip), which is why they are a shade deeper than the first palette's. */
+  --color-success: #176e4d;
+  --color-caution: #875300;
+  --color-danger: #b42a27;
   --color-ai: #08636c;
 
   --shadow-soft: 0 1px 2px rgb(11 21 25 / 0.04), 0 10px 28px -18px rgb(11 21 25 / 0.16);

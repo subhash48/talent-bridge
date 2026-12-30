@@ -43,12 +43,12 @@ export default function OpenGraphImage() {
             justifyContent: "center",
             gap: 34,
             marginRight: 40,
-            backgroundImage: "radial-gradient(circle at 34% 28%, #c8ecfb 0%, #3a9fd0 26%, #0b5d85 62%, #062f45 100%)",
-            boxShadow: "0 40px 80px -30px rgba(8,70,100,0.6)",
+            backgroundImage: "radial-gradient(circle at 34% 28%, #cfe0fb 0%, #3d7fd6 26%, #0f4ba3 62%, #092344 100%)",
+            boxShadow: "0 40px 80px -30px rgba(9,35,68,0.6)",
           }}
         >
-          <div style={{ width: 26, height: 62, borderRadius: 99, backgroundColor: "#f4fefe", boxShadow: "0 0 24px #a0f5fa" }} />
-          <div style={{ width: 26, height: 62, borderRadius: 99, backgroundColor: "#f4fefe", boxShadow: "0 0 24px #a0f5fa" }} />
+          <div style={{ width: 26, height: 62, borderRadius: 99, backgroundColor: "#f6faff", boxShadow: "0 0 24px #bcd6ff" }} />
+          <div style={{ width: 26, height: 62, borderRadius: 99, backgroundColor: "#f6faff", boxShadow: "0 0 24px #bcd6ff" }} />
         </div>
       </div>
     ),

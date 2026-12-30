@@ -45,5 +45,7 @@ Frame by frame against the reference at 1920 × 1080 (1.5, 4.23, 7.23 and 8.6 s)
 wide, light and dark. At every size the cards stay clear of the headline, the line and the buttons (the e2e journey now
 checks six moments of the loop).
 
-Local checks, see the pull request or the final summary for the run: lint, typecheck, website, Studio and backend unit
-tests, and the critical e2e journeys.
+Local checks on 9b55d99 (2026-12-30): `npm run lint` and `npm run typecheck` passed; `npm run test:unit` passed (website
+211/211, Studio 61/61, backend 1428 passed and 23 skipped); `npm run test:e2e` (the critical journeys, on a throwaway
+Postgres) passed 993/993 checks. Not run: the integration, database and security suites (no backend, database or auth
+change), Firefox and WebKit, actionlint and gitleaks.

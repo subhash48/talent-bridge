@@ -10,7 +10,7 @@ Everything below lives in code. Change it there, not per page:
 | What | Where |
 | --- | --- |
 | Colour, shadow and motion tokens, light and dark | `frontend/app/globals.css` |
-| Typeface | `frontend/app/fonts.ts` |
+| Typefaces (DM Sans; Playfair Display Italic for accent words) | `frontend/app/fonts.ts`, `frontend/components/site/AccentText.tsx` |
 | Logo (the slanted H) | `frontend/components/shared/HirvelloLogo.tsx`, `frontend/app/icon.svg` |
 | Bobby (the glossy teal orb) | `frontend/components/bobby/` and `frontend/public/bobby/` |
 | Buttons | `frontend/components/ui/Button.tsx` |
@@ -20,57 +20,67 @@ Everything below lives in code. Change it there, not per page:
 
 ## Colour
 
-The approved palette, as tokens: since 2026-12-30 the owner's light-blue palette (#F0F8FF, #CAE9F5, #AFDCEB,
-#ADD8E6, #86C5D8) for pages, tints and highlights, with a deep blue of the same hue for actions and emphasis. Components use the token names (`bg-brand`, `text-ink`, `border-border`…), never hex
-values, so the dark theme and any future change follow automatically.
+The approved palette, as tokens: since 2026-12-30 the skyline hero's blues and navies (the reference video
+`Hirvello-Skyline-Blue.mp4`), with no green or teal. Royal blue for actions, blue ink for links and the logo, steel blue
+for a headline's accent words, deep navy for the dark panels. Components use the token names (`bg-brand`, `text-ink`,
+`border-border`…), never hex values, so the dark theme and any future change follow automatically.
 
 | Token | Light | Use |
 | --- | --- | --- |
-| `mist` | `#E3F2FA` | The website's page colour (pale blue). Not for product screens. |
-| `mist-deep` | `#CAE9F5` | A tinted frame on the mist (the walkthrough's window frame). |
-| `ice` | `#F0F8FF` | The home page's page colour: a lighter mist (`home-sky`). At night, the same as the mist. |
-| `canvas` | `#F2F7FA` | Product screens' page: portals, workspaces, dashboards. Neutral on purpose. |
+| `mist` | `#E8F2FE` | The website's page colour (pale blue). Not for product screens. |
+| `mist-deep` | `#D3E4FA` | A tinted frame on the mist (the walkthrough's window frame). |
+| `ice` | `#F3F9FF` | The home page's page colour: a lighter mist (`home-sky`). At night, the same as the mist. |
+| `canvas` | `#F1F5F9` | Product screens' page: portals, workspaces, dashboards. Neutral on purpose. |
 | `surface`, `surface-raised`, `overlay` | `#FBFDFF`, `#FDFEFF` | Cards, panels, menus and dialogs. Never pure white over large areas. |
-| `ink` | `#0B1519` | Primary text, headlines. |
-| `charcoal` | `#384E57` | Secondary text, body copy on the website. |
-| `stone` | `#4C626C` | Supporting text (5.6:1 on the mist). |
-| `faint` | `#56707C` | The quietest readable label (4.6:1 on the mist). |
-| `slate` | `#657E95` | Icons and large type only (3.7:1: too faint for small text). |
-| `line` | `#98ADB5` | Fine rules, inactive progress dashes. Never text. |
-| `brand` | `#0B5D85` | Deep blue: primary buttons and fills. White on it is 7.2:1. |
-| `brand-ink` | `#0B5D85` | Blue text: links, a headline's second line, numbers, eyebrows. |
-| `brand-deep` | `#0B3349` | The one deep blue panel a section may have (Meet Bobby's activity panel, the closing call to action). |
-| `accent`, `accent-soft` | `#0B5D85`, `#D8ECF7` | Focus rings, selected states, pale blue tints. |
-| `hero-tone` (a scope) | `#44728C`; `brand-ink` `#3F6C85` | The muted blue for the home page's header and hero: `brand`, `accent` and `brand-ink` inside it. White on it is 5.2:1; `brand-ink` is 5.3:1 on the ice. Light theme only. |
-| `sky`, `sky-deep` | `#ADD8E6`, `#86C5D8` | Secondary blue: tints, diagram accents, the closing panel's accent text. |
+| `ink` | `#0B2141` | Primary text, headlines (14.2:1 on the mist). |
+| `charcoal` | `#354B60` | Secondary text, body copy on the website (8.0:1). |
+| `stone` | `#45596F` | Supporting text (6.4:1 on the mist). |
+| `faint` | `#55697F` | The quietest readable label (5.0:1 on the mist). |
+| `slate` | `#6A7F98` | Icons and large type only (3.6:1: too faint for small text). |
+| `line` | `#9DB0C6` | Fine rules, inactive progress dashes. Never text. |
+| `brand` | `#0F4BA3` | Royal blue: primary buttons and fills (Get started). White on it is 8.2:1. |
+| `brand-ink` | `#165BBD` | Blue text: links, numbers, eyebrows, the logo's H (5.7:1 on the mist). |
+| `brand-deep` | `#092344` | Deep navy: My Hirvello in the header, and the one dark panel a section may have (Meet Bobby's activity panel). |
+| `accent`, `accent-soft` | `#1B5080`, `#DCE8FA` | Steel blue: a headline's accent words (in Playfair Display Italic), focus rings, selected states; pale blue tints. |
+| `sky`, `sky-deep` | `#C7DAF4`, `#8FB2E3` | Secondary blue: tints, chips, diagram accents. On the navy panels, `#B3CDF2` is the accent text. |
 | `border`, `border-strong` | ink at 10% / 18% | Hairlines. |
 | `success`, `caution`, `danger` | `#176E4D`, `#875300`, `#B42A27` | Status, always paired with words; 4.5:1 or better on a tint of itself up to 15%. |
 | `highlight` | `#C8502A` | Unread or urgent, as a dot or a small badge. |
+
+`hero-tone` is no longer a colour of its own: the home page's header and hero use the same blues as the rest of the
+site. The class stays on them as the hook for Design & Branding's Hero colour (default `#0F4BA3`, which changes
+nothing). The hero's sky (`hero-sky`) is a pale gradient, `#F4F9FE` to `#DAEEFE`, fading into the skyline picture.
 
 Rules:
 
 - **Website pages sit on the mist** (`sky-backdrop`), the home page on the ice (`home-sky`, which turns the mist to ice
   inside it, so the header's bar matches). **Product screens sit on the canvas** (`app-backdrop`) with near-white
   surfaces: dense work reads better without a coloured page.
-- **One deep blue panel per section at most.** No full-page gradients. The only gradients are `brand-backdrop` (sign-in
-  panel, closing call to action), Bobby's orb, and the primary button's faint top light.
+- **One deep navy panel per section at most.** No full-page gradients. The only gradients are the hero's sky,
+  `brand-backdrop` (sign-in panel, closing call to action: `#0F4BA3` to `#092344`), Bobby's orb, and the primary
+  button's faint top light.
 - Small text that has to be read uses `ink`, `charcoal`, `stone` or `faint`; all meet WCAG AA on the mist, the canvas
   and surfaces, in both themes.
-- Dark mode is the same tokens re-mixed (`[data-theme="dark"]`). Don't hard-code colours that must change at night; if a
-  panel is deliberately dark in both themes (Meet Bobby's), its text colours may be fixed.
+- Dark mode is the same tokens re-mixed (`[data-theme="dark"]`: a navy-black `#08121F` canvas, `#0A1628` mist, blues
+  lifted to `#8DB5F5`). Don't hard-code colours that must change at night; if a panel is deliberately dark in both
+  themes (Meet Bobby's), its text colours may be fixed.
 
 ## Type
 
-Inter, variable, with the optical-size axis: large headlines get Inter's display cut automatically. One family
-everywhere.
+DM Sans (`app/fonts.ts`, `--font-hirvello`), one family everywhere, at its default text cut (no optical-size axis: the
+approved headline is the regular cut, not the condensed display one). A headline's accent words, and only those, are
+Playfair Display Italic (`--font-playfair`, Tailwind `font-serif`), in steel blue, through `AccentText` (the Marketing
+Studio's "Words in blue italics").
 
-- **Regular weight (400) for headlines**, tracked tight: hero `-0.036em`, section headlines `-0.04em`. Medium (500) for
-  buttons, nav and emphasis in product screens. Semibold sparingly in dense product UI; never bold display type on
-  the website.
+- **Regular weight (400) for headlines**, tracked tight: hero `-0.012em`, section headlines `-0.04em`. Medium (500) for
+  buttons and emphasis in product screens. Semibold for the logo's wordmark and sparingly in dense product UI; never
+  bold display type on the website.
 - The root is **15px** (`html { font-size: 93.75% }`). Write sizes in **rem** (`text-[1.0625rem]`) so they follow it;
   labels of 13px and below stay in px (`text-[12px]`) so they never shrink below what's readable. 12px is the floor.
-- Website scale (at 1440px): hero 80px, section headline 58px (`sectionTitle`), FAQ / footer invitation 45px, lede
-  20px, intro paragraphs 16px, body 15px, eyebrows 13px, panel labels 11px capitals tracked `0.14em`.
+- The home hero is sized in the reference's own pixels (`--ref-px`, one 1920-wide frame's pixel, never above 1.25px):
+  headline 87, line 28, buttons 64 tall, header 122 tall. Below 1024px it falls back to rem and `clamp()`.
+- Website scale (at 1440px): section headline 58px (`sectionTitle`), FAQ / footer invitation 45px, intro paragraphs
+  16px, body 15px, eyebrows 13px, panel labels 11px capitals tracked `0.14em`.
 - Product screens: page titles 22–30px, body 14–15px, table text 13–14px.
 
 ## Layout
@@ -142,7 +152,7 @@ CSS first. The marketing root (`.cms-site`) carries Design & Branding's settings
 
 Rules: only `opacity`, `transform`, `clip-path` and stroke offsets move (no layout shift); a card (`sky-card`) fades in
 where it stands, since moving whole cards as a page loads blocked it in the lab; no scroll hijacking, no
-parallax on text, no new loops (Bobby and the hero's demo are the only ones); every motion has a still equivalent; content changes
+parallax on text, no new loops (Bobby, the hero's demo and its circling cards are the only ones); every motion has a still equivalent; content changes
 never need a motion change.
 
 **The evidence demo** (`components/site/evidence/`, `lib/evidence-demo.ts`) is the site's signature piece. One
@@ -151,18 +161,23 @@ five words. Hirvello's reading follows: it quotes the résumé lines, uses the p
 built-in sample was run through the backend's evidence engine), and never shows a score. It plays once when seen, then
 rests on Hirvello's reading. With reduced motion it simply shows that reading.
 
-The home page hero's laptop plays a 20-second product demo on its display, and only the display moves: the laptop,
-the cup and the page stay still, and nothing in the hero animates in. The demo shows the recruiter workspace as it is
-(each step is mapped to its code in `media/hero-demo/README.md`, which also says how to render it). It is silent and
-looping, fetched only after the page has loaded and when the laptop is in view, paused off screen, and the button
-under the laptop pauses it until it's played again (WCAG 2.2.2). With reduced motion or Save-Data there is no video at
-all: the picture of its first frame stays.
+The home page hero (since 2026-12-30, from the reference video `Hirvello-Skyline-Blue.mp4`) is a centred headline,
+line and two buttons over a silver laptop, on a pale sky that fades into a blue New York skyline. The laptop's display
+plays a 10-second product demo (`media/hero-demo/README.md` says what it shows and how to render it), and three white
+cards (94% match, Shortlisted, Interview set) come out of the screen, circle the laptop clockwise on an ellipse and go
+back in, every ten seconds (`components/site/home/HeroOrbit.tsx`, with `motion`). The cards keep the video's own time,
+so they stay in step with the demo and stop when it's paused; they stay upright and never cover the headline or the
+buttons (the e2e journey checks this). The demo is silent and looping, fetched only after the page has loaded and when
+the laptop is in view, paused off screen, and the button in the display's corner pauses demo and cards together until
+they're played again (WCAG 2.2.2). With reduced motion or Save-Data there is no video and no cards: the picture of the
+demo's first frame stays.
 
 ## Photography
 
 Real photographs, never generated people, and only where the approved design has them. Today that's the three audience
-rows of "Different needs. One connected platform." (`components/site/home/audience-photos.ts`) and the five applicants'
-portraits in the hero's product demo, as sample people with invented names (`media/hero-demo/README.md`).
+rows of "Different needs. One connected platform." (`components/site/home/audience-photos.ts`). The hero's skyline
+(`public/images/hero/skyline-blue.webp`) is the owner's own illustration, used exactly as supplied; the people in
+the hero's demo are initials with invented names, never photographs.
 
 - Licensed for commercial use (the Pexels License; the Unsplash License, never Unsplash+), saved under
   `frontend/public/images/`, never hot-linked. Record each one's source page and photographer beside where it's used.
@@ -178,6 +193,9 @@ portraits in the hero's product demo, as sample people with invented names (`med
 - Demos are labelled illustrative. Sample people are "Applicant A" or role-only, never invented customers. The evidence
   demo's sample is fictional and says only what the résumé shows, in the product's own words.
 - No invented prices, metrics, scores, testimonials or logos. Hirvello is free during the beta; say so, nothing more.
+- One exception, the owner's (2026-12-30): the home hero's demo board and its circling cards show "% match", as the
+  skyline reference video does. They are an illustrative screen with invented people; the product itself shows
+  evidence, never a score. Don't carry the scores anywhere else.
 - Bobby never acts on his own in any copy: a person approves every post, message and decision.
 
 ## Bobby

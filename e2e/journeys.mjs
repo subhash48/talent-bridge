@@ -212,7 +212,7 @@ async function website(browser) {
   check("the switch turns the page dark", (await html.getAttribute("data-theme")) === "dark");
   await page.reload();
   check("dark is remembered", (await html.getAttribute("data-theme")) === "dark" && (await page.evaluate(() => localStorage.getItem("hirvello-theme"))) === "dark");
-  check("the dark mist", (await page.locator("main").evaluate((el) => getComputedStyle(el.parentElement).backgroundColor)) === "rgb(12, 25, 29)");
+  check("the dark mist", (await page.locator("main").evaluate((el) => getComputedStyle(el.parentElement).backgroundColor)) === "rgb(11, 24, 33)");
   await page.getByRole("contentinfo").getByRole("button", { name: "Light mode" }).click();
   check("and back to light", (await html.getAttribute("data-theme")) === "light");
   const night = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" });

@@ -8,8 +8,12 @@ The owner asked for two things:
 
 The rest of the Dec 24 site stays as it is: its text, sections and their order.
 
-**State.** Branch `feat/skyline-hero`, on `feat/video-applications-classic-design` (14b25bf, local only). Not pushed,
-merged or deployed. No migration, no backend change, no AI request, nothing charged or emailed.
+**State.** Built on `feat/skyline-hero` (on top of the unreleased `feat/video-applications-classic-design`), then
+released on its own at the owner's request: branch `feat/skyline-hero-site` is `origin/main` (7f3e0a9) plus the
+website-only blue recolour from that branch (e9996d6..e56aace, cherry-picked) and these commits. The video
+applications and the model router are not in it and stay on their branch, with migrations 031 and 032 still unapplied.
+No migration, no backend change, no AI request, nothing charged or emailed. `www.hirvello.com` is the separate
+Cloudflare waitlist site and is unchanged; this updates the app's Vercel production.
 
 ## What changed
 
@@ -45,7 +49,10 @@ Frame by frame against the reference at 1920 × 1080 (1.5, 4.23, 7.23 and 8.6 s)
 wide, light and dark. At every size the cards stay clear of the headline, the line and the buttons (the e2e journey now
 checks six moments of the loop).
 
-Local checks on 9b55d99 (2026-12-30): `npm run lint` and `npm run typecheck` passed; `npm run test:unit` passed (website
-211/211, Studio 61/61, backend 1428 passed and 23 skipped); `npm run test:e2e` (the critical journeys, on a throwaway
-Postgres) passed 993/993 checks. Not run: the integration, database and security suites (no backend, database or auth
-change), Firefox and WebKit, actionlint and gitleaks.
+Local checks on the release branch `feat/skyline-hero-site` (e7b88ef, 2026-12-30): `npm run lint` and
+`npm run typecheck` passed ("0 new migrations since origin/main"); `npm run test:unit` passed (website 159/159, Studio
+61/61, backend 1062 passed and 20 skipped); `npm run test:e2e` (the critical journeys, on a throwaway Postgres) passed
+736/736 checks. Its production build matched the approved preview pixel for pixel (the hero at 4.23 s at 1920 × 1080,
+the whole home page and /product at 1440). Earlier, on `feat/skyline-hero` (9b55d99), the same gates passed with the
+unreleased features in (unit 211/61/1428, e2e 993/993). Not run: the integration, database and security suites (no
+backend, database or auth change), Firefox and WebKit, actionlint and gitleaks.

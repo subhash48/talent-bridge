@@ -10,7 +10,7 @@ export type ThemePreference = Theme | "system";
 
 export const THEME_STORAGE_KEY = "hirvello-theme";
 /** The colour behind the browser's own toolbar, per theme (the website's mist by day, the canvas at night). */
-export const THEME_COLORS: Record<Theme, string> = { light: "#E2F2F8", dark: "#0A1417" };
+export const THEME_COLORS: Record<Theme, string> = { light: "#E3F2FA", dark: "#09131B" };
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 

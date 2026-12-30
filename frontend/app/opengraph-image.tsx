@@ -9,15 +9,15 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const INK = "#0b1519";
-const TEAL = "#08636c";
+const TEAL = "#0b5d85";
 
 export default function OpenGraphImage() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", backgroundColor: "#e2f2f8", padding: "0 80px", position: "relative" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", backgroundColor: "#e3f2fa", padding: "0 80px", position: "relative" }}>
         <svg viewBox="0 0 600 300" width={760} height={380} style={{ position: "absolute", right: -150, top: 125 }}>
-          <ellipse cx="300" cy="150" rx="290" ry="92" transform="rotate(-13 300 150)" fill="none" stroke="rgba(8,99,108,0.22)" strokeWidth="1.5" />
-          <ellipse cx="300" cy="150" rx="250" ry="84" transform="rotate(30 300 150)" fill="none" stroke="rgba(8,99,108,0.14)" strokeWidth="1.5" />
+          <ellipse cx="300" cy="150" rx="290" ry="92" transform="rotate(-13 300 150)" fill="none" stroke="rgba(11,93,133,0.22)" strokeWidth="1.5" />
+          <ellipse cx="300" cy="150" rx="250" ry="84" transform="rotate(30 300 150)" fill="none" stroke="rgba(11,93,133,0.14)" strokeWidth="1.5" />
         </svg>
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -42,8 +42,8 @@ export default function OpenGraphImage() {
             justifyContent: "center",
             gap: 34,
             marginRight: 40,
-            backgroundImage: "radial-gradient(circle at 34% 28%, #a7f0f4 0%, #1aa3ad 26%, #08636c 62%, #04343a 100%)",
-            boxShadow: "0 40px 80px -30px rgba(8,80,90,0.6)",
+            backgroundImage: "radial-gradient(circle at 34% 28%, #c8ecfb 0%, #3a9fd0 26%, #0b5d85 62%, #062f45 100%)",
+            boxShadow: "0 40px 80px -30px rgba(8,70,100,0.6)",
           }}
         >
           <div style={{ width: 26, height: 62, borderRadius: 99, backgroundColor: "#f4fefe", boxShadow: "0 0 24px #a0f5fa" }} />

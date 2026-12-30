@@ -47,10 +47,17 @@ export const DEFAULT_DESIGN = {
 const DEFAULT_PAGE_BACKGROUND = "#f3f9ff";
 
 /**
- * The colours approved before the skyline redesign (2026-12-30). A Design & Branding document made before then saved
- * them as its starting values, so they mean "the approved design" and follow it rather than bring the old teal back.
+ * The colours approved before the skyline redesign (2026-12-30): the teal of December 2026, then the light blue that
+ * briefly replaced it. A Design & Branding document made before then saved them as its starting values, so they mean
+ * "the approved design" and follow it rather than bring the old colours back.
  */
-const EARLIER_DEFAULTS: Partial<Record<ColorField, string>> = { brandColor: "#0b5d85", heroTone: "#44728c", headingColor: "#0b1519", textColor: "#384e57" };
+const EARLIER_DEFAULTS: Partial<Record<ColorField, string[]>> = {
+  brandColor: ["#08636c", "#0b5d85"],
+  heroTone: ["#477781", "#44728c"],
+  surfaceColor: ["#fbfdfd"],
+  headingColor: ["#0b1519"],
+  textColor: ["#384e57"],
+};
 const BASE_SIZES = [15, 16, 17];
 const HEADING_WEIGHTS = [400, 500, 600];
 export const BUTTON_RADII: Record<string, string> = { pill: "9999px", rounded: "14px", soft: "8px", square: "4px" };
@@ -91,7 +98,7 @@ export function safeColors(settings: DesignSettings | null | undefined): Partial
   const chosen: Partial<Record<ColorField, string>> = {};
   for (const field of ["brandColor", "heroTone", "pageBackground", "surfaceColor", "headingColor", "textColor", "buttonTextColor"] as ColorField[]) {
     const value = settings?.[field];
-    if (isHex(value) && value.toLowerCase() !== EARLIER_DEFAULTS[field]) chosen[field] = value.toLowerCase();
+    if (isHex(value) && !EARLIER_DEFAULTS[field]?.includes(value.toLowerCase())) chosen[field] = value.toLowerCase();
   }
   const color = (field: ColorField | "page") =>
     field === "page" ? (chosen.pageBackground ?? DEFAULT_PAGE_BACKGROUND) : (chosen[field] ?? (DEFAULT_DESIGN as Record<string, string | number>)[field]) as string;

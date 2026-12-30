@@ -14,6 +14,10 @@ test("the approved design, or no settings at all, emits no CSS", () => {
 test("a document saved with the colours approved before the skyline redesign shows today's", () => {
   assert.equal(designCss({ brandColor: "#0b5d85", heroTone: "#44728c", surfaceColor: "#fbfdff", headingColor: "#0b1519", textColor: "#384e57", buttonTextColor: "#ffffff" }), "");
   assert.equal(designCss({ brandColor: "#0B5D85" }), "");
+  // The teal Design & Branding started from until 2026-12-30, as production's document may have saved it.
+  assert.equal(designCss({ brandColor: "#08636c", heroTone: "#477781", surfaceColor: "#fbfdfd", headingColor: "#0b1519", textColor: "#384e57", buttonTextColor: "#ffffff" }), "");
+  // A colour an editor chose on purpose still applies.
+  assert.match(designCss({ brandColor: "#0b5560" }), /--color-brand:#0b5560;/);
 });
 
 test("chosen tokens become CSS variables for the marketing pages", () => {

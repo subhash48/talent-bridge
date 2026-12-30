@@ -682,6 +682,25 @@
   }
 }
 
+/* A finger needs 44 pixels: on a touch screen a smaller button takes them around itself without growing, so nothing
+   moves or looks different. In the components layer, so a button's own position utility (absolute) still wins. */
+@layer components {
+  @media (pointer: coarse) {
+    .ui-button {
+      position: relative;
+    }
+    .ui-button::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
+  }
+}
+
 /* How it works (components/site/home/walkthrough): the rows of the screen that's on build in one after another, once
    its window has come in and again at each move to another screen. Only a movement: each row's own style is where it
    ends, so a still page shows them as they are. */

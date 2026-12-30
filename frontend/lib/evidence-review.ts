@@ -3,6 +3,7 @@
 // material found for a criterion, and the summary counts criteria, never people against each other.
 
 import { SUPPORT_LEVELS, type Ownership, type SupportLevel } from "@/types/evidence";
+import type { ScreeningEvidence } from "@/types/screening";
 
 /** What each level means, for the key beside the criteria. */
 export const SUPPORT_MEANINGS: Record<SupportLevel, string> = {
@@ -104,6 +105,18 @@ export function markedRanges(parts: readonly string[], excerpts: readonly string
 export function citedIn(parts: readonly string[], excerpts: readonly string[]): "here" | "elsewhere" | "none" {
   if (!excerpts.some((excerpt) => excerpt.length >= MIN_MARKED)) return "none";
   return markedRanges(parts, excerpts).some((ranges) => ranges.length > 0) ? "here" : "elsewhere";
+}
+
+/**
+ * Where a cited passage comes from, as the criteria list puts it in brackets after the quote: how a résumé used the
+ * skill and in which entry ("Used professionally, Backend engineer at Northwind"). A passage from an application made
+ * by describing experience names its own place ("Their recorded answer, at 0:03"), which already says it is theirs:
+ * "From their application" in front of it would say so twice.
+ */
+export function evidencePlace(item: Pick<ScreeningEvidence, "match" | "term" | "context" | "contextLabel" | "entry">): string {
+  if (item.match !== "related" && item.context === "application" && item.entry) return item.entry;
+  const head = item.match === "related" ? `related: ${item.term}` : item.contextLabel;
+  return item.entry ? `${head}, ${item.entry}` : head;
 }
 
 /** Up to four applicants can be compared; choosing a fifth is refused, not swapped in silently. */

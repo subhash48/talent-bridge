@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
-import { MAX_COMPARED, SUPPORT_MEANINGS, citedIn, markedRanges, supportLabel, supportSummary, supportTone, toggleCompared } from "../lib/evidence-review.ts";
+import { MAX_COMPARED, SUPPORT_MEANINGS, citedIn, evidencePlace, markedRanges, supportLabel, supportSummary, supportTone, toggleCompared } from "../lib/evidence-review.ts";
 import { compareApplicants, evidenceDetail, recordVerification, requestRecording, setGuided } from "../services/evidence.ts";
 import { queueFrom, queueParams } from "../services/screening.ts";
 import { SUPPORT_LEVELS, VERIFICATION_METHODS } from "../types/evidence.ts";
@@ -142,6 +142,16 @@ test("asking for a recording, recording a verification and the job's switch send
   assert.equal(sent[2].method, "PUT");
   assert.deepEqual(JSON.parse(sent[2].body), { enabled: true });
   assert.equal(setting.criteriaApproved, true);
+});
+
+test("a cited passage says where it comes from once: an application's names its own place", () => {
+  const resume = { match: "exact", term: "Redis", context: "professional", contextLabel: "Used professionally", entry: "Backend engineer at Northwind" };
+  assert.equal(evidencePlace(resume), "Used professionally, Backend engineer at Northwind");
+  assert.equal(evidencePlace({ ...resume, entry: null }), "Used professionally");
+  assert.equal(evidencePlace({ ...resume, match: "related", term: "Memcached" }), "related: Memcached, Backend engineer at Northwind");
+  const said = { match: "exact", term: "Redis", context: "application", contextLabel: "From their application", entry: "Their recorded answer, at 0:03" };
+  assert.equal(evidencePlace(said), "Their recorded answer, at 0:03"); // not "From their application, Their recorded answer"
+  assert.equal(evidencePlace({ ...said, entry: null }), "From their application");
 });
 
 test("the note under an applicant's text only speaks of highlights that are there", () => {

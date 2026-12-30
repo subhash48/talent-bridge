@@ -66,7 +66,8 @@ export function GuidedSwitch({ jobId, criteriaVersion, onChanged }: Props) {
         onClick={() => void toggle()}
         className={cn(
           "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 before:absolute before:-inset-2.5 before:content-[''] disabled:opacity-50 aria-disabled:opacity-70",
-          setting.enabled ? "bg-brand" : "bg-ink/20",
+          // Off is still 3:1 against the page, as a control's state must be.
+          setting.enabled ? "bg-brand" : "bg-stone",
         )}
       >
         <span aria-hidden className={cn("absolute top-0.5 left-0.5 size-5 rounded-full bg-surface-raised shadow-soft transition-transform duration-150", setting.enabled && "translate-x-5")} />

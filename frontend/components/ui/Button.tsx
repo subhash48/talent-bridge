@@ -4,10 +4,10 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 const VARIANTS = {
-  // Deep teal: the one action that matters most wherever it appears. A faint lighter top edge and a soft teal
+  // Deep blue: the one action that matters most wherever it appears. A faint lighter top edge and a soft blue
   // shadow, as on the approved designs' Get started.
   primary:
-    "bg-brand bg-[linear-gradient(180deg,rgb(255_255_255/0.07),rgb(255_255_255/0))] text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(11_21_25/0.12),0_10px_22px_-12px_rgb(8_99_108/0.7)] hover:bg-brand-hover hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(11_21_25/0.12),0_14px_26px_-12px_rgb(8_99_108/0.75)]",
+    "bg-brand bg-[linear-gradient(180deg,rgb(255_255_255/0.07),rgb(255_255_255/0))] text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(11_21_25/0.12),0_10px_22px_-12px_rgb(11_93_133/0.7)] hover:bg-brand-hover hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(11_21_25/0.12),0_14px_26px_-12px_rgb(11_93_133/0.75)]",
   // A near-white pill with a hairline: the second action beside a primary one.
   secondary: "border border-border-strong bg-surface-raised text-ink shadow-[0_1px_2px_rgb(11_21_25/0.05)] hover:border-ink/30 hover:bg-surface",
   ghost: "text-stone hover:bg-muted hover:text-ink",

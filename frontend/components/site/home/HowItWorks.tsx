@@ -145,7 +145,7 @@ export function HowItWorks({ experience, content }: { experience: ExperienceId; 
 
           {/* The window, sliding between the screens. It comes in first; each screen's rows build as it comes on. */}
           <div className="order-1 lg:order-2" {...reveal("zoom")}>
-            <div className="rounded-[22px] border border-surface-raised/70 bg-mist-deep/60 p-3 shadow-[0_30px_60px_-40px_rgb(11_50_60/0.35)] sm:p-4">
+            <div className="rounded-[22px] border border-surface-raised/70 bg-mist-deep/60 p-3 shadow-[0_30px_60px_-40px_rgb(11_45_70/0.35)] sm:p-4">
               <div className="flex items-center justify-between px-1.5 pb-3 text-[12px] text-stone">
                 <span className="flex items-center gap-2">
                   <span aria-hidden className="size-1.5 rounded-full bg-brand-ink" />

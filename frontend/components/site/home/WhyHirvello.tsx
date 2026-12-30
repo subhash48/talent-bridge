@@ -188,7 +188,7 @@ export function WhyHirvello() {
               key={index}
               role="img"
               aria-label={`Illustrative example: ${principle.card.description}`}
-              className="w-full max-w-[28rem] animate-pop-in overflow-hidden rounded-[14px] border border-border bg-surface-raised shadow-[0_24px_48px_-30px_rgb(11_50_60/0.45)]"
+              className="w-full max-w-[28rem] animate-pop-in overflow-hidden rounded-[14px] border border-border bg-surface-raised shadow-[0_24px_48px_-30px_rgb(11_45_70/0.45)]"
             >
               <div className="flex items-center justify-between border-b border-border px-5 py-3">
                 <span className="text-[12px] text-ink">{principle.card.title}</span>

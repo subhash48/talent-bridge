@@ -27,20 +27,20 @@ const pad = (value: number) => String(value).padStart(2, "0");
 function StepIcon({ state }: { state: StepState }) {
   if (state === "done") {
     return (
-      <span className="grid size-7 place-items-center rounded-full bg-[#2f5e67] text-[#cdeef3] ring-1 ring-[#4d8790]">
+      <span className="grid size-7 place-items-center rounded-full bg-[#2e5a73] text-[#cde7f4] ring-1 ring-[#4c83a0]">
         <Check aria-hidden className="size-3.5" strokeWidth={2.6} />
       </span>
     );
   }
   if (state === "working") {
     return (
-      <span className="grid size-7 place-items-center rounded-full ring-1 ring-[#4d8790]">
-        <LoaderCircle aria-hidden className="size-3.5 animate-spin text-[#a9dde6]" />
+      <span className="grid size-7 place-items-center rounded-full ring-1 ring-[#4c83a0]">
+        <LoaderCircle aria-hidden className="size-3.5 animate-spin text-[#aed8ec]" />
       </span>
     );
   }
-  return <span className={cn("grid size-7 place-items-center rounded-full ring-1", state === "next" ? "ring-[#a9dde6]" : "ring-[#3d6b73]")}>
-    <span className={cn("size-2.5 rounded-full ring-[1.5px]", state === "next" ? "ring-[#e6f5f7]" : "ring-[#3d6b73]")} />
+  return <span className={cn("grid size-7 place-items-center rounded-full ring-1", state === "next" ? "ring-[#aed8ec]" : "ring-[#3c6880]")}>
+    <span className={cn("size-2.5 rounded-full ring-[1.5px]", state === "next" ? "ring-[#e6f2f9]" : "ring-[#3c6880]")} />
   </span>;
 }
 
@@ -254,26 +254,26 @@ export function MeetBobby({ initial, content }: { initial: ScenarioId; content?:
             </div>
 
             {/* What Bobby did, on deep teal. */}
-            <div className="bg-brand-deep px-5 pt-5 pb-6 text-[#e6f5f7] sm:px-7 dark:bg-[#071d22]">
-              <p className={cn(panelLabel, "text-[#a9dde6]")}>Behind the conversation</p>
-              <p className="mt-3 text-[1.75rem] leading-tight tracking-[-0.03em] text-[#f4fbfc]">What Bobby did.</p>
+            <div className="bg-brand-deep px-5 pt-5 pb-6 text-[#e6f2f9] sm:px-7 dark:bg-[#071a27]">
+              <p className={cn(panelLabel, "text-[#aed8ec]")}>Behind the conversation</p>
+              <p className="mt-3 text-[1.75rem] leading-tight tracking-[-0.03em] text-[#f4f9fd]">What Bobby did.</p>
               <ol className="relative mt-6 flex flex-col gap-6">
-                <span aria-hidden className="absolute top-7 bottom-7 left-3.5 w-px -translate-x-1/2 bg-[#3d6b73]" />
+                <span aria-hidden className="absolute top-7 bottom-7 left-3.5 w-px -translate-x-1/2 bg-[#3c6880]" />
                 {steps.map((step, position) => (
                   <li key={`${position}-${step.title}`} className="relative flex gap-3.5">
                     <StepIcon state={states[position]} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-3">
-                        <span className={cn("text-[0.9375rem]", states[position] === "pending" ? "text-[#8fb3bc]" : "text-[#f4fbfc]")}>{step.title}</span>
-                        <span className="text-[11px] text-[#a9dde6]">{STATUS_WORDS[states[position]]}</span>
+                        <span className={cn("text-[0.9375rem]", states[position] === "pending" ? "text-[#8fb0c2]" : "text-[#f4f9fd]")}>{step.title}</span>
+                        <span className="text-[11px] text-[#aed8ec]">{STATUS_WORDS[states[position]]}</span>
                       </span>
-                      <span className="mt-0.5 block text-[12px] text-[#a9cdd4]">{step.detail}</span>
+                      <span className="mt-0.5 block text-[12px] text-[#a9c9da]">{step.detail}</span>
                     </span>
                   </li>
                 ))}
               </ol>
-              <p className="mt-7 flex items-start gap-2 border-t border-[#2c5961] pt-4 text-[12.5px] leading-relaxed text-[#cfe9ed]">
-                <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-[#a9dde6]" />
+              <p className="mt-7 flex items-start gap-2 border-t border-[#2b566e] pt-4 text-[12.5px] leading-relaxed text-[#cfe5f2]">
+                <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-[#aed8ec]" />
                 {item.control}
               </p>
             </div>

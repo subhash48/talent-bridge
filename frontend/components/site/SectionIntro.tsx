@@ -14,11 +14,11 @@ export function Eyebrow({ children, className, tone = "light", ...motion }: { ch
       {...motion}
       className={cn(
         "flex items-center gap-2 text-[13px] leading-none font-medium tracking-[0.01em]",
-        tone === "dark" ? "text-[#a7dcf4]" : "text-brand-ink",
+        tone === "dark" ? "text-[#add8e6]" : "text-brand-ink",
         className,
       )}
     >
-      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", tone === "dark" ? "bg-[#a7dcf4]" : "bg-brand-ink")} />
+      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", tone === "dark" ? "bg-[#add8e6]" : "bg-brand-ink")} />
       {children}
     </p>
   );

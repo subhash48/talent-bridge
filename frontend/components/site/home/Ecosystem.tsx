@@ -197,7 +197,7 @@ export function Ecosystem({ content }: { content?: HomePageContent["audiences"] 
               id={`${base}-panel`}
               role="tabpanel"
               aria-labelledby={`${base}-tab-${index}`}
-              className="overflow-hidden rounded-[18px] border border-surface-raised/80 bg-surface/45 shadow-[0_30px_60px_-44px_rgb(11_50_60/0.35)]"
+              className="overflow-hidden rounded-[18px] border border-surface-raised/80 bg-surface/45 shadow-[0_30px_60px_-44px_rgb(11_45_70/0.35)]"
             >
               <div className="dot-grid relative px-5 pt-5 pb-8 sm:px-6">
                 <div className="flex items-center justify-between text-stone">
@@ -216,7 +216,7 @@ export function Ecosystem({ content }: { content?: HomePageContent["audiences"] 
                         aria-current={position === index ? "true" : undefined}
                         className={cn(
                           "flex h-[2.4rem] items-center gap-2 rounded-[8px] border bg-surface-raised px-3 text-[12px] whitespace-nowrap transition-[border-color,color,box-shadow] duration-300",
-                          position === index ? "border-brand-ink/70 text-ink shadow-[0_6px_16px_-10px_rgb(8_99_108/0.5)]" : "border-border text-stone",
+                          position === index ? "border-brand-ink/70 text-ink shadow-[0_6px_16px_-10px_rgb(11_93_133/0.5)]" : "border-border text-stone",
                         )}
                       >
                         <span aria-hidden className={cn("size-1.5 rounded-full transition-colors", position === index ? "bg-brand-ink" : "bg-line")} />
@@ -234,7 +234,7 @@ export function Ecosystem({ content }: { content?: HomePageContent["audiences"] 
                     </svg>
                     <span className="absolute top-1/2 left-[62%] size-2 -translate-1/2 rounded-full bg-brand-ink" />
                   </div>
-                  <span className="grid size-[4.25rem] place-items-center rounded-[16px] border border-border bg-surface-raised shadow-[0_16px_30px_-18px_rgb(11_50_60/0.45)] sm:size-[4.75rem]">
+                  <span className="grid size-[4.25rem] place-items-center rounded-[16px] border border-border bg-surface-raised shadow-[0_16px_30px_-18px_rgb(11_45_70/0.45)] sm:size-[4.75rem]">
                     <HirvelloMark className="h-8 sm:h-9" />
                   </span>
                   <span aria-hidden className="h-[1.6px] w-full bg-brand-ink" />

@@ -175,7 +175,7 @@ export function EvidenceDemo({ sample }: { sample: DemoSample }) {
         <div role="tablist" aria-label="Read the application with" onKeyDown={onTabKey} className="relative grid grid-cols-2 rounded-full border border-border-strong bg-surface-raised/60 p-1">
           <span
             aria-hidden
-            className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-brand shadow-[0_8px_18px_-10px_rgb(8_99_108/0.7)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-brand shadow-[0_8px_18px_-10px_rgb(11_93_133/0.7)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{ transform: mode === "evidence" ? "translateX(100%)" : "none" }}
           />
           {MODES.map((item, index) => {
@@ -214,7 +214,7 @@ export function EvidenceDemo({ sample }: { sample: DemoSample }) {
         </div>
       </div>
 
-      <div className="mt-5 rounded-[22px] border border-surface-raised/70 bg-mist-deep/60 p-3 shadow-[0_30px_60px_-40px_rgb(11_50_60/0.35)] sm:p-4">
+      <div className="mt-5 rounded-[22px] border border-surface-raised/70 bg-mist-deep/60 p-3 shadow-[0_30px_60px_-40px_rgb(11_45_70/0.35)] sm:p-4">
         <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${mode}`} className="overflow-hidden rounded-[14px] border border-border bg-surface-raised">
           <div className="grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
             {/* The job's requirements, each with what this reading says about it. */}

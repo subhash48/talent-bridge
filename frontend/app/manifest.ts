@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "The hiring agent that finds the real ones. AI that screens, shortlists and helps you hire the right talent, faster.",
     start_url: "/",
     display: "standalone",
-    background_color: "#E3F2FA",
-    theme_color: "#0B5D85",
+    background_color: "#E8F2FE",
+    theme_color: "#165BBD",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

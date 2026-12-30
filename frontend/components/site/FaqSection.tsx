@@ -41,15 +41,7 @@ export function FaqSection({
         <div>
           <Eyebrow {...reveal("rise")}>FAQ</Eyebrow>
           <h2 id={`${id}-title`} {...reveal("unveil", 1)} className={cn("mt-6", sectionTitle, "text-[clamp(2rem,3.4vw,3rem)]")}>
-            {title?.trim() ? (
-              <AccentText text={title} />
-            ) : (
-              <>
-                Questions,
-                <br />
-                <span className="text-brand-ink">answered.</span>
-              </>
-            )}
+            {title?.trim() ? <AccentText text={title} /> : <AccentText text={"Questions,\nanswered."} accent="answered." />}
           </h2>
           <p {...reveal("rise", 2)} className="mt-5 max-w-[34ch] text-[0.9375rem] leading-relaxed text-stone">
             Something else on your mind?{" "}

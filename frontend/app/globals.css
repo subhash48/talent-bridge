@@ -5,74 +5,78 @@
  * pages, the candidate portal, the recruiter workspace, Simple Hire, the job and gig boards all read these, so the
  * palette changes in one place. docs/design-system.md describes how to use them.
  *
- * The palette, from the approved handoff:
- *   #E3F2FA mist (the website's pale blue page)     #ADD8E6 sky (secondary blue: tints, diagrams, highlights)
- *   #0B5D85 deep blue (actions and emphasis)          #0B1519 ink (primary text)
- *   #384E57 charcoal (secondary text)                 #98ADB5 line (fine rules, inactive dashes; never text)
- *   #657E95 slate (icons and large type only: 3.7:1 on the mist, too faint for small text)
- *   #F0F8FF ice (the home page's lighter mist)      #44728C muted blue (the home page's header and hero)
- *   #CAE9F5 mist-deep, #AFDCEB, #86C5D8 sky-deep: the rest of the light-blue palette (2026-12-30)
+ * The palette, from the approved skyline hero (2026-12-30):
+ *   #E8F2FE mist (the website's pale blue page)       #C7DAF4 sky (secondary blue: tints, chips, highlights)
+ *   #0F4BA3 royal blue (actions: buttons' fills)      #165BBD blue ink (links, blue text, the logo's H)
+ *   #1B5080 steel blue (a headline's accent words)    #092344 deep navy (My Hirvello, the dark panels)
+ *   #0B2141 navy ink (primary text)                   #354B60 charcoal (secondary text)
+ *   #9DB0C6 line (fine rules, inactive dashes; never text)
+ *   #6A7F98 slate (icons and large type only: 3.6:1 on the mist, too faint for small text)
+ *   #F3F9FF ice (the home page's lighter mist)        #F1F5F9 canvas (the product's screens)
+ *   #D3E4FA mist-deep, #DCE8FA accent-soft, #8FB2E3 sky-deep: the rest of the light blues
  *
  * The website sits on the mist. Product screens (portals, workspaces, dashboards) sit on a neutral canvas a step
  * cooler than white, with near-white surfaces: dense work reads better without a coloured page. Cards are calm and
- * solid, edged with a hairline of ink at a few percent and a restrained shadow. One deep teal panel per section at
+ * solid, edged with a hairline of ink at a few percent and a restrained shadow. One deep navy panel per section at
  * most (Meet Bobby's activity panel, the closing call to action). Pure white and pure black never fill large areas.
  *
- * Deep blue is the colour of actions and emphasis: the primary button's fill (white on it is 7.2:1), links, the second
- * line of a headline, focus. Small text that must be read uses ink, charcoal, stone or faint, which all meet WCAG AA
- * on the mist, the canvas and surfaces. Coral (highlight) marks what's urgent or unread, as dots and small badges;
- * success, caution and danger are always paired with words.
+ * Royal blue is the colour of actions: the primary button's fill (white on it is 8.2:1); blue ink is links and blue
+ * text (5.7:1 on the mist); steel blue is a headline's accent words, in Playfair Display Italic, and focus. Small text
+ * that must be read uses ink, charcoal, stone or faint, which all meet WCAG AA on the mist, the canvas and surfaces.
+ * Coral (highlight) marks what's urgent or unread, as dots and small badges; success, caution and danger are always
+ * paired with words.
  *
  * Dark is the same system at night ([data-theme="dark"], set before the first paint by lib/theme.ts): a deep
- * blue-black canvas, surfaces a step lighter, text in pale blue-white, and blues lifted so they stay readable.
+ * navy-black canvas, surfaces a step lighter, text in pale blue-white, and blues lifted so they stay readable.
  *
- * Type is Inter (app/fonts.ts) on one scale, set in rem against a 15px root (below). Headlines are regular weight
- * (400) with tight tracking (-0.035 to -0.045em); body text is 14 to 16px; small labels 12 to 13px stay in px so
- * they never shrink below what's comfortable to read. Eyebrows are 12px, uppercase, tracked 0.12em, after a dot.
+ * Type is DM Sans (app/fonts.ts) on one scale, set in rem against a 15px root (below), with a headline's accent words
+ * in Playfair Display Italic (AccentText). Headlines are regular weight (400) with tight tracking (-0.02 to -0.04em);
+ * body text is 14 to 16px; small labels 12 to 13px stay in px so they never shrink below what's comfortable to read.
+ * Eyebrows are 12px, uppercase, tracked 0.12em, after a dot.
  */
 @theme {
   /* Tailwind's text-xs follows the root; keep it at 12px, the smallest size used for reading. */
   --text-xs: 0.8rem;
 
   /* Pages and surfaces. */
-  --color-mist: #e3f2fa;
-  --color-mist-deep: #cae9f5;
-  --color-ice: #f0f8ff;
-  --color-canvas: #f2f7fa;
+  --color-mist: #e8f2fe;
+  --color-mist-deep: #d3e4fa;
+  --color-ice: #f3f9ff;
+  --color-canvas: #f1f5f9;
   --color-surface: #fbfdff;
   --color-surface-raised: #fdfeff;
   --color-overlay: #fdfeff;
   /* Kept for the components that name them: solid now, with a little of the page showing through the lighter one. */
   --color-glass: rgb(251 253 255 / 0.8);
   --color-glass-strong: #fbfdff;
-  --color-muted: rgb(11 21 25 / 0.045);
-  --color-border: rgb(11 21 25 / 0.1);
-  --color-border-strong: rgb(11 21 25 / 0.18);
+  --color-muted: rgb(11 33 65 / 0.045);
+  --color-border: rgb(11 33 65 / 0.1);
+  --color-border-strong: rgb(11 33 65 / 0.18);
   /* Behind dialogs and sheets. */
-  --color-scrim: #061013;
+  --color-scrim: #050f20;
 
   /* Text, strongest to quietest. All four meet AA on the mist, the canvas and surfaces. */
-  --color-ink: #0b1519;
-  --color-ink-bright: #061013;
-  --color-charcoal: #384e57;
-  --color-stone: #4c626c; /* 5.6:1 on the mist */
-  --color-faint: #56707c; /* 4.6:1 on the mist: the quietest readable label */
-  /* Non-text neutrals from the handoff. */
-  --color-slate: #657e95;
-  --color-line: #98adb5;
+  --color-ink: #0b2141;
+  --color-ink-bright: #071733;
+  --color-charcoal: #354b60;
+  --color-stone: #45596f; /* 6.4:1 on the mist */
+  --color-faint: #55697f; /* 5.0:1 on the mist: the quietest readable label */
+  /* Non-text neutrals. */
+  --color-slate: #6a7f98;
+  --color-line: #9db0c6;
 
-  /* Deep blue: the brand. brand fills (white text on it), brand-ink is blue text, brand-deep the dark panels. */
-  --color-brand: #0b5d85;
-  --color-brand-hover: #094e70;
-  --color-brand-soft: rgb(11 93 133 / 0.08);
+  /* The blues. brand fills (white text on it), brand-ink is blue text and the logo, brand-deep the dark panels. */
+  --color-brand: #0f4ba3;
+  --color-brand-hover: #0c3f8a;
+  --color-brand-soft: rgb(15 75 163 / 0.08);
   --color-on-brand: #ffffff;
-  --color-brand-ink: #0b5d85;
-  --color-brand-deep: #0b3349;
+  --color-brand-ink: #165bbd;
+  --color-brand-deep: #092344;
 
-  --color-accent: #0b5d85;
-  --color-accent-soft: #d8ecf7;
-  --color-sky: #add8e6;
-  --color-sky-deep: #86c5d8;
+  --color-accent: #1b5080;
+  --color-accent-soft: #dce8fa;
+  --color-sky: #c7daf4;
+  --color-sky-deep: #8fb2e3;
 
   --color-highlight: #c8502a;
   --color-on-highlight: #fff7f3;
@@ -82,14 +86,14 @@
   --color-success: #176e4d;
   --color-caution: #875300;
   --color-danger: #b42a27;
-  --color-ai: #0b5d85;
+  --color-ai: #165bbd;
 
-  --shadow-soft: 0 1px 2px rgb(11 21 25 / 0.04), 0 10px 28px -18px rgb(11 21 25 / 0.16);
-  --shadow-raised: 0 2px 8px rgb(11 21 25 / 0.05), 0 24px 56px -24px rgb(11 21 25 / 0.24);
-  --shadow-glow: 0 2px 6px rgb(11 21 25 / 0.04), 0 30px 70px -30px rgb(11 93 133 / 0.42);
-  --shadow-sheet: 0 0 56px rgb(11 21 25 / 0.16);
+  --shadow-soft: 0 1px 2px rgb(11 33 65 / 0.04), 0 10px 28px -18px rgb(11 33 65 / 0.16);
+  --shadow-raised: 0 2px 8px rgb(11 33 65 / 0.05), 0 24px 56px -24px rgb(11 33 65 / 0.24);
+  --shadow-glow: 0 2px 6px rgb(11 33 65 / 0.04), 0 30px 70px -30px rgb(15 75 163 / 0.42);
+  --shadow-sheet: 0 0 56px rgb(11 33 65 / 0.16);
   /* The approved product windows: a hairline, then a long soft fall-off. */
-  --shadow-window: 0 1px 2px rgb(11 21 25 / 0.04), 0 30px 60px -36px rgb(11 45 70 / 0.28);
+  --shadow-window: 0 1px 2px rgb(11 33 65 / 0.04), 0 30px 60px -36px rgb(9 35 68 / 0.28);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -191,42 +195,42 @@
   }
 }
 
-/* The night: the same tokens, re-mixed for a deep blue-black page. */
+/* The night: the same tokens, re-mixed for a deep navy-black page. */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --color-mist: #0b1821;
-  --color-mist-deep: #10202b;
-  --color-ice: #0b1821;
-  --color-canvas: #09131b;
-  --color-surface: #0e1c26;
-  --color-surface-raised: #132836;
-  --color-overlay: #152a38;
-  --color-glass: rgb(14 28 38 / 0.82);
-  --color-glass-strong: #0e1c26;
-  --color-muted: rgb(226 238 246 / 0.06);
-  --color-border: rgb(226 238 246 / 0.1);
-  --color-border-strong: rgb(226 238 246 / 0.18);
-  --color-scrim: #010407;
+  --color-mist: #0a1628;
+  --color-mist-deep: #0f1f35;
+  --color-ice: #0a1628;
+  --color-canvas: #08121f;
+  --color-surface: #0d1b2e;
+  --color-surface-raised: #13253c;
+  --color-overlay: #152840;
+  --color-glass: rgb(13 27 46 / 0.82);
+  --color-glass-strong: #0d1b2e;
+  --color-muted: rgb(226 236 250 / 0.06);
+  --color-border: rgb(226 236 250 / 0.1);
+  --color-border-strong: rgb(226 236 250 / 0.18);
+  --color-scrim: #01040a;
 
-  --color-ink: #e6eff5;
-  --color-ink-bright: #f4f8fb;
-  --color-charcoal: #b8c9d4;
-  --color-stone: #93a8b6; /* 7.6:1 on the canvas */
-  --color-faint: #869fae; /* 6.8:1 on the canvas */
-  --color-slate: #7d94a6;
-  --color-line: #3b5160;
+  --color-ink: #e6eef9;
+  --color-ink-bright: #f4f8fd;
+  --color-charcoal: #b8c8dc;
+  --color-stone: #94a8c0; /* 7.6:1 on the canvas */
+  --color-faint: #8799b2; /* 6.4:1 on the canvas */
+  --color-slate: #7d93ad;
+  --color-line: #3b5070;
 
-  --color-brand: #0f6890;
-  --color-brand-hover: #13789f;
-  --color-brand-soft: rgb(91 180 223 / 0.14);
-  --color-brand-ink: #7cc4e6;
-  --color-brand-deep: #0b2638;
+  --color-brand: #1d5fc4;
+  --color-brand-hover: #2a6bd0;
+  --color-brand-soft: rgb(126 170 240 / 0.14);
+  --color-brand-ink: #8db5f5;
+  --color-brand-deep: #0a1c38;
 
-  --color-accent: #5bb4df;
-  --color-accent-soft: rgb(91 180 223 / 0.16);
-  --color-sky: #1b3a4d;
-  --color-sky-deep: #285970;
+  --color-accent: #7eaaf0;
+  --color-accent-soft: rgb(126 170 240 / 0.16);
+  --color-sky: #1a3354;
+  --color-sky-deep: #2a4f85;
 
   --color-highlight: #ff7d57;
   --color-on-highlight: #1d0b04;
@@ -234,11 +238,11 @@
   --color-success: #4fd1a1;
   --color-caution: #f0b04a;
   --color-danger: #ff7a73;
-  --color-ai: #7cc4e6;
+  --color-ai: #8db5f5;
 
   --shadow-soft: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 30px -18px rgb(0 0 0 / 0.7);
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 2px 8px rgb(0 0 0 / 0.4), 0 24px 56px -24px rgb(0 0 0 / 0.8);
-  --shadow-glow: 0 2px 6px rgb(0 0 0 / 0.4), 0 30px 70px -30px rgb(91 180 223 / 0.4);
+  --shadow-glow: 0 2px 6px rgb(0 0 0 / 0.4), 0 30px 70px -30px rgb(126 170 240 / 0.4);
   --shadow-sheet: 0 0 56px rgb(0 0 0 / 0.6);
   --shadow-window: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 30px 60px -36px rgb(0 0 0 / 0.8);
 }
@@ -247,9 +251,10 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  /* Inter (app/fonts.ts): one family for everything. */
+  /* DM Sans (app/fonts.ts) for everything; Playfair Display Italic for a headline's accent words (font-serif). */
   --font-sans: var(--font-hirvello), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-hirvello), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
 }
 
 @layer base {
@@ -270,7 +275,7 @@
   }
 
   ::selection {
-    background-color: rgb(11 93 133 / 0.2);
+    background-color: rgb(15 75 163 / 0.2);
     color: var(--color-ink-bright);
   }
 
@@ -278,7 +283,7 @@
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-    box-shadow: 0 0 0 5px rgb(11 93 133 / 0.2);
+    box-shadow: 0 0 0 5px rgb(15 75 163 / 0.2);
   }
 
   h1,
@@ -326,7 +331,7 @@
   }
 }
 
-/* The portals' and workspaces' page: the neutral canvas, with one faint teal light at the top. */
+/* The portals' and workspaces' page: the neutral canvas, with one faint blue light at the top. */
 @utility app-backdrop {
   background-image: radial-gradient(60% 40% at 85% -12%, color-mix(in oklab, var(--color-accent) 6%, transparent), transparent 70%);
   background-repeat: no-repeat;
@@ -341,23 +346,12 @@
 
 /* The home page: the ice, plainly (each section carries its own light). Inside it the ice stands in for the mist, so
    the header's bar, filled with the mist once the page scrolls under it, is the page's own colour. At night both are
-   the same deep teal-black. */
+   the same deep navy-black. */
 @utility home-sky {
   --color-mist: var(--color-ice);
   background-color: var(--color-mist);
 }
 
-/* The home page's header and hero, in a muted blue on the ice: buttons, the headline's blue words, the logo, focus.
-   White on #44728c is 5.2:1; brand-ink, which small text uses, is 5.3:1 on the ice. Light theme only: at night the
-   blues stay lifted for the dark page. */
-@utility hero-tone {
-  &:where(:root:not([data-theme="dark"]) *) {
-    --color-brand: #44728c;
-    --color-brand-hover: #3a6278;
-    --color-brand-ink: #3f6c85;
-    --color-accent: #44728c;
-  }
-}
 
 /* A card on a website page: a near-white panel on the mist, with a hairline. */
 @utility sky-card {
@@ -368,10 +362,10 @@
 
 /* The sign-in pages' panel and the closing call to action: deep blue, with one pale light at a corner. */
 @utility brand-backdrop {
-  background-color: #0b4566;
+  background-color: #0c3a80;
   background-image:
-    radial-gradient(70% 60% at 100% 0%, rgb(173 216 230 / 0.22), transparent 60%),
-    linear-gradient(160deg, #0b5d85 0%, #0b4566 55%, #0a2f45 100%);
+    radial-gradient(70% 60% at 100% 0%, rgb(199 218 244 / 0.22), transparent 60%),
+    linear-gradient(160deg, #0f4ba3 0%, #0c3a80 55%, #092344 100%);
 }
 
 /* The faint dotted field behind the approved diagrams (Who it's built for, Why Hirvello). */
@@ -506,7 +500,7 @@
       clip-path var(--motion-duration) var(--motion-ease) var(--reveal-delay);
   }
 
-  /* A headline's teal words light up just after it arrives: the evidence, highlighted. */
+  /* A headline's accent words light up just after it arrives: the evidence, highlighted. */
   :root[data-motion-ready="once"] .cms-site[data-motion="on"] [data-reveal]:not([data-revealed]) [data-accent] {
     color: var(--accent-from, var(--color-ink));
   }
@@ -545,7 +539,7 @@
   }
 }
 
-/* From the headline's own colour: ink on the light page, the panel's pale text on deep teal (--accent-from). */
+/* From the headline's own colour: ink on the light page, the panel's pale text on deep navy (--accent-from). */
 @keyframes accent-in {
   from {
     color: var(--accent-from, var(--color-ink));

@@ -27,27 +27,27 @@ const pad = (value: number) => String(value).padStart(2, "0");
 function StepIcon({ state }: { state: StepState }) {
   if (state === "done") {
     return (
-      <span className="grid size-7 place-items-center rounded-full bg-[#2e5a73] text-[#cde7f4] ring-1 ring-[#4c83a0]">
+      <span className="grid size-7 place-items-center rounded-full bg-[#234a80] text-[#d3e2f7] ring-1 ring-[#4a72b0]">
         <Check aria-hidden className="size-3.5" strokeWidth={2.6} />
       </span>
     );
   }
   if (state === "working") {
     return (
-      <span className="grid size-7 place-items-center rounded-full ring-1 ring-[#4c83a0]">
-        <LoaderCircle aria-hidden className="size-3.5 animate-spin text-[#aed8ec]" />
+      <span className="grid size-7 place-items-center rounded-full ring-1 ring-[#4a72b0]">
+        <LoaderCircle aria-hidden className="size-3.5 animate-spin text-[#b3cdf2]" />
       </span>
     );
   }
-  return <span className={cn("grid size-7 place-items-center rounded-full ring-1", state === "next" ? "ring-[#aed8ec]" : "ring-[#3c6880]")}>
-    <span className={cn("size-2.5 rounded-full ring-[1.5px]", state === "next" ? "ring-[#e6f2f9]" : "ring-[#3c6880]")} />
+  return <span className={cn("grid size-7 place-items-center rounded-full ring-1", state === "next" ? "ring-[#b3cdf2]" : "ring-[#34578c]")}>
+    <span className={cn("size-2.5 rounded-full ring-[1.5px]", state === "next" ? "ring-[#e8f0fb]" : "ring-[#34578c]")} />
   </span>;
 }
 
 const STATUS_WORDS: Record<StepState, string> = { done: "Done", working: "Working", next: "Next", pending: "" };
 
 /**
- * Meet Bobby, as approved: a sample conversation on the left and, in deep teal on the right, what Bobby did behind
+ * Meet Bobby, as approved: a sample conversation on the left and, in navy on the right, what Bobby did behind
  * it, ending on the step that waits for a person. Three samples (create a job, review candidates, explore jobs) are
  * tabs along the foot. Choosing one, or Play again, replays it: the request, Bobby thinking, his reply typing out,
  * then his draft. "Review example" opens the human checkpoint (approve or decline), which only changes this sample.
@@ -253,27 +253,27 @@ export function MeetBobby({ initial, content }: { initial: ScenarioId; content?:
               </div>
             </div>
 
-            {/* What Bobby did, on deep teal. */}
-            <div className="bg-brand-deep px-5 pt-5 pb-6 text-[#e6f2f9] sm:px-7 dark:bg-[#071a27]">
-              <p className={cn(panelLabel, "text-[#aed8ec]")}>Behind the conversation</p>
-              <p className="mt-3 text-[1.75rem] leading-tight tracking-[-0.03em] text-[#f4f9fd]">What Bobby did.</p>
+            {/* What Bobby did, on navy. */}
+            <div className="bg-brand-deep px-5 pt-5 pb-6 text-[#e8f0fb] sm:px-7 dark:bg-[#061428]">
+              <p className={cn(panelLabel, "text-[#b3cdf2]")}>Behind the conversation</p>
+              <p className="mt-3 text-[1.75rem] leading-tight tracking-[-0.03em] text-[#f4f8fe]">What Bobby did.</p>
               <ol className="relative mt-6 flex flex-col gap-6">
-                <span aria-hidden className="absolute top-7 bottom-7 left-3.5 w-px -translate-x-1/2 bg-[#3c6880]" />
+                <span aria-hidden className="absolute top-7 bottom-7 left-3.5 w-px -translate-x-1/2 bg-[#34578c]" />
                 {steps.map((step, position) => (
                   <li key={`${position}-${step.title}`} className="relative flex gap-3.5">
                     <StepIcon state={states[position]} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-3">
-                        <span className={cn("text-[0.9375rem]", states[position] === "pending" ? "text-[#8fb0c2]" : "text-[#f4f9fd]")}>{step.title}</span>
-                        <span className="text-[11px] text-[#aed8ec]">{STATUS_WORDS[states[position]]}</span>
+                        <span className={cn("text-[0.9375rem]", states[position] === "pending" ? "text-[#8ea9d2]" : "text-[#f4f8fe]")}>{step.title}</span>
+                        <span className="text-[11px] text-[#b3cdf2]">{STATUS_WORDS[states[position]]}</span>
                       </span>
-                      <span className="mt-0.5 block text-[12px] text-[#a9c9da]">{step.detail}</span>
+                      <span className="mt-0.5 block text-[12px] text-[#a9c2e6]">{step.detail}</span>
                     </span>
                   </li>
                 ))}
               </ol>
-              <p className="mt-7 flex items-start gap-2 border-t border-[#2b566e] pt-4 text-[12.5px] leading-relaxed text-[#cfe5f2]">
-                <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-[#aed8ec]" />
+              <p className="mt-7 flex items-start gap-2 border-t border-[#26487a] pt-4 text-[12.5px] leading-relaxed text-[#d3e2f7]">
+                <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-[#b3cdf2]" />
                 {item.control}
               </p>
             </div>

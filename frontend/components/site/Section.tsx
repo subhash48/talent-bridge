@@ -7,7 +7,7 @@ type SectionProps = {
   id: string;
   eyebrow: string;
   title: string;
-  /** The words of the title set in teal, when the title contains them (an editor's own title usually won't). */
+  /** The words of the title set in blue italics, when the title contains them (an editor's own title usually won't). */
   accent?: string | null;
   intro?: ReactNode;
   children?: ReactNode;
@@ -21,7 +21,7 @@ export const siteContainer = "mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-1
 
 /**
  * One section of the public website, opened the way every approved section is (SectionIntro: the label and its dot,
- * a regular-weight headline with its last words in teal, the short paragraph on the right), then its content.
+ * a regular-weight headline with its last words in blue italics, the short paragraph on the right), then its content.
  */
 export function Section({ id, eyebrow, title, accent, intro, children, className, level = "h2" }: SectionProps) {
   return (
@@ -34,7 +34,7 @@ export function Section({ id, eyebrow, title, accent, intro, children, className
   );
 }
 
-/** A small icon on a soft teal tile, for a feature or a step. */
+/** A small icon on a soft blue tile, for a feature or a step. */
 export function FeatureIcon({ children }: { children: ReactNode }) {
   return (
     <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-brand-ink ring-1 ring-brand/10 [&_svg]:size-4">

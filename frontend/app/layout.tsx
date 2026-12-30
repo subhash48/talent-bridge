@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
-import { sans } from "./fonts";
+import { sans, serif } from "./fonts";
 import "./globals.css";
 import { INDEXABLE, THEMED_VIEWPORT } from "@/lib/site";
 // Lets services/api.ts send the signed-in user's access token when rendering on the server.
@@ -27,7 +27,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     // The theme script adds data-theme before React hydrates (light is the default without it), so the attribute is
     // expected to differ from the server's HTML.
-    <html lang="en" className={sans.variable} suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

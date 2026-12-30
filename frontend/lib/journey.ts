@@ -37,7 +37,7 @@ export type Journey = {
   outcome: JourneyOutcome;
   /** How many of the four parts are drawn (0 to 4). A decision draws all four. */
   drawn: number;
-  /** The part being worked on now, drawn in teal and, motion allowing, drawn in as you look. In progress only. */
+  /** The part being worked on now, drawn in blue and, motion allowing, drawn in as you look. In progress only. */
   current: JourneyPart | null;
   /** One or two words: "In review", "Offer made", "Not selected", "Withdrawn"... */
   title: string;

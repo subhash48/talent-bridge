@@ -3,34 +3,35 @@ import { ImageResponse } from "next/og";
 import { MARK_PATHS } from "@/components/shared/HirvelloLogo";
 
 // The preview a shared link shows, in the approved palette: the logo, the home page's headline (its last words in
-// teal) and Bobby on two faint orbits, all drawn here (no picture file).
-export const alt = "Hirvello: the hiring agent that finds the real ones.";
+// blue) and Bobby on two faint orbits, all drawn here (no picture file).
+export const alt = "Hirvello: the hiring agent that finds real ones.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const INK = "#0b1519";
-const TEAL = "#0b5d85";
+const INK = "#0b2141";
+const LOGO = "#165bbd";
+const ACCENT = "#1b5080";
 
 export default function OpenGraphImage() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", backgroundColor: "#e3f2fa", padding: "0 80px", position: "relative" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", backgroundColor: "#e8f2fe", padding: "0 80px", position: "relative" }}>
         <svg viewBox="0 0 600 300" width={760} height={380} style={{ position: "absolute", right: -150, top: 125 }}>
-          <ellipse cx="300" cy="150" rx="290" ry="92" transform="rotate(-13 300 150)" fill="none" stroke="rgba(11,93,133,0.22)" strokeWidth="1.5" />
-          <ellipse cx="300" cy="150" rx="250" ry="84" transform="rotate(30 300 150)" fill="none" stroke="rgba(11,93,133,0.14)" strokeWidth="1.5" />
+          <ellipse cx="300" cy="150" rx="290" ry="92" transform="rotate(-13 300 150)" fill="none" stroke="rgba(15,75,163,0.2)" strokeWidth="1.5" />
+          <ellipse cx="300" cy="150" rx="250" ry="84" transform="rotate(30 300 150)" fill="none" stroke="rgba(15,75,163,0.12)" strokeWidth="1.5" />
         </svg>
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <svg viewBox="0 0 40 34" width={46} height={39}>
               {MARK_PATHS.map((d) => (
-                <path key={d} d={d} fill={TEAL} />
+                <path key={d} d={d} fill={LOGO} />
               ))}
             </svg>
-            <div style={{ fontSize: 42, fontWeight: 500, letterSpacing: -1.5, color: INK }}>Hirvello</div>
+            <div style={{ fontSize: 42, fontWeight: 600, letterSpacing: -1.3, color: INK }}>Hirvello</div>
           </div>
           <div style={{ marginTop: 64, fontSize: 82, fontWeight: 400, letterSpacing: -3.5, lineHeight: 1.02, color: INK }}>The hiring agent</div>
-          <div style={{ fontSize: 82, fontWeight: 400, letterSpacing: -3.5, lineHeight: 1.02, color: INK }}>that finds the</div>
-          <div style={{ fontSize: 82, fontWeight: 400, letterSpacing: -3.5, lineHeight: 1.02, color: TEAL }}>real ones.</div>
+          <div style={{ fontSize: 82, fontWeight: 400, letterSpacing: -3.5, lineHeight: 1.02, color: INK }}>that finds</div>
+          <div style={{ fontSize: 82, fontWeight: 400, letterSpacing: -3.5, lineHeight: 1.02, color: ACCENT }}>real ones.</div>
         </div>
         <div
           style={{

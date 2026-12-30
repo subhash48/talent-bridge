@@ -59,7 +59,7 @@ export function AppWindow({
   );
 }
 
-/** A page's heading inside a window: a small teal label, the title and one quiet line. */
+/** A page's heading inside a window: a small blue label, the title and one quiet line. */
 export function WindowHeading({ label, title, line }: { label: string; title: string; line?: string }) {
   return (
     <div>
@@ -71,7 +71,7 @@ export function WindowHeading({ label, title, line }: { label: string; title: st
 }
 
 /** A row in a window: initials on a pale tile, a title and a line, and a tag on the right. */
-export function WindowRow({ initials, title, line, tag, tone = "teal" }: { initials?: string; title: string; line: string; tag?: string; tone?: "teal" | "neutral" | "success" | "caution" }) {
+export function WindowRow({ initials, title, line, tag, tone = "blue" }: { initials?: string; title: string; line: string; tag?: string; tone?: "blue" | "neutral" | "success" | "caution" }) {
   return (
     <div className="flex items-center gap-3 rounded-[10px] border border-border bg-surface px-3 py-2.5">
       {initials && (
@@ -87,12 +87,12 @@ export function WindowRow({ initials, title, line, tag, tone = "teal" }: { initi
 }
 
 const TAG_TONES = {
-  teal: "bg-accent-soft/80 text-brand-ink",
+  blue: "bg-accent-soft/80 text-brand-ink",
   neutral: "bg-muted text-charcoal",
   success: "bg-success/[0.1] text-success",
   caution: "bg-caution/[0.1] text-caution",
 } as const;
 
-export function WindowTag({ children, tone = "teal" }: { children: ReactNode; tone?: keyof typeof TAG_TONES }) {
+export function WindowTag({ children, tone = "blue" }: { children: ReactNode; tone?: keyof typeof TAG_TONES }) {
   return <span className={cn("shrink-0 rounded-[6px] px-2 py-1 text-[10.5px] leading-none font-medium whitespace-nowrap", TAG_TONES[tone])}>{children}</span>;
 }

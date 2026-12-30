@@ -113,7 +113,7 @@ function Milestone({ milestone, journey, showDate }: { milestone: JourneyMilesto
 
 /**
  * The figure, in a small panel of mist. Drawn parts are solid; in an application still in progress the parts to come
- * are a faint dotted outline, and the part being worked on now draws itself in. Teal while in progress or after an
+ * are a faint dotted outline, and the part being worked on now draws itself in. Blue while in progress or after an
  * offer, slate once a decision went the other way, and paler still when the journey stopped without one.
  */
 export function JourneyFigure({ journey, className }: { journey: Journey; className?: string }) {

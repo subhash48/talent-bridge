@@ -90,7 +90,7 @@ export function SiteFooter({
             <div>
               <h2 {...reveal("unveil")} className="text-[clamp(2rem,3.4vw,3rem)] leading-[1.05] font-normal tracking-[-0.04em] text-ink">
                 Better hiring{" "}
-                <span data-accent className="text-brand-ink">
+                <span data-accent className="font-serif tracking-[-0.01em] text-accent italic">
                   starts here.
                 </span>
               </h2>

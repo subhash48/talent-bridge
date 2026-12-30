@@ -10,12 +10,12 @@ import { reveal } from "@/lib/motion";
 
 // The two orbits, as paths (two half-ellipse arcs each), so each can be drawn along its length (globals.css).
 const ORBITS = [
-  { d: "M10 150 a290 92 0 1 0 580 0 a290 92 0 1 0 -580 0", transform: "rotate(-13 300 150)", stroke: "rgb(173 216 230 / 0.28)" },
-  { d: "M70 150 a250 84 0 1 0 500 0 a250 84 0 1 0 -500 0", transform: "rotate(30 320 150)", stroke: "rgb(173 216 230 / 0.16)" },
+  { d: "M10 150 a290 92 0 1 0 580 0 a290 92 0 1 0 -580 0", transform: "rotate(-13 300 150)", stroke: "rgb(179 205 242 / 0.28)" },
+  { d: "M70 150 a250 84 0 1 0 500 0 a250 84 0 1 0 -500 0", transform: "rotate(30 320 150)", stroke: "rgb(179 205 242 / 0.16)" },
 ];
 
 /**
- * The home page's last word, just above the footer: one deep teal panel, the only one on the page besides Bobby's
+ * The home page's last word, just above the footer: one navy panel, the only one on the page besides Bobby's
  * activity panel. Bobby sits at the crossing of two faint orbits on the right; on the left, the headline (its last
  * words in pale sky blue), one line and the two ways in: Get started (light on dark) and Book a demo (outlined, in a
  * new tab). The words and button labels can come from the Marketing Studio's Home page; where the buttons lead stays
@@ -34,23 +34,23 @@ export function ClosingCta({ content }: { content?: HomePageContent["closing"] |
           ))}
         </svg>
         <div>
-          <h2 id="closing-title" className="text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.04] font-normal tracking-[-0.045em] text-balance text-[#f4f9fd] [--accent-from:#f4f9fd] [&_span]:text-[#add8e6]">
+          <h2 id="closing-title" className="text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.04] font-normal tracking-[-0.045em] text-balance text-[#f4f8fe] [--accent-from:#f4f8fe] [&_span]:text-[#b3cdf2]">
             <AccentText text={title} accent={accent} />
           </h2>
-          <p className="mt-5 max-w-[44ch] text-[1.0625rem] leading-relaxed text-pretty text-[#cfe5f2]">
+          <p className="mt-5 max-w-[44ch] text-[1.0625rem] leading-relaxed text-pretty text-[#d3e2f7]">
             {text(content?.text, "Start free while Hirvello is in beta, or see it on a 30-minute call with the team.")}
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link
               href={GET_STARTED_LINK.href}
-              className="inline-flex h-[3.4rem] items-center justify-center rounded-[var(--radius-button,9999px)] bg-[#f4f9fd] px-8 text-[1rem] font-medium text-[#0b3650] shadow-[0_14px_30px_-16px_rgb(0_0_0/0.5)] transition-[background-color,transform] duration-200 hover:bg-[#fdfeff] active:scale-[0.98]"
+              className="inline-flex h-[3.4rem] items-center justify-center rounded-[var(--radius-button,9999px)] bg-[#f4f8fe] px-8 text-[1rem] font-medium text-[#092344] shadow-[0_14px_30px_-16px_rgb(0_0_0/0.5)] transition-[background-color,transform] duration-200 hover:bg-[#fdfeff] active:scale-[0.98]"
             >
               {text(content?.primaryCtaLabel, GET_STARTED_LINK.label)}
             </Link>
             <a
               href={DEMO_LINK.href}
               {...NEW_TAB}
-              className="group inline-flex h-[3.4rem] items-center justify-center gap-2 rounded-[var(--radius-button,9999px)] border border-[#add8e6]/45 px-7 text-[1rem] font-medium text-[#f4f9fd] transition-colors duration-200 hover:border-[#add8e6] hover:bg-white/[0.06]"
+              className="group inline-flex h-[3.4rem] items-center justify-center gap-2 rounded-[var(--radius-button,9999px)] border border-[#b3cdf2]/45 px-7 text-[1rem] font-medium text-[#f4f8fe] transition-colors duration-200 hover:border-[#b3cdf2] hover:bg-white/[0.06]"
             >
               {text(content?.secondaryCtaLabel, DEMO_LINK.label)}
               <span className="sr-only">{NEW_TAB_NOTE}</span>

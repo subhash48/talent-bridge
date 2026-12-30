@@ -46,7 +46,7 @@ const BACKGROUNDS: Record<Appearance["background"], string> = {
   page: "",
   surface: "bg-surface",
   tint: "bg-accent-soft/60",
-  // --accent-from: a headline's teal words light up from the panel's own text colour, never from dark ink.
+  // --accent-from: a headline's blue words light up from the panel's own text colour, never from dark ink.
   brand: "bg-brand text-on-brand [--accent-from:var(--color-on-brand)] [&_h1]:text-on-brand [&_h2]:text-on-brand [&_h3]:text-on-brand [&_p]:text-on-brand/90",
 };
 const WIDTHS: Record<Appearance["width"], string> = { narrow: "max-w-[52rem]", standard: "max-w-[1320px]", wide: "max-w-[1500px]" };
@@ -444,7 +444,7 @@ export async function Sections({ sections, document, h1First = false, renderExtr
         // and its demonstration, still.
         return (
           <div key={section._key ?? index} data-section data-still={appearance.motion === "none" ? "" : undefined} data-sanity={editing ? createDataAttribute({ projectId: cmsConfig.projectId, dataset: cmsConfig.dataset, baseUrl: cmsConfig.studioUrl, id: editing.id, type: editing.type, path: `${editing.field}[_key=="${section.path}"]` }).toString() : undefined}>
-            {/* Its window is light: on deep teal it would lose its words, so a deep teal choice sits on the tint. */}
+            {/* Its window is light: on deep blue it would lose its words, so a deep blue choice sits on the tint. */}
             <EvidenceSection content={section} id={id} className={BACKGROUNDS[appearance.background === "brand" ? "tint" : appearance.background]} />
           </div>
         );

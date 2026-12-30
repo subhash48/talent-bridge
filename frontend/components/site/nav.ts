@@ -11,7 +11,6 @@ import { DEMO_BOOKING_URL } from "@/lib/booking";
  * board, the open roles of every company hiring with Hirvello, is /jobs (the old /careers paths redirect there).
  */
 
-export const HOME_LINK = { href: "/", label: "Home" } as const;
 /** The public job board: open roles from recruiters and small businesses, no account needed to look. */
 export const JOBS_LINK = { href: "/jobs", label: "Find Jobs" } as const;
 export const PRODUCT_LINK = { href: "/product", label: "Product" } as const;

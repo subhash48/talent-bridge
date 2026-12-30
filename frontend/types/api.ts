@@ -358,22 +358,6 @@ export type ApiPortalAccess = {
   problem: string | null;
 };
 
-// Ashby integration health (GET /integrations/ashby/status). Never carries a key or a payload.
-export type ApiAshbyStatus = {
-  status: "connected" | "disconnected" | "error";
-  api_key_configured: boolean;
-  webhook_secret_configured: boolean;
-  portal_invites_configured: boolean;
-  last_webhook_at: string | null;
-  last_webhook_action: string | null;
-  webhooks_failed_last_7_days: number;
-  last_successful_sync_at: string | null;
-  last_error: string | null;
-  last_error_at: string | null;
-  invitations_pending: number;
-  invitations_failed: number;
-};
-
 // Candidate communication (backend/app/schemas/communication.py)
 
 export type ApiAttentionReason = {

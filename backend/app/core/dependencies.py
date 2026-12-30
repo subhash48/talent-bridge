@@ -146,7 +146,6 @@ require_recruiter = require_role(*STAFF_ROLES)
 require_admin = require_role(UserRole.ADMIN)
 
 RecruiterDep = Annotated[User, Depends(require_recruiter)]
-AdminDep = Annotated[User, Depends(require_admin)]
 
 
 async def require_platform_admin(user: CurrentUserDep) -> User:

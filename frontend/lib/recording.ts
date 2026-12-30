@@ -81,6 +81,36 @@ export function recordingUnavailable(scope: { isSecureContext?: boolean; hasMedi
   return null;
 }
 
+// Which screen
+
+/** The recorder's screens: the recording attached to the draft, an upload under way (or stopped), the recording up
+ * and about to be read, or the recorder itself (its first step, the preview, a take). */
+export type RecorderView = "attached" | "uploading" | "sent" | "recorder";
+
+export type RecorderAt = {
+  /** The draft holds a finished recording. */
+  attached: boolean;
+  /** The person chose to record another one. */
+  retaking: boolean;
+  /** The recorder holds no camera, microphone or take. */
+  recorderIdle: boolean;
+  upload: "none" | "sending" | "failed" | "sent";
+  /** A take is still on this device. */
+  recorded: boolean;
+};
+
+/**
+ * Which screen the recorder shows. Once the last part is up, "sent" holds until the page moves on to the reading: by
+ * then the copy on this device is gone and the draft the page holds doesn't show the recording yet, which would
+ * otherwise read as nothing recorded and flash the first step ("Turn on microphone") at a person who just sent one.
+ */
+export function recorderView(at: RecorderAt): RecorderView {
+  if (at.upload === "sent") return "sent";
+  if (at.attached && !at.retaking && at.recorderIdle && at.upload === "none") return "attached";
+  if (at.upload !== "none" && at.recorded) return "uploading";
+  return "recorder";
+}
+
 // Sending
 
 export type PartsPlan = { count: number; slice: (index: number) => [start: number, end: number] };

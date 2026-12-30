@@ -13,6 +13,7 @@ import {
   pickType,
   readRanges,
   recorderProblem,
+  recorderView,
   recordingUnavailable,
   retryable,
   sendParts,
@@ -56,6 +57,21 @@ test("a browser that can't record is noticed before anyone is asked for permissi
   assert.equal(recordingUnavailable({ isSecureContext: false, hasMediaDevices: true, hasRecorder: true }), "Insecure");
   assert.equal(recordingUnavailable({ isSecureContext: true, hasMediaDevices: false, hasRecorder: true }), "Unsupported");
   assert.equal(recordingUnavailable({ hasMediaDevices: true, hasRecorder: false }), "Unsupported");
+});
+
+test("once a recording is up the page says so until the reading starts, and never flashes back to the first step", () => {
+  const start = { attached: false, retaking: false, recorderIdle: true, upload: "none", recorded: false };
+  assert.equal(recorderView(start), "recorder");
+  assert.equal(recorderView({ ...start, recorderIdle: false, recorded: true }), "recorder"); // a take to watch back
+  assert.equal(recorderView({ ...start, upload: "sending", recorded: true }), "uploading");
+  // The last part is up and the take on this device is gone, but the page's draft doesn't show the recording yet:
+  // without "sent" that looked like nothing recorded, and the first step ("Turn on microphone") showed for a moment.
+  assert.equal(recorderView({ ...start, upload: "sent" }), "sent");
+  assert.equal(recorderView({ ...start, upload: "sent", attached: true }), "sent");
+  // Reading didn't start: the attached recording, which says why and offers to try again.
+  assert.equal(recorderView({ ...start, attached: true }), "attached");
+  assert.equal(recorderView({ ...start, attached: true, retaking: true }), "recorder");
+  assert.equal(recorderView({ ...start, upload: "failed", recorded: true }), "uploading");
 });
 
 test("a file goes up in whole parts, the last one shorter", () => {

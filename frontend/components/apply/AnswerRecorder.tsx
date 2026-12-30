@@ -10,7 +10,7 @@ import { RecordingPlayer } from "@/components/media/RecordingPlayer";
 import { Button } from "@/components/ui/Button";
 import { useRecorder, type Recorded } from "@/hooks/useRecorder";
 import { readyRecording } from "@/lib/intake";
-import { baseType, clock, megabytes, retryable, sendParts, UploadStopped, type UploadFailure } from "@/lib/recording";
+import { baseType, clock, megabytes, recorderView, retryable, sendParts, UploadStopped, type UploadFailure } from "@/lib/recording";
 import { cn } from "@/lib/utils";
 import { ApiError, errorMessage } from "@/services/api";
 import { announceMedia, completeMedia, deleteMedia, myRecordingPath, processDraft, readDraft, sendPart } from "@/services/intake";
@@ -29,7 +29,7 @@ type Props = {
 
 type Item = { kind: MediaKind; blob: Blob; media: Media | null; sent: number; done: boolean };
 type Sending = { phase: "sending"; sent: number; total: number; state: "sending" | "retrying" | "offline" };
-type UploadState = { phase: "none" } | Sending | { phase: "failed"; message: string; canRetry: boolean };
+type UploadState = { phase: "none" } | Sending | { phase: "failed"; message: string; canRetry: boolean } | { phase: "sent" };
 
 // Codes that mean the recording couldn't be turned into text: the person types what they said, and it stays attached.
 const NEEDS_TYPING = new Set(["transcription_unavailable", "transcription_failed", "no_speech", "recording_missing"]);
@@ -127,10 +127,11 @@ export function AnswerRecorder({ draft, limits, onDraft, save, onSwitch, onKeep 
       return setUpload({ phase: "failed", message, canRetry: failure === null || failure.status === 0 || retryable(failure) || UPLOAD_GONE.has(failure.code) || failure.code === "upload_incomplete" });
     }
     job.current = null;
-    setUpload({ phase: "none" });
+    setUpload({ phase: "sent" }); // says so until the reading takes over (recorderView)
     setRetaking(false);
     recorder.discard(); // the copy on this device isn't needed any more
     await read();
+    setUpload({ phase: "none" }); // still here: reading didn't start, and the attached recording says why
   }
 
   /** Have the attached recording turned into text and read. */
@@ -168,8 +169,20 @@ export function AnswerRecorder({ draft, limits, onDraft, save, onSwitch, onKeep 
     void recorder.open();
   }
 
+  const view = recorderView({ attached: attached !== null, retaking, recorderIdle: recorder.state === "idle", upload: upload.phase, recorded: recorder.recorded !== null });
+
+  // Sent: the reading starts in a moment, and the page moves on to it.
+  if (view === "sent") {
+    return (
+      <div role="status" aria-live="polite" className="flex flex-col gap-2">
+        <p className="text-sm font-medium text-ink">Uploaded. Starting to read your answer…</p>
+        <progress value={1} max={1} aria-label="Upload progress" className="h-2 w-full overflow-hidden rounded-full accent-[var(--color-brand)]" />
+      </div>
+    );
+  }
+
   // An answer is attached and the person isn't recording another: read it, play it back, or record again.
-  if (attached && !retaking && recorder.state === "idle" && upload.phase === "none") {
+  if (view === "attached" && attached) {
     const typing = NEEDS_TYPING.has(draft.processingCode ?? "");
     return (
       <div className="flex flex-col gap-4">
@@ -199,7 +212,7 @@ export function AnswerRecorder({ draft, limits, onDraft, save, onSwitch, onKeep 
     );
   }
 
-  if (upload.phase !== "none" && recorder.recorded) {
+  if (view === "uploading" && (upload.phase === "sending" || upload.phase === "failed")) {
     const failed = upload.phase === "failed";
     return (
       <div className="flex flex-col gap-4">

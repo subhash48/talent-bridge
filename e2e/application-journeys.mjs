@@ -373,10 +373,20 @@ export function applicationJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check,
       const before = await draftOf(job.id, SOPHIA);
       const [{ n: sentBefore }] = await sql("select count(*)::int as n from application_media where draft_id = $1", [before.id]);
       say("recording again sends nothing: no upload exists yet", sentBefore === 0);
+      // From the upload to the reading the recorder must never show its first step again, even for a moment: every
+      // change to the page is watched, since a flash that brief is gone before any check could look for it.
+      await page.evaluate(() => {
+        const first = () => [...document.querySelectorAll("button")].some((button) => button.textContent.trim() === "Turn on camera and microphone");
+        window.__firstStepAgain = false;
+        new MutationObserver(() => {
+          if (first()) window.__firstStepAgain = true;
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+      });
       await page.getByRole("button", { name: "Use this recording" }).click();
 
       // Read by the stand-in, then one question at a time.
       await page.getByRole("heading", { name: "One thing your answer didn't say" }).waitFor({ timeout: 60000 });
+      say("once the recording is up, the page goes on to the reading without flashing back to the first step", (await page.evaluate(() => window.__firstStepAgain)) === false);
       const media = await sql("select id, kind, status, content_type, storage_key, size_bytes::int as bytes, duration_ms, duration_source from application_media where draft_id = $1 order by kind", [before.id]);
       say(
         "the recording went up as a video and its sound, each checked by the server",

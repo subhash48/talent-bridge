@@ -5,9 +5,9 @@ For working on the application flow on a laptop. It is explicit (AI_FIXTURE_PROV
 (Settings.ai_fixtures_enabled) and this class refuses to be built there, so even a mistake in the router can't
 return a made-up answer to a real applicant.
 
-Structured answers come from fixtures/<feature>.json when there is one, otherwise from the smallest value with the
-schema's shape. The transcript is the same three synthetic sentences for any recording; the speech is a quarter of a
-second of silence.
+Structured answers come from canned_answers/<feature>.json when there is one, otherwise from the smallest value with
+the schema's shape. The transcript is the same three synthetic sentences for any recording; the speech is a quarter of
+a second of silence.
 """
 
 import io
@@ -24,7 +24,7 @@ from app.services.ai.router.contract import Segment, Speech, Transcript, Word
 
 NAME = "fixture"
 MODEL = "fixture-1"
-FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+CANNED = Path(__file__).resolve().parents[1] / "canned_answers"
 SENTENCES = (
     "This is a local fixture transcript, not a real recording.",
     "I led a small team that shipped a scheduling tool.",
@@ -40,7 +40,7 @@ class FixtureProvider:
 
     def structured(self, feature: str, model: type[BaseModel]) -> Any:
         """The raw answer for this feature: the caller validates it like any provider's."""
-        path = FIXTURES / f"{feature}.json"
+        path = CANNED / f"{feature}.json"
         if path.is_file():
             return json.loads(path.read_text(encoding="utf-8"))
         return schemas.minimal(model)

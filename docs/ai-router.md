@@ -495,8 +495,9 @@ route is configured, so a page can offer the manual way first.
 
 - **The local fixture provider** (`AI_FIXTURE_PROVIDER=true`, never in production): deterministic answers for the
   application tasks with no key and no network. A structured answer comes from
-  `backend/app/services/ai/router/fixtures/<feature>.json` when that file exists, otherwise from the smallest value
-  with the schema's shape; the transcript is three made-up sentences; the speech is a quarter of a second of silence.
+  `backend/app/services/ai/router/canned_answers/<feature>.json` when that file exists, otherwise from the smallest
+  value with the schema's shape; the transcript is three made-up sentences; the speech is a quarter of a second of
+  silence.
 - **The e2e stand-in** (`e2e/fake-ai.mjs`): a local server that speaks every adapter's wire format, so the real
   adapters, budgets and fallbacks run end to end. A journey tells it what to answer with rules (a transcript, a
   structured answer, a status, a delay) and reads back every request it was sent. `e2e/README.md` has its control

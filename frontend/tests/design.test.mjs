@@ -11,6 +11,11 @@ test("the approved design, or no settings at all, emits no CSS", () => {
   assert.equal(defaultTheme({ ...DEFAULT_DESIGN }), null);
 });
 
+test("a document saved with the colours approved before the skyline redesign shows today's", () => {
+  assert.equal(designCss({ brandColor: "#0b5d85", heroTone: "#44728c", surfaceColor: "#fbfdff", headingColor: "#0b1519", textColor: "#384e57", buttonTextColor: "#ffffff" }), "");
+  assert.equal(designCss({ brandColor: "#0B5D85" }), "");
+});
+
 test("chosen tokens become CSS variables for the marketing pages", () => {
   const css = designCss({ brandColor: "#0B5560", buttonRadius: "soft", sectionSpacing: "roomy", baseSize: 16, headingWeight: 500, heroTone: "#3d6870" });
   assert.match(css, /:root:not\(\[data-theme="dark"\]\)\{--color-brand:#0b5560;/);

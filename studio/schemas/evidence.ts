@@ -117,7 +117,7 @@ export const evidenceFields = [
   defineField({ name: "title", title: "Headline", type: "text", rows: 2, description: "Press Enter where the line should break.", validation: (rule) => rule.max(90) }),
   defineField({
     name: "accent",
-    title: "Words in teal (optional)",
+    title: "Words in blue italics (optional)",
     type: "string",
     validation: (rule: StringRule) =>
       rule.custom((value: string | undefined, context) => (!value || (context.parent as { title?: string } | undefined)?.title?.includes(value) ? true : "These words aren't in the headline.")),

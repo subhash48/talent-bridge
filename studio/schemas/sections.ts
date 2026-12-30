@@ -59,7 +59,7 @@ export const sectionAppearance = defineType({
         list: [
           { title: "The page's own", value: "page" },
           { title: "Card colour", value: "surface" },
-          { title: "Soft teal", value: "tint" },
+          { title: "Soft blue", value: "tint" },
           { title: "Brand colour (light text)", value: "brand" },
         ],
         layout: "radio",
@@ -212,13 +212,13 @@ export const ctaLink = defineType({
 
 const accentField = defineField({
   name: "accent",
-  title: "Words in teal",
+  title: "Words in blue italics",
   type: "string",
-  description: "Copy the words from the headline that should be teal (they must appear in it exactly).",
+  description: "Copy the words from the headline to set in blue italics (they must appear in it exactly).",
   validation: (rule) =>
     rule.custom((value: string | undefined, context) => {
       if (!value) return true;
-      return (context.parent as { title?: string } | undefined)?.title?.includes(value) ? true : "These words aren't in the headline, so nothing would be teal.";
+      return (context.parent as { title?: string } | undefined)?.title?.includes(value) ? true : "These words aren't in the headline, so nothing would be highlighted.";
     }),
 });
 

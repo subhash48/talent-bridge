@@ -20,11 +20,11 @@ export type Design = Partial<Record<ColorField, string>> & {
 
 /** The approved design. pageBackground has none: each page keeps its own (the ice on the home page, the mist elsewhere). */
 export const DEFAULT_DESIGN = {
-  brandColor: "#0b5d85",
-  heroTone: "#44728c",
+  brandColor: "#0f4ba3",
+  heroTone: "#0f4ba3",
   surfaceColor: "#fbfdff",
-  headingColor: "#0b1519",
-  textColor: "#384e57",
+  headingColor: "#0b2141",
+  textColor: "#354b60",
   buttonTextColor: "#ffffff",
   baseSize: 15,
   headingWeight: 400,
@@ -34,7 +34,7 @@ export const DEFAULT_DESIGN = {
 } as const;
 
 /** The page colour contrast is checked against when no page background is set: the lighter of the two (the ice). */
-export const DEFAULT_PAGE_BACKGROUND = "#f0f8ff";
+export const DEFAULT_PAGE_BACKGROUND = "#f3f9ff";
 
 export const BASE_SIZES = [15, 16, 17];
 export const HEADING_WEIGHTS = [
@@ -142,7 +142,7 @@ export const CONTRAST_PAIRS: { foreground: ColorField; background: ColorField | 
   { foreground: "textColor", background: "surfaceColor", minimum: 4.5, label: "Body text on cards" },
   { foreground: "buttonTextColor", background: "brandColor", minimum: 4.5, label: "Button text on the brand colour" },
   { foreground: "buttonTextColor", background: "heroTone", minimum: 4.5, label: "Button text on the hero's colour" },
-  { foreground: "brandColor", background: "page", minimum: 3, label: "Teal headline words on the page" },
+  { foreground: "brandColor", background: "page", minimum: 3, label: "Blue headline words on the page" },
 ];
 
 /** A colour as the website will use it: the editor's, if it's a valid hex value, else the default. */

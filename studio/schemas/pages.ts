@@ -53,15 +53,15 @@ const headline = (name: string, title: string, max: number, group?: string) =>
 const accent = (group?: string) =>
   defineField({
     name: "accent",
-    title: "Words in teal",
+    title: "Words in blue italics",
     group,
     type: "string",
-    description: "Copy the words from the headline that should be teal (they must appear in it exactly).",
+    description: "Copy the words from the headline to set in blue italics (they must appear in it exactly).",
     validation: (rule: StringRule) =>
       rule.custom((value: string | undefined, context) => {
         const parent = context.parent as { title?: string } | undefined;
         if (!value) return true;
-        return parent?.title?.includes(value) ? true : "These words aren't in the headline, so nothing would be teal.";
+        return parent?.title?.includes(value) ? true : "These words aren't in the headline, so nothing would be highlighted.";
       }),
   });
 
@@ -167,7 +167,7 @@ export const homePage = defineType({
     defineField({
       name: "closing",
       title: "Closing invitation",
-      description: "The deep teal panel with Bobby at the foot of the home page (/).",
+      description: "The navy panel with Bobby at the foot of the home page (/).",
       type: "object",
       group: "content",
       options: { collapsible: true, collapsed: true },

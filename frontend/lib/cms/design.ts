@@ -31,11 +31,11 @@ export type DesignSettings = MotionFields & {
 type ColorField = "brandColor" | "heroTone" | "pageBackground" | "surfaceColor" | "headingColor" | "textColor" | "buttonTextColor";
 
 export const DEFAULT_DESIGN = {
-  brandColor: "#0b5d85",
-  heroTone: "#44728c",
+  brandColor: "#0f4ba3",
+  heroTone: "#0f4ba3",
   surfaceColor: "#fbfdff",
-  headingColor: "#0b1519",
-  textColor: "#384e57",
+  headingColor: "#0b2141",
+  textColor: "#354b60",
   buttonTextColor: "#ffffff",
   baseSize: 15,
   headingWeight: 400,
@@ -44,7 +44,13 @@ export const DEFAULT_DESIGN = {
   defaultTheme: "system",
 } as const;
 
-const DEFAULT_PAGE_BACKGROUND = "#f0f8ff";
+const DEFAULT_PAGE_BACKGROUND = "#f3f9ff";
+
+/**
+ * The colours approved before the skyline redesign (2026-12-30). A Design & Branding document made before then saved
+ * them as its starting values, so they mean "the approved design" and follow it rather than bring the old teal back.
+ */
+const EARLIER_DEFAULTS: Partial<Record<ColorField, string>> = { brandColor: "#0b5d85", heroTone: "#44728c", headingColor: "#0b1519", textColor: "#384e57" };
 const BASE_SIZES = [15, 16, 17];
 const HEADING_WEIGHTS = [400, 500, 600];
 export const BUTTON_RADII: Record<string, string> = { pill: "9999px", rounded: "14px", soft: "8px", square: "4px" };
@@ -85,7 +91,7 @@ export function safeColors(settings: DesignSettings | null | undefined): Partial
   const chosen: Partial<Record<ColorField, string>> = {};
   for (const field of ["brandColor", "heroTone", "pageBackground", "surfaceColor", "headingColor", "textColor", "buttonTextColor"] as ColorField[]) {
     const value = settings?.[field];
-    if (isHex(value)) chosen[field] = value.toLowerCase();
+    if (isHex(value) && value.toLowerCase() !== EARLIER_DEFAULTS[field]) chosen[field] = value.toLowerCase();
   }
   const color = (field: ColorField | "page") =>
     field === "page" ? (chosen.pageBackground ?? DEFAULT_PAGE_BACKGROUND) : (chosen[field] ?? (DEFAULT_DESIGN as Record<string, string | number>)[field]) as string;

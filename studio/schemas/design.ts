@@ -47,7 +47,7 @@ function colorField(name: ColorField, title: string, description: string, group:
     description,
     components: { input: ColorInput },
     validation: (rule: StringRule) => [
-      rule.custom((value: string | undefined) => (!value || isHex(value) ? true : "Use a six-digit hex colour, such as #0b5d85.")),
+      rule.custom((value: string | undefined) => (!value || isHex(value) ? true : "Use a six-digit hex colour, such as #0f4ba3.")),
       rule.custom((value: string | undefined, context) => {
         if (!value) return true;
         const problems = contrastProblems(context.document as Design).filter((problem) => problem.foreground === name || problem.background === name);
@@ -73,12 +73,12 @@ export const designSettings = defineType({
   ],
   initialValue: { ...DEFAULT_DESIGN, ...DEFAULT_MOTION },
   fields: [
-    colorField("brandColor", "Brand colour", "Buttons, links and the blue headline words across the site. Approved: #0b5d85.", "colors"),
-    colorField("heroTone", "Hero colour", "The home page's header and opening, in the approved muted blue (#44728c).", "colors"),
+    colorField("brandColor", "Brand colour", "Buttons, links and the blue headline words across the site. Approved: #0f4ba3.", "colors"),
+    colorField("heroTone", "Hero colour", "The home page's opening: its buttons and blue words. Approved: #0f4ba3, the brand blue.", "colors"),
     colorField("pageBackground", "Page background", "Leave empty to keep each page's own: the ice on the home page, the mist elsewhere.", "colors"),
     colorField("surfaceColor", "Card and section background", "Cards and panels on the page. Approved: #fbfdff (never pure white).", "colors"),
-    colorField("headingColor", "Heading colour", "Approved: #0b1519.", "colors"),
-    colorField("textColor", "Body text colour", "Approved: #384e57.", "colors"),
+    colorField("headingColor", "Heading colour", "Approved: #0b2141.", "colors"),
+    colorField("textColor", "Body text colour", "Approved: #354b60.", "colors"),
     colorField("buttonTextColor", "Button text colour", "Words on the brand colour. Approved: #ffffff.", "colors"),
     defineField({
       name: "baseSize",
@@ -94,7 +94,7 @@ export const designSettings = defineType({
       title: "Heading weight",
       type: "number",
       group: "type",
-      description: "The typeface stays Inter, the website's one family.",
+      description: "The typeface stays DM Sans; the headline's accent words stay in Playfair Display Italic.",
       options: { list: HEADING_WEIGHTS, layout: "radio" },
       validation: (rule) => rule.custom((value: number | undefined) => (value === undefined || HEADING_WEIGHTS.some((weight) => weight.value === value) ? true : "Choose one of the weights.")),
     }),

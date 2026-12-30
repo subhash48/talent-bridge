@@ -21,8 +21,8 @@ const SECRET = process.env.E2E_REVALIDATE_SECRET ?? "e2e-revalidate-secret";
 const TOKEN = process.env.E2E_SANITY_TOKEN ?? "e2e-sanity-read-token";
 
 // The approved home page headline (studio/configuration/initial-content.ts), and the one the journey publishes.
-const LIVE_TITLE = "The hiring agent that finds the real ones.";
-const EDITED_TITLE = "The hiring agent that shows the real ones.";
+const LIVE_TITLE = "The hiring agent that finds real ones.";
+const EDITED_TITLE = "The hiring agent that shows real ones.";
 const MISTAKE_TITLE = "A headline published by mistake.";
 const EDITED_BRAND = "#0a5d66";
 
@@ -135,7 +135,7 @@ export function studioJourneys({ WEB, SHOTS, check }) {
 
     // 2. A Contributor edits the home page headline: a draft, private until published.
     const writer = await studio(browser, "contributor", editPath("homePage", "homePage"));
-    await type(writer.page, "hero.title", EDITED_TITLE.replace("the real ones.", "the\nreal ones."));
+    await type(writer.page, "hero.title", EDITED_TITLE.replace("shows real ones.", "shows\nreal ones."));
     const drafted = await until(async () => (await doc("drafts.homePage"))?.hero?.title?.replace(/\s+/g, " ") === EDITED_TITLE);
     check("edit: the change is saved as a draft", Boolean(drafted));
     check("edit: the website doesn't show a draft", (await publicHeadline(browser)) === LIVE_TITLE);

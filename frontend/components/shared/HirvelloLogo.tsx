@@ -3,8 +3,8 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Hirvello's mark: the original forward-leaning H with a small flag at its top left, in deep teal (the approved
- * designs). Light is for the page (teal mark, ink words; both lift for the dark theme), dark for deep teal panels
+ * Hirvello's mark: the original forward-leaning H with a small flag at its top left, in blue (the approved skyline
+ * hero). Light is for the page (blue mark, navy words; both lift for the dark theme), dark for deep navy panels
  * (white), and mono takes the text colour around it.
  */
 type Tone = "light" | "dark" | "mono";
@@ -32,12 +32,12 @@ export function HirvelloMark({ tone = "light", className, ...props }: MarkProps)
   );
 }
 
-/** The wordmark: Hirvello, in Inter at a medium weight with a little tightening, as in the approved header. */
+/** The wordmark: Hirvello, in DM Sans at a semibold weight with a little tightening, as in the approved header. */
 export function HirvelloWordmark({ tone = "light", className }: { tone?: Tone; className?: string }) {
   return (
     <span
       className={cn(
-        "font-sans text-[1.4375rem] leading-none font-medium tracking-[-0.035em] whitespace-nowrap",
+        "font-sans text-[1.4375rem] leading-none font-semibold tracking-[-0.03em] whitespace-nowrap",
         tone === "light" && "text-ink",
         className,
       )}
@@ -51,7 +51,11 @@ const LOGO_SIZES = {
   // Sidebars, sign-in pages, the footer.
   md: { gap: "gap-2", mark: "h-[1.375rem]", word: "" },
   // The website's header, where the approved design sets the logo at about twice the links' size.
-  lg: { gap: "gap-2.5", mark: "h-[2.05rem]", word: "text-[2.2rem] tracking-[-0.04em]" },
+  lg: {
+    gap: "gap-2.5 lg:gap-[max(0.6rem,calc(11*var(--ref-px)))]",
+    mark: "h-[2.05rem] lg:h-[max(1.9rem,calc(36*var(--ref-px)))]",
+    word: "text-[2.2rem] tracking-[-0.03em] lg:text-[max(2rem,calc(39.5*var(--ref-px)))]",
+  },
 } as const;
 
 /** The mark and the wordmark side by side, as on every header. */

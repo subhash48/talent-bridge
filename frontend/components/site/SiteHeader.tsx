@@ -14,11 +14,15 @@ import { cn } from "@/lib/utils";
 
 // A hairline grows under a link from its left as it's pointed at or focused, and stays under the current page's.
 const linkStyles =
-  "site-link relative inline-flex h-10 items-center gap-1.5 rounded-md text-[1.0313rem] tracking-[-0.01em] whitespace-nowrap text-ink/85 transition-colors duration-200 hover:text-ink [&[aria-current]]:text-ink [&[aria-current]]:font-medium";
+  "site-link relative inline-flex h-10 items-center gap-1.5 rounded-md text-[1.0313rem] tracking-[-0.005em] whitespace-nowrap text-ink/90 transition-colors duration-200 hover:text-ink lg:text-[max(1rem,calc(21*var(--ref-px)))] [&[aria-current]]:text-ink [&[aria-current]]:font-medium";
 const menuLinkStyles =
   "flex min-h-12 items-center gap-2 rounded-[10px] px-3 text-[1rem] text-ink transition-colors hover:bg-muted [&[aria-current]]:font-medium [&[aria-current]]:text-brand-ink";
-/** The one filled pill in the bar: My Hirvello, the way into every account. */
-const ctaStyles = buttonStyles({ size: "lg", className: "h-11 px-6 text-[1rem]" });
+/** The one filled pill in the bar: My Hirvello, the way into every account, in deep navy as in the approved hero. */
+const ctaStyles = buttonStyles({
+  size: "lg",
+  className:
+    "h-11 bg-brand-deep px-6 text-[1rem] font-normal text-on-brand hover:bg-[color-mix(in_oklab,var(--color-brand-deep)_82%,white)] lg:h-[max(2.75rem,calc(56*var(--ref-px)))] lg:px-[max(1.5rem,calc(38*var(--ref-px)))] lg:text-[max(1rem,calc(21*var(--ref-px)))]",
+});
 
 // Whether the page has scrolled under the bar. Read as an external store, so the first render on the server and in
 // the browser agree (not scrolled) and no state is set from an effect.
@@ -53,7 +57,7 @@ function useDismiss(open: boolean, root: RefObject<HTMLElement | null>, close: (
 
 /**
  * The public website's header: the slanted-H logo on the left; Product, How it works, Recruiters, Small Business,
- * Candidates and Pricing in the middle; the deep teal My Hirvello on the right, the one way into an account (signed out, the
+ * Candidates and Pricing in the middle; the deep navy My Hirvello on the right, the one way into an account (signed out, the
  * three ways in at /start; signed in, their portal or workspace by way of /account). Clear at the top of the page, it
  * takes a little of the page's colour and a hairline once the page scrolls under it. Signed in, Recruiters, Small
  * Business and Candidates lead to those sides' sign-in pages (headerPlaces). Under lg everything but the logo
@@ -109,12 +113,12 @@ export function SiteHeader({ links }: { links?: Place[] | null } = {}) {
         open ? "border-border bg-mist" : scrolled ? "border-border bg-mist/80 backdrop-blur-xl backdrop-saturate-150" : "border-transparent",
       )}
     >
-      <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8 lg:h-20 lg:px-[3.5rem]">
+      <div className="mx-auto flex h-16 w-full items-center justify-between gap-4 px-5 sm:px-8 lg:h-[max(5rem,calc(122*var(--ref-px)))] lg:px-[max(2rem,calc(85*var(--ref-px)))]">
         <Link href="/" className="shrink-0 rounded-md" aria-label="Hirvello home">
           <HirvelloLogo size="lg" className="max-lg:gap-2 max-lg:[&>svg]:h-[1.45rem] max-lg:[&>span]:text-[1.6rem]" />
         </Link>
 
-        <nav aria-label="Website" className="hidden items-center gap-6 lg:flex xl:gap-11">
+        <nav aria-label="Website" className="hidden items-center gap-6 lg:mr-[calc(60*var(--ref-px))] lg:flex lg:gap-[max(1.5rem,calc(68*var(--ref-px)))]">
           {places.map((place) => (
             <PlaceLink key={place.href} place={place} current={current(place.href)} className={linkStyles} />
           ))}

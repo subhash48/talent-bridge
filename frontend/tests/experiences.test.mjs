@@ -23,14 +23,14 @@ test("a path belongs to Business HQ only under /business", () => {
   assert.equal(experienceForPath("/businesses"), "personal");
 });
 
-test("the home page keeps the approved headline", () => {
+test("the home page keeps the approved headline (the skyline hero, 2026-12-30)", () => {
   const { hero } = EXPERIENCES.personal;
-  assert.equal(hero.title.replace("\n", " "), "The hiring agent that finds the real ones.");
+  assert.equal(hero.title.replace("\n", " "), "The hiring agent that finds real ones.");
   assert.equal(hero.accent, "real ones.");
   assert.equal(hero.lede, "AI that screens, shortlists, and helps you hire the right talent, faster.");
 });
 
-test("every hero's teal words are in its headline, and its search snippet fits", () => {
+test("every hero's accent words are in its headline, and its search snippet fits", () => {
   for (const experience of EXPERIENCE_LIST) {
     assert.ok(experience.hero.title.includes(experience.hero.accent), experience.id);
     assert.ok(experience.hero.lede, experience.id);

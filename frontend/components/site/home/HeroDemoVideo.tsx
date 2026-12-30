@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useDemoAutoplay } from "@/components/motion/playback";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -18,17 +18,17 @@ function whenIdle(callback: () => void): () => void {
 }
 
 /**
- * The product demo on the hero laptop's display: 20 seconds of the recruiter workspace, silent and looping, in the
- * display's own perspective (media/hero-demo renders it). It plays over the picture of its first frame and fades in
- * once it runs, so nothing jumps.
+ * The product demo on the hero laptop's display: ten seconds of the recruiter workspace, silent and looping, filling
+ * the display (media/hero-demo renders it). It plays over the picture of its first frame and fades in once it runs,
+ * so nothing jumps. `onVideo` hands the video to the orbit (HeroOrbit), which keeps time with it.
  *
  * Not at all for reduced motion: the picture stays. When the browser asks to save data, or Design & Branding has
  * product demonstrations wait for a click, the picture stays with a play button on it. Otherwise it is fetched after
  * the page has loaded, once the browser is idle and the laptop is on or near the screen, so it never competes with the
- * page itself. It pauses off screen and in a background tab, and the button under the laptop pauses it for good (WCAG
- * 2.2.2): it plays again only when asked.
+ * page itself. It pauses off screen and in a background tab, and the button on the display pauses it, and the cards
+ * with it, for good (WCAG 2.2.2): it plays again only when asked.
  */
-export function HeroDemoVideo({ screen, clipPath }: { screen: CSSProperties; clipPath: string }) {
+export function HeroDemoVideo({ onVideo }: { onVideo?: (video: HTMLVideoElement | null) => void }) {
   // False on the server and while hydrating: the page starts with the picture alone.
   const motion = useMediaQuery("(prefers-reduced-motion: no-preference)");
   const [wanted, setWanted] = useState(false);
@@ -98,10 +98,14 @@ export function HeroDemoVideo({ screen, clipPath }: { screen: CSSProperties; cli
 
   return (
     <>
-      <div ref={box} className="absolute" style={screen}>
+      <div ref={box} className="absolute inset-0">
         {shown && (
           <video
-            ref={video}
+            ref={(element) => {
+              video.current = element;
+              onVideo?.(element);
+              return () => onVideo?.(null);
+            }}
             aria-hidden
             muted
             loop
@@ -111,10 +115,9 @@ export function HeroDemoVideo({ screen, clipPath }: { screen: CSSProperties; cli
             disableRemotePlayback
             onPlaying={() => setRunning(true)}
             className={cn("size-full object-fill transition-opacity duration-500", running ? "opacity-100" : "opacity-0")}
-            style={{ clipPath }}
           >
-            <source src="/videos/hero-demo.webm" type="video/webm" />
-            <source src="/videos/hero-demo.mp4" type="video/mp4" />
+            <source src="/videos/hero-screen.webm" type="video/webm" />
+            <source src="/videos/hero-screen.mp4" type="video/mp4" />
           </video>
         )}
       </div>
@@ -124,7 +127,7 @@ export function HeroDemoVideo({ screen, clipPath }: { screen: CSSProperties; cli
           onClick={() => setWanted(true)}
           aria-label="Play the product demo"
           title="Play the demo"
-          className="absolute bottom-[3%] left-[2.5%] grid size-8 cursor-pointer place-items-center rounded-full border border-ink/10 bg-surface-raised/85 text-ink shadow-soft backdrop-blur-sm transition-colors duration-200 hover:bg-surface-raised"
+          className="absolute bottom-[3%] left-[2%] z-[3] grid size-8 cursor-pointer place-items-center rounded-full border border-ink/10 bg-surface-raised/85 text-ink shadow-soft backdrop-blur-sm transition-colors duration-200 hover:bg-surface-raised"
         >
           <Play aria-hidden className="ml-px size-3.5 fill-current" strokeWidth={0} />
         </button>
@@ -135,7 +138,7 @@ export function HeroDemoVideo({ screen, clipPath }: { screen: CSSProperties; cli
           onClick={toggle}
           aria-label={paused ? "Play the product demo" : "Pause the product demo"}
           title={paused ? "Play the demo" : "Pause the demo"}
-          className="absolute bottom-[3%] left-[2.5%] grid size-8 place-items-center rounded-full border border-ink/10 bg-surface-raised/85 text-ink shadow-soft backdrop-blur-sm transition-colors duration-200 hover:bg-surface-raised"
+          className="absolute bottom-[3%] left-[2%] z-[3] grid size-8 place-items-center rounded-full border border-ink/10 bg-surface-raised/85 text-ink shadow-soft backdrop-blur-sm transition-colors duration-200 hover:bg-surface-raised"
         >
           {paused ? (
             <Play aria-hidden className="ml-px size-3.5 fill-current" strokeWidth={0} />

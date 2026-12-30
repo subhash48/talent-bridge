@@ -31,12 +31,12 @@ import { EXPERIENCES, type ExperienceId } from "@/lib/experiences";
 import { motionAttributes, motionSettings } from "@/lib/motion";
 
 /**
- * The home page (/) and Business HQ (/business), as approved in December 2026: the hero with a laptop playing the
- * product demo, How it works (a sliding product window), the evidence demo (one application read by a keyword filter
+ * The home page (/) and Business HQ (/business), as approved in December 2026: the skyline hero (2026-12-30), its laptop
+ * playing the product demo with three cards circling it, How it works (a sliding product window), the evidence demo (one application read by a keyword filter
  * and by Hirvello), Who it's built for (the connected ecosystem), Meet Bobby (a sample conversation with its human
  * checkpoint), Why Hirvello (three principles), then a compact FAQ, a closing
  * invitation and the footer. Both pages share every section; Business HQ's hero, walkthrough and first Bobby sample
- * speak to employers. The page sits on the ice; the header shares the hero's muted teal (`hero-tone`).
+ * speak to employers. The page sits on the ice; the header shares the hero's blue (`hero-tone`, which Design & Branding's Hero colour sets).
  *
  * The Marketing Studio's Home page document (`home`) writes the home page: hero, How it works, Who it's for, Meet
  * Bobby (its "The product" fields), the closing and the FAQs. Every field left empty there shows the built-in copy;

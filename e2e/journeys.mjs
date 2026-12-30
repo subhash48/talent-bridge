@@ -87,17 +87,17 @@ async function website(browser) {
     /^frame-ancestors 'self' https:\/\/[^ ]+$/.test(served["content-security-policy"] ?? ""), JSON.stringify(served));
   const health = await (await fetch(`${WEB}/healthz`)).json();
   check("/healthz answers", health.status === "ok" && "commit" in health, JSON.stringify(health));
-  // The home page, as approved (December 2026): the headline, Get started and See how it works, beside a laptop playing
-  // the product demo on its display. No pill above the headline.
+  // The home page, as approved (the skyline hero, 2026-12-30): the headline, Get started and See how it works, over a
+  // laptop playing the product demo on its display, with three cards circling it. No pill above the headline.
   const hero = page.locator("section[aria-labelledby=hero-title]");
   check("hero: no pill above the headline", (await hero.getByText("New", { exact: true }).count()) === 0);
-  check("hero headline", await page.getByRole("heading", { level: 1, name: /^The hiring agent that finds the\s*real ones\.$/ }).isVisible());
+  check("hero headline", await page.getByRole("heading", { level: 1, name: /^The hiring agent that finds\s*real ones\.$/ }).isVisible());
   check("hero copy", await hero.getByText("AI that screens, shortlists, and helps you hire the right talent, faster.").isVisible());
   check("hero: Get started", (await hero.getByRole("link", { name: "Get started" }).getAttribute("href")) === "/start");
   check("hero: See how it works", (await hero.getByRole("link", { name: "See how it works" }).getAttribute("href")) === "#how-it-works");
-  // The laptop: its picture (the demo's first frame on the display) comes first; once the page has loaded, the demo plays
-  // on the display itself, silent and looping, in a box the size and shape of the video, and the button under the
-  // laptop pauses it (components/site/home/HeroLaptop.tsx, media/hero-demo).
+  // The laptop: its display shows a picture (the demo's first frame) first; once the page has loaded, the demo plays
+  // over it, silent and looping, filling the display, and the button in its corner pauses it
+  // (components/site/home/HeroLaptop.tsx, media/hero-demo).
   const laptop = hero.getByRole("img", { name: /^Hirvello’s recruiter workspace on a laptop/ });
   check("hero: the laptop, described for screen readers", await laptop.isVisible());
   const demo = hero.locator("video");
@@ -114,13 +114,41 @@ async function website(browser) {
   check("hero: the product demo plays, muted and looping", (await demoRuns().catch(() => false)) && video?.muted && video.loop && video.inline && video.hidden === "true", JSON.stringify(video));
   check("hero: WebM first, MP4 for the rest", video?.sources.join() === "video/webm,video/mp4", JSON.stringify(video));
   const [pictureBox, demoBox] = await Promise.all([laptop.boundingBox(), demo.boundingBox()]);
-  // Where video-box.json puts the display's box in the picture (85, 48, 1166 by 868, of 1857 by 1298).
-  const screen = { x: pictureBox.x + (pictureBox.width * 85) / 1857, y: pictureBox.y + (pictureBox.height * 48) / 1298, width: (pictureBox.width * 1166) / 1857, height: (pictureBox.height * 868) / 1298 };
   check(
-    "hero: the demo sits on the laptop's display, in its own proportions",
-    ["x", "y", "width", "height"].every((key) => Math.abs(demoBox[key] - screen[key]) < 1) && Math.abs(demoBox.width / demoBox.height - video?.size[0] / video?.size[1]) < 0.005,
-    JSON.stringify({ demoBox, screen, size: video?.size }),
+    "hero: the demo fills the laptop's display, over its picture, in its own proportions",
+    ["x", "y", "width", "height"].every((key) => Math.abs(demoBox[key] - pictureBox[key]) < 1) && Math.abs(demoBox.width / demoBox.height - video?.size[0] / video?.size[1]) < 0.01,
+    JSON.stringify({ demoBox, pictureBox, size: video?.size }),
   );
+  // The three cards circling the laptop (components/site/home/HeroOrbit.tsx) keep the demo's time: they come out of
+  // the screen, circle it and go back in. Wherever they are, they never cover the headline, its line or the buttons.
+  const orbit = hero.locator(".orbit");
+  await page.waitForFunction(() => document.querySelector("section[aria-labelledby=hero-title] .orbit[data-shown]"), null, { timeout: 10000 }).catch(() => {});
+  check(
+    "hero: three cards circle the laptop, hidden from screen readers",
+    (await orbit.getAttribute("aria-hidden")) === "true" && (await orbit.getAttribute("data-shown")) !== null &&
+      (await orbit.locator(".orbit-card b").allInnerTexts()).join("|") === "94% match|Shortlisted|Interview set",
+  );
+  const clear = [];
+  for (const time of [1.5, 3, 4.23, 6, 7.23, 8.6]) {
+    clear.push(
+      await page.evaluate(async (t) => {
+        const section = document.querySelector("section[aria-labelledby=hero-title]");
+        const element = section.querySelector("video");
+        element.pause();
+        element.currentTime = t;
+        await new Promise((resolve) => element.addEventListener("seeked", resolve, { once: true }));
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const kept = ["h1", ".hero-lede", ".hero-actions"].map((selector) => section.querySelector(selector).getBoundingClientRect());
+        return [...section.querySelectorAll(".orbit-card")].every((card) => {
+          const box = card.getBoundingClientRect();
+          const seen = Number(getComputedStyle(card.parentElement).opacity) > 0.05;
+          return !seen || kept.every((keep) => box.bottom <= keep.top || box.top >= keep.bottom || box.right <= keep.left || box.left >= keep.right);
+        });
+      }, time),
+    );
+  }
+  check("hero: the cards never cover the headline, its line or the buttons", clear.every(Boolean), JSON.stringify(clear));
+  await demo.evaluate((element) => element.play());
   await hero.getByRole("button", { name: "Pause the product demo" }).click();
   await page.waitForTimeout(300);
   check("hero: the button pauses the demo", await demo.evaluate((element) => element.paused));
@@ -152,8 +180,9 @@ async function website(browser) {
   await stillPage.waitForTimeout(2500);
   const stillHero = stillPage.locator("section[aria-labelledby=hero-title]");
   check(
-    "reduced motion: the laptop's picture, no video",
-    (await stillHero.getByRole("img", { name: /on a laptop/ }).isVisible()) && (await stillHero.locator("video").count()) === 0 && (await stillHero.getByRole("button", { name: /product demo/ }).count()) === 0,
+    "reduced motion: the laptop's picture, no video and no circling cards",
+    (await stillHero.getByRole("img", { name: /on a laptop/ }).isVisible()) && (await stillHero.locator("video").count()) === 0 && (await stillHero.getByRole("button", { name: /product demo/ }).count()) === 0 &&
+      (await stillHero.locator(".orbit[data-shown]").count()) === 0 && !(await stillHero.locator(".orbit-card").first().isVisible()),
   );
   // Reduced motion: nothing waits to come in, and the evidence demo rests on Hirvello's reading with nothing to replay.
   const stillEvidence = stillPage.locator("#evidence");

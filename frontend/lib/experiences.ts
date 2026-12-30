@@ -10,9 +10,9 @@
 export type ExperienceId = "personal" | "business";
 
 export type HeroCopy = {
-  /** The whole headline, with a line break before the part in teal. */
+  /** The whole headline, with a line break before the part in blue italics. */
   title: string;
-  /** The part of the title shown in teal. */
+  /** The part of the title shown in blue italics. */
   accent: string;
   lede: string;
 };
@@ -34,7 +34,7 @@ export const EXPERIENCES: Record<ExperienceId, Experience> = {
     label: "Home",
     path: "/",
     hero: {
-      title: "The hiring agent that finds the\nreal ones.",
+      title: "The hiring agent that finds real ones.",
       accent: "real ones.",
       lede: "AI that screens, shortlists, and helps you hire the right talent, faster.",
     },

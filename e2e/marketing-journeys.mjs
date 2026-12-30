@@ -22,7 +22,7 @@ const PROJECT = process.env.E2E_SANITY_PROJECT ?? "e2e-hirvello";
 const PUBLISHED_TITLE = "Hiring that shows its work.";
 const DRAFT_TITLE = "A draft headline nobody outside should see.";
 const REPUBLISHED_TITLE = "Hiring that keeps its word.";
-const BUILT_IN_TITLE = "The hiring agent that finds the real ones.";
+const BUILT_IN_TITLE = "The hiring agent that finds real ones.";
 const DAY = 24 * 60 * 60 * 1000;
 
 const ref = (id, key) => ({ _type: "reference", _ref: id, ...(key ? { _key: key } : {}) });

@@ -31,9 +31,9 @@ export type DesignSettings = MotionFields & {
 type ColorField = "brandColor" | "heroTone" | "pageBackground" | "surfaceColor" | "headingColor" | "textColor" | "buttonTextColor";
 
 export const DEFAULT_DESIGN = {
-  brandColor: "#08636c",
-  heroTone: "#477781",
-  surfaceColor: "#fbfdfd",
+  brandColor: "#0b5d85",
+  heroTone: "#44728c",
+  surfaceColor: "#fbfdff",
   headingColor: "#0b1519",
   textColor: "#384e57",
   buttonTextColor: "#ffffff",
@@ -44,7 +44,7 @@ export const DEFAULT_DESIGN = {
   defaultTheme: "system",
 } as const;
 
-const DEFAULT_PAGE_BACKGROUND = "#eaf4f7";
+const DEFAULT_PAGE_BACKGROUND = "#f0f8ff";
 const BASE_SIZES = [15, 16, 17];
 const HEADING_WEIGHTS = [400, 500, 600];
 export const BUTTON_RADII: Record<string, string> = { pill: "9999px", rounded: "14px", soft: "8px", square: "4px" };

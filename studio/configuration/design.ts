@@ -20,9 +20,9 @@ export type Design = Partial<Record<ColorField, string>> & {
 
 /** The approved design. pageBackground has none: each page keeps its own (the ice on the home page, the mist elsewhere). */
 export const DEFAULT_DESIGN = {
-  brandColor: "#08636c",
-  heroTone: "#477781",
-  surfaceColor: "#fbfdfd",
+  brandColor: "#0b5d85",
+  heroTone: "#44728c",
+  surfaceColor: "#fbfdff",
   headingColor: "#0b1519",
   textColor: "#384e57",
   buttonTextColor: "#ffffff",
@@ -34,7 +34,7 @@ export const DEFAULT_DESIGN = {
 } as const;
 
 /** The page colour contrast is checked against when no page background is set: the lighter of the two (the ice). */
-export const DEFAULT_PAGE_BACKGROUND = "#eaf4f7";
+export const DEFAULT_PAGE_BACKGROUND = "#f0f8ff";
 
 export const BASE_SIZES = [15, 16, 17];
 export const HEADING_WEIGHTS = [

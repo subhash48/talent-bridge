@@ -41,7 +41,7 @@ test("a colour that would break contrast is dropped, and the approved one stays"
   assert.deepEqual(safeColors({ headingColor: "#111111", textColor: "#333333" }), { headingColor: "#111111", textColor: "#333333" });
   // A dark page with pale text passes as a pair, and a pale page keeps its dark text.
   const dark = safeColors({ pageBackground: "#0b1519", headingColor: "#f4f9fa", textColor: "#d0dde1", surfaceColor: "#13252b", brandColor: "#4db8c4", buttonTextColor: "#061013" });
-  assert.ok(contrast(dark.headingColor ?? "#0b1519", dark.pageBackground ?? "#eaf4f7") >= 4.5);
+  assert.ok(contrast(dark.headingColor ?? "#0b1519", dark.pageBackground ?? "#f0f8ff") >= 4.5);
 });
 
 test("preview markers on settings are ignored", async () => {

@@ -47,7 +47,7 @@ function colorField(name: ColorField, title: string, description: string, group:
     description,
     components: { input: ColorInput },
     validation: (rule: StringRule) => [
-      rule.custom((value: string | undefined) => (!value || isHex(value) ? true : "Use a six-digit hex colour, such as #08636c.")),
+      rule.custom((value: string | undefined) => (!value || isHex(value) ? true : "Use a six-digit hex colour, such as #0b5d85.")),
       rule.custom((value: string | undefined, context) => {
         if (!value) return true;
         const problems = contrastProblems(context.document as Design).filter((problem) => problem.foreground === name || problem.background === name);
@@ -73,10 +73,10 @@ export const designSettings = defineType({
   ],
   initialValue: { ...DEFAULT_DESIGN, ...DEFAULT_MOTION },
   fields: [
-    colorField("brandColor", "Brand colour", "Buttons, links and the teal headline words across the site. Approved: #08636c.", "colors"),
-    colorField("heroTone", "Hero colour", "The home page's header and opening, in the approved muted teal (#477781).", "colors"),
+    colorField("brandColor", "Brand colour", "Buttons, links and the blue headline words across the site. Approved: #0b5d85.", "colors"),
+    colorField("heroTone", "Hero colour", "The home page's header and opening, in the approved muted blue (#44728c).", "colors"),
     colorField("pageBackground", "Page background", "Leave empty to keep each page's own: the ice on the home page, the mist elsewhere.", "colors"),
-    colorField("surfaceColor", "Card and section background", "Cards and panels on the page. Approved: #fbfdfd (never pure white).", "colors"),
+    colorField("surfaceColor", "Card and section background", "Cards and panels on the page. Approved: #fbfdff (never pure white).", "colors"),
     colorField("headingColor", "Heading colour", "Approved: #0b1519.", "colors"),
     colorField("textColor", "Body text colour", "Approved: #384e57.", "colors"),
     colorField("buttonTextColor", "Button text colour", "Words on the brand colour. Approved: #ffffff.", "colors"),

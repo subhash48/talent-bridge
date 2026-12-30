@@ -12,8 +12,8 @@ test("the approved design passes every contrast check", () => {
 
 test("contrast follows WCAG: black on white is 21:1, a colour on itself 1:1", () => {
   assert.equal(design.contrast("#000000", "#ffffff"), 21);
-  assert.equal(design.contrast("#08636c", "#08636c"), 1);
-  assert.ok(design.contrast("#ffffff", "#477781") >= 4.5, "white on the muted teal");
+  assert.equal(design.contrast("#0b5d85", "#0b5d85"), 1);
+  assert.ok(design.contrast("#ffffff", "#44728c") >= 4.5, "white on the muted blue");
 });
 
 test("a pale brand colour or grey text on the page is caught, naming the pair", () => {
@@ -26,7 +26,7 @@ test("a pale brand colour or grey text on the page is caught, naming the pair", 
 
 test("only six-digit hex colours count; anything else falls back to the default", () => {
   for (const bad of ["red", "#fff", "#08636c; background:url(x)", "url(javascript:1)", "#GGGGGG", 12]) assert.equal(design.isHex(bad), false, String(bad));
-  assert.equal(design.effectiveColor({ brandColor: "red" }, "brandColor"), "#08636c");
+  assert.equal(design.effectiveColor({ brandColor: "red" }, "brandColor"), "#0b5d85");
   assert.equal(design.effectiveColor({}, "page"), design.DEFAULT_PAGE_BACKGROUND);
 });
 

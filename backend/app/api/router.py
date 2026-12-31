@@ -11,6 +11,7 @@ from app.api import (
     admin,
     admin_ai,
     ai,
+    application_questions,
     applications,
     assistant,
     auth,
@@ -38,6 +39,7 @@ from app.api import (
     portal_access,
     resumes,
     screening,
+    video_apply,
     workspace,
 )
 from app.core.dependencies import require_candidate, require_demo_enabled, require_platform_admin, require_workspace
@@ -59,12 +61,17 @@ for module in (
     resumes,
     screening,
     evidence,
+    application_questions,
     workspace,
 ):
     api_router.include_router(module.router, dependencies=[Depends(require_workspace)])
 # The candidate portal: the signed-in candidate, scoped to their own record.
 for module in (candidate, candidate_intake, candidate_screening, career, copilot, gigs):
     api_router.include_router(module.router, dependencies=[Depends(require_candidate)])
+# Applying on video to an employer's questions: the signed-in candidate's routes, and the same for a guest (public,
+# each draft opened by its own token; app/api/video_apply.py).
+api_router.include_router(video_apply.candidate_router, dependencies=[Depends(require_candidate)])
+api_router.include_router(video_apply.guest_router)
 # Guarded route by route: /me is for anyone signed in; the Ashby webhook checks Ashby's signature
 # and the other Ashby routes require staff of the company Ashby is connected for.
 api_router.include_router(auth.router)

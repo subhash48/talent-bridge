@@ -6,8 +6,16 @@ import { useState, type ComponentProps } from "react";
 import { Input } from "@/components/ui/Input";
 import { cn } from "@/lib/utils";
 
-/** A password field with a show/hide button inside its right edge, so people can check what they typed. */
-export function PasswordInput({ className, ...props }: Omit<ComponentProps<"input">, "type">) {
+/**
+ * A password field with a show/hide button inside its right edge, so people can check what they typed. Each field
+ * shows and hides on its own. what: the button's name, "Show password" by default; a second password field on the
+ * same form names its own ("Show password confirmation"), so a screen reader can tell the two buttons apart.
+ */
+export function PasswordInput({
+  className,
+  what = "password",
+  ...props
+}: Omit<ComponentProps<"input">, "type"> & { what?: string }) {
   const [shown, setShown] = useState(false);
   return (
     <div className="relative">
@@ -15,7 +23,7 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<"inpu
       <Input type={shown ? "text" : "password"} className={cn(className, "pr-11")} {...props} />
       <button
         type="button"
-        aria-label={shown ? "Hide password" : "Show password"}
+        aria-label={`${shown ? "Hide" : "Show"} ${what}`}
         aria-pressed={shown}
         aria-controls={props.id}
         onClick={() => setShown((value) => !value)}

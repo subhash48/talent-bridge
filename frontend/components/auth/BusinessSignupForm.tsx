@@ -5,12 +5,12 @@ import { useState, type FormEvent } from "react";
 
 import { AuthAlert } from "@/components/auth/AuthAlert";
 import { AuthDivider, GoogleButton } from "@/components/auth/GoogleButton";
-import { PasswordInput } from "@/components/auth/PasswordInput";
+import { NewPasswordFields } from "@/components/auth/NewPasswordFields";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldErrorId } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { authErrorMessage, authRedirectUrl } from "@/lib/auth";
-import { MIN_PASSWORD, passwordProblem } from "@/lib/password";
+import { confirmationProblem, passwordProblem } from "@/lib/password";
 import { SUPABASE_CONFIGURED, createClient } from "@/lib/supabase";
 
 type Form = { fullName: string; email: string; password: string; confirm: string };
@@ -39,7 +39,7 @@ export function BusinessSignupForm() {
     fullName: form.fullName.trim() ? undefined : "Enter your name.",
     email: EMAIL.test(email) ? undefined : "Enter your email address.",
     password: passwordProblem(form.password, email) ?? undefined,
-    confirm: form.confirm === form.password ? undefined : "The passwords don't match.",
+    confirm: confirmationProblem(form.password, form.confirm) ?? undefined,
   };
   const shown: Partial<typeof problems> = showProblems ? problems : {};
 
@@ -138,35 +138,14 @@ export function BusinessSignupForm() {
             aria-describedby={shown.email ? fieldErrorId("email") : undefined}
           />
         </Field>
-        <Field label="Password" htmlFor="password" error={shown.password}>
-          <PasswordInput
-            id="password"
-            autoComplete="new-password"
-            required
-            minLength={MIN_PASSWORD}
-            value={form.password}
-            onChange={update("password")}
-            aria-invalid={Boolean(shown.password)}
-            aria-describedby={shown.password ? fieldErrorId("password") : "password-rules"}
-          />
-        </Field>
-        {!shown.password && (
-          <p id="password-rules" className="-mt-2 text-xs text-faint">
-            At least {MIN_PASSWORD} characters, with letters and a number.
-          </p>
-        )}
-        <Field label="Confirm password" htmlFor="confirm-password" error={shown.confirm}>
-          <Input
-            id="confirm-password"
-            type="password"
-            autoComplete="new-password"
-            required
-            value={form.confirm}
-            onChange={update("confirm")}
-            aria-invalid={Boolean(shown.confirm)}
-            aria-describedby={shown.confirm ? fieldErrorId("confirm-password") : undefined}
-          />
-        </Field>
+        <NewPasswordFields
+          password={form.password}
+          confirm={form.confirm}
+          onPasswordChange={(password) => setForm((current) => ({ ...current, password }))}
+          onConfirmChange={(confirm) => setForm((current) => ({ ...current, confirm }))}
+          passwordError={shown.password}
+          submitted={showProblems}
+        />
         <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
           {pending ? "Creating your sign-in…" : "Continue"}
         </Button>

@@ -16,6 +16,13 @@ recordings, retention), `backend/app/services/evidence/support.py` (how a statem
 `components/screening/{EvidenceReview,CompareView,GuidedSwitch}.tsx`, `components/candidate/{SubmissionCard,
 CareerExamples}.tsx`, `lib/{intake,recording,evidence-review}.ts`. Migration `032_guided_applications.sql`.
 
+Small Business jobs can instead ask applicants **the employer's own questions**, answered one at a time on video
+(below, "Small Business: the employer's own questions"): `backend/app/services/questions/` (library, safeguards,
+versions, Bobby's suggestions), `backend/app/services/video_apply/`, `backend/app/api/{application_questions,
+video_apply}.py`; `frontend/components/apply/{VideoApply,QuestionRecorder,VideoReview}.tsx`,
+`components/hire/{QuestionsEditor,VideoAnswers}.tsx`, `lib/{video-apply,application-questions}.ts`. Migration
+`033_application_questions.sql`.
+
 ## Switching it on
 
 Off by default. With it off no route offers it, no job shows it, and nothing changes for anyone.
@@ -43,7 +50,8 @@ the application never depends on a model.
 
 ### Going live (the owner's decisions, in this order)
 
-1. Migration 031 (the router's ledger), then 032, on the environment's database.
+1. Migration 031 (the router's ledger), then 032, then 033 (application questions), on the environment's database.
+   033 must be in place before the flag goes on: with the flag off nothing reads its table.
 2. `MEDIA_STORAGE=supabase` and `python -m app.db.media ensure-bucket` (creates the bucket, private).
 3. A provider for transcription and for structured reading, approved for applicant data
    (`AI_CANDIDATE_DATA_PROVIDERS`), with a live quality measurement recorded (`docs/ai-router.md`, live-test checklist).
@@ -188,11 +196,101 @@ Candidates never pay to apply. The four AI steps (`application.transcription`, `
 `.speech`) are paid by Hirvello's platform budget (`backend/app/billing/catalog.py`), never by the candidate or the
 employer, and a plan never changes how an application is read or what counts as evidence.
 
+## Small Business: the employer's own questions
+
+A Small Business owner adds application questions while posting a job in Simple Hire, or later from Jobs
+("Application questions"). Applicants then answer those questions, each in a live recording of up to a minute,
+instead of filling in the résumé form. The rest of this document (consents, chunked private uploads, the model
+router, frozen snapshots, the recording gate, retention) applies unchanged.
+
+**Writing the questions** (`QuestionsEditor`). A library of 22 everyday questions by topic, Bobby's suggestions,
+or the owner's own. Each can be edited, made optional, moved up or down and removed; "Preview what applicants
+see" shows them as the applicant will. The editor recommends 3 to 5 (at most 10, 10 to 300 characters each).
+
+**Safeguards** (`services/questions/guard.py`). Every question passes the same rules, whoever wrote it, when it is
+typed, when Bobby suggests it and when it is saved: a question about age, origin, citizenship, race or accent,
+religion, sex or gender, marriage, children or family plans, health or disability, arrests, pay history, finances,
+military discharge, politics or union membership, or appearance (a photo included), or one that asks for identity
+numbers, bank details, passwords or a home address, is refused with the reason and a job-related way to ask instead ("Are you at least 18?", "Are you legally authorized to
+work in [country]?", "Which days and times can you work?"). Notes, not refusals, for yes/no questions, long ones and ones that ask several things.
+These are cautious word lists, not legal advice: hiring law differs by place, and the owner remains responsible for
+what they ask. A refused question means a 422 `questions_refused` with every problem by position; nothing is saved
+or posted.
+
+**Versions** (`job_application_question_sets`, migration 033). Each save is a new version (1, 2, …); earlier
+versions are kept. An application records the version and a copy of the questions it answered, so changing the
+questions later never changes what an applicant was asked. Saving an empty list puts the job back on the résumé
+form. Reads are filtered by the company (`core/tenancy.py`); another company's job is 404.
+
+**Applying** (`VideoApply`), signed in or as a guest:
+
+1. **Details.** All the questions first, then full name, email and phone (all required; a signed-in candidate's name
+   and email come from their account), the days the job needs, and the two consents (reading with the help of an AI
+   service; being recorded). "Write my answers instead" is offered here, without the recording consent. No résumé,
+   no LinkedIn, no typed experience box.
+2. **One question at a time.** The camera and microphone start only when asked. A muted preview, a 3-second
+   countdown, the time left against 60 seconds, stop, watch it back, record again, delete the take, "Use this
+   answer". Nothing is uploaded before that. There is no file picker: answers are recorded live. Progress shows
+   which questions are answered; optional ones can be skipped.
+3. **Adjustments** ("Need an adjustment?", at any point): more time (2 minutes per answer), answering by voice
+   without the camera, writing the answers, or something else, with an optional note. The employer sees what was
+   asked for; it never changes how the answers are read.
+4. **Reading** (`services/video_apply/reading.py`), per answer, in the background: the recording becomes text with
+   word timings (`application.transcription`), then one model call reads what it says in answer to that question
+   (`application.extraction`): a short answer, the passage it rests on, facts by kind (experience, skills,
+   qualifications, availability, other), and what the answer leaves out. Every quote must appear in the transcript
+   word for word, and anything that doesn't is dropped; nothing is invented to fill a gap. A failed transcription or
+   reading is retried, then the applicant is told and can try again, record again, or write the answer in their
+   own words. A network drop during an upload retries the part; offline is said plainly.
+5. **Review** (`VideoReview`). For each question: the recording, "What you said, word for word", "What we read
+   from it" (facts can be left out and put back), and what the answer leaves out. The applicant can re-record one
+   answer, try the reading again, or change how it reads. Their own wording is kept apart from the transcript and
+   from what was read: a change that adds something the recording doesn't say is labelled **"Your clarification"**
+   (the employer sees "Candidate-provided clarification"); a rewording is "Your wording". An edit is never shown as
+   a quote.
+6. **Send.** A tick that they checked their answers, then one application, however many times it is sent. The
+   snapshot (schema 2) freezes the questions, transcripts, readings, edits, the accommodation and the version; the
+   candidate portal shows it question by question.
+
+**Guests.** Starting as a guest creates (or reuses) a candidate without an account and returns a random token once;
+only its SHA-256 is stored. The page keeps it in the tab's session storage and sends it as `X-Application-Token`;
+every guest route without the right token is 404. An email that belongs to an account (signed up or invited) must
+sign in instead (`sign_in_required`); a staff email is refused.
+
+**What the employer reads** (`VideoAnswers`, under "Their answers" in Applicants). For each question: the status in
+words, why, the answer and whose words it is (from the recording, written by them, read by AI), the passage and when
+it was said, the facts, what's missing, any clarification, and the full transcript. Then each of the job's
+requirements against all the answers. Statuses, by fixed rules (`services/video_apply/evidence.py`), the same for
+every applicant and recomputed on every read, so an edit is always reconciled with the recording:
+
+| Status | When |
+| --- | --- |
+| Evidence provided | the answer takes the question (or requirement) up, and the passage that says so is quoted |
+| Partial evidence | it takes up part of it |
+| Not mentioned | it doesn't, or there is no answer |
+| Requires clarification | the recording couldn't be read, no passage could be pointed to, or the candidate wrote something the recording doesn't say |
+
+A notice says everything is self-reported and unchecked. Nothing scores, ranks, orders or rejects anyone, and nothing
+looks at the picture or listens to how anyone sounds. Recordings stay closed under the rules above (shortlist, ask,
+the candidate agrees); once open, a passage's time jumps the player to that moment
+(`GET /applications/{id}/recording?media={media id}`).
+
+API: `GET /application-questions/library`, `POST /application-questions/check`, `POST
+/application-questions/suggest`, `GET|PUT /jobs/{id}/application-questions`, `GET /applications/{id}/video-answers`;
+for applicants `/candidate/...` and `/careers/...` (`jobs/{id}/video-application`, `video-applications/{draft id}`,
+its answers, media parts, processing and submit). All of it answers 503 or "not offered" while the flag is off.
+
 ## Tests
 
 - Backend: `tests/test_intake*.py`, `test_evidence_review.py`, `test_evidence_support.py`, `test_screening.py`; the
   access rules are in the security suite (`tests/SECURITY_SUITE.txt`).
 - Frontend: `tests/intake.test.mjs`, `recording.test.mjs`, `evidence-review.test.mjs`, `security-headers.test.mjs`.
+- Questions mode: `tests/test_application_questions.py`, `tests/test_video_apply.py`, two cases in
+  `tests/test_simple_hire.py`; frontend `tests/video-apply.test.mjs`; browser `bash e2e/run.sh videoQuestionsDesktop
+  videoQuestionsPhone` (`e2e/video-questions-journeys.mjs`): Sam writes, checks, reorders and previews questions and
+  posts; a guest records, reviews, clarifies and sends; Sam reads the statuses; on a phone, a signed-in candidate
+  asks for a voice-only adjustment, then the recording gate opens and plays from a passage; another company and a
+  missing guest token are refused. Stand-in AI and Chrome's test camera.
 - Browser: `bash e2e/run.sh applicationDesktop applicationPhone` (`e2e/application-journeys.mjs`), against the AI
   stand-in (`e2e/fake-ai.mjs`) and a fake camera. The desktop pass (1440 px) goes from a recruiter creating the job to
   a candidate's recording, questions, corrections and sending, then the evidence, the recording gate (refused,
@@ -213,3 +311,10 @@ employer, and a plan never changes how an application is read or what counts as 
   the candidate takes their approval back; the next range request is refused at once.
 - Reading runs in the API process; a reading interrupted by a restart is picked up again after four minutes.
 - After withdrawing, a candidate can't apply to the same job again.
+- Questions mode: a guest who starts and never sends leaves a candidate row without an account (its draft and
+  recordings go with the draft sweep; the row stays, like any careers-site applicant's). Starting again as a guest
+  with the same email starts that open guest draft over (its recordings deleted, a new token), so a draft can't be
+  opened by knowing an email.
+- The safeguards are English word lists: a question in another language isn't checked by them.
+- Requirement statuses come from the words of the answers (a requirement is "provided" when a sentence names it);
+  a requirement put in other words may show as "partial" or "not mentioned". The employer reads the answers.

@@ -195,6 +195,12 @@ export type Submission = {
   fixture: boolean;
   sharingConsentVersion: string;
   grantDays: number;
+  /** questions: an application that answered the employer's questions on video, one answer each. */
+  mode?: "guided" | "questions";
+  questions?: SubmittedAnswer[];
 };
+
+/** One of the employer's questions, as the candidate answered it. Their own wording, when they changed what was read, is kept apart. */
+export type SubmittedAnswer = { id: string; prompt: string; transcript: string | null; answer: string | null; edited: string | null; written: string | null };
 
 export type CareerProfile = { experiences: Statement[]; skills: string[]; revision: number; updatedAt: string | null };

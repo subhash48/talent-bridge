@@ -96,6 +96,21 @@ export function SubmissionCard({ applicationId, onChanged }: Props) {
             <details className="mt-3 rounded-[12px] border border-border p-3.5">
               <summary className="cursor-pointer text-sm font-medium text-ink">{sentSummary(data)}</summary>
               <p className="mt-2 text-xs leading-relaxed text-stone">This is exactly what the hiring team reads. It can&apos;t be changed after sending.</p>
+              {data.mode === "questions" && (
+                <ol className="mt-3 flex flex-col gap-4">
+                  {(data.questions ?? []).map((item, index) => (
+                    <li key={item.id}>
+                      <p className="text-[13px] font-medium text-ink">{index + 1}. {item.prompt}</p>
+                      {!item.transcript && !item.written && <p className="mt-1 text-[13px] text-stone">Not answered.</p>}
+                      {(item.written ?? item.transcript) && (
+                        <p className="mt-1 text-[13px] leading-relaxed text-charcoal"><span className="text-stone">{item.written ? "What you wrote: " : "What you said: "}</span>{item.written ?? item.transcript}</p>
+                      )}
+                      {item.answer && <p className="mt-1 text-[13px] text-charcoal"><span className="text-stone">What was read from it: </span>{item.answer}</p>}
+                      {item.edited && <p className="mt-1 text-[13px] text-charcoal"><span className="text-stone">Your own wording: </span>{item.edited}</p>}
+                    </li>
+                  ))}
+                </ol>
+              )}
               <ul className="mt-3 flex flex-col gap-4">
                 {data.statements.filter((statement) => statement.include).map((statement) => (
                   <li key={statement.id}>
@@ -235,6 +250,10 @@ export function SubmissionCard({ applicationId, onChanged }: Props) {
 
 /** What the frozen application holds, in a few words: its examples and skills, or just the answer itself. */
 function sentSummary(data: Submission): string {
+  if (data.mode === "questions") {
+    const count = data.questions?.length ?? 0;
+    return count === 1 ? "Your answer to the employer's question" : `Your answers to the employer's ${count} questions`;
+  }
   const examples = data.statements.filter((statement) => statement.include).length;
   const parts = [];
   if (examples > 0) parts.push(examples === 1 ? "1 work example" : `${examples} work examples`);

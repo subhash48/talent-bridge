@@ -18,6 +18,8 @@ type Props = {
   /** For people who can't see the player: "Your recorded answer". */
   label: string;
   seek?: { ms: number } | null;
+  /** Sent with every range: a guest's application token. */
+  headers?: Record<string, string>;
   /** The API refused or failed: the page may want to refresh what it knows (an approval that ended, say). */
   onRefused?: (error: unknown) => void;
   onLoaded?: () => void;
@@ -29,7 +31,7 @@ type State = { phase: "idle" } | { phase: "loading"; read: number; total: number
  * A recording that isn't fetched until someone asks for it. It is read into this page's memory, range by range, and
  * dropped again when the page is left: there is no address to copy, bookmark or pass on.
  */
-export function RecordingLoader({ path, kind, action, label, seek, onRefused, onLoaded }: Props) {
+export function RecordingLoader({ path, kind, action, label, seek, headers, onRefused, onLoaded }: Props) {
   const [state, setState] = useState<State>({ phase: "idle" });
   const request = useRef<AbortController | null>(null);
 
@@ -49,6 +51,7 @@ export function RecordingLoader({ path, kind, action, label, seek, onRefused, on
     try {
       const blob = await readRecording(path, {
         signal: controller.signal,
+        headers,
         onProgress: (read, total) => !controller.signal.aborted && setState({ phase: "loading", read, total }),
       });
       if (controller.signal.aborted) return;
@@ -59,7 +62,7 @@ export function RecordingLoader({ path, kind, action, label, seek, onRefused, on
       setState({ phase: "failed", message: errorMessage(error, "The recording couldn't be opened. Try again.") });
       onRefused?.(error);
     }
-  }, [path, onLoaded, onRefused]);
+  }, [path, headers, onLoaded, onRefused]);
 
   if (state.phase === "ready") return <RecordingPlayer blob={state.blob} kind={kind} label={label} seek={seek} />;
   const loading = state.phase === "loading";

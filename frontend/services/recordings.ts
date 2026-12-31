@@ -6,9 +6,15 @@ import { ApiError, apiResponse } from "@/services/api";
 // range by range, so the API checks who is asking each time. There is no address that opens one.
 
 /** One range, [start, start + length). Null when the recording ends before `start`. */
-export async function recordingRange(path: string, start: number, length: number, signal?: AbortSignal): Promise<RangeAnswer | null> {
+export async function recordingRange(
+  path: string,
+  start: number,
+  length: number,
+  signal?: AbortSignal,
+  headers: Record<string, string> = {},
+): Promise<RangeAnswer | null> {
   try {
-    const response = await apiResponse(path, { headers: { Range: `bytes=${start}-${start + length - 1}` }, signal });
+    const response = await apiResponse(path, { headers: { ...headers, Range: `bytes=${start}-${start + length - 1}` }, signal });
     return { bytes: await response.blob(), contentRange: response.headers.get("Content-Range"), contentType: response.headers.get("Content-Type") };
   } catch (error) {
     if (error instanceof ApiError && error.status === 416) return null;
@@ -16,13 +22,20 @@ export async function recordingRange(path: string, start: number, length: number
   }
 }
 
-/** The whole recording as a Blob in this page's memory. Rejects with the API's refusal (403 recording_not_available...). */
+/**
+ * The whole recording as a Blob in this page's memory. Rejects with the API's refusal (403 recording_not_available...).
+ * `headers`: a guest's application token (services/video-applications.ts), sent with every range.
+ */
 export function readRecording(
   path: string,
-  { signal, onProgress }: { signal?: AbortSignal; onProgress?: (readBytes: number, totalBytes: number | null) => void } = {},
+  {
+    signal,
+    onProgress,
+    headers,
+  }: { signal?: AbortSignal; onProgress?: (readBytes: number, totalBytes: number | null) => void; headers?: Record<string, string> } = {},
 ): Promise<Blob> {
   return readRanges({
-    range: (start, length) => recordingRange(path, start, length, signal),
+    range: (start, length) => recordingRange(path, start, length, signal, headers),
     aborted: () => Boolean(signal?.aborted),
     onProgress,
   });

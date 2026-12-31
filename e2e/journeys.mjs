@@ -620,15 +620,44 @@ async function candidateSignup(browser) {
   const [role] = await sql("select id from jobs where title='Kitchen Assistant' limit 1");
   const next = `/jobs/${role.id}/apply`;
   await page.goto(`${WEB}/signup?next=${encodeURIComponent(next)}`);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const fits = await page.evaluate(() => {
+    const password = document.getElementById("password")?.getBoundingClientRect();
+    const confirm = document.getElementById("confirm-password")?.getBoundingClientRect();
+    return Boolean(password && confirm) && confirm.top > password.bottom && confirm.width === password.width && confirm.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth;
+  });
+  check("on a phone, the confirmation sits below the password, as wide, with nothing off the screen", fits);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.fill("#full-name", "Test Candidate");
   await page.fill("#email", email);
   await page.fill("#password", "short1");
   await page.getByRole("button", { name: "Create account" }).click();
   check("weak password refused", await page.getByText("Use at least 8 characters.").isVisible());
   await page.fill("#password", "river-lamp-42");
-  await page.getByRole("button", { name: "Show password" }).click();
+  await page.getByRole("button", { name: "Show password", exact: true }).click();
   check("password visibility toggle", await page.locator("#password").getAttribute("type") === "text");
-  await page.getByRole("button", { name: "Hide password" }).click();
+  check("each password field shows on its own", (await page.locator("#confirm-password").getAttribute("type")) === "password");
+  await page.getByRole("button", { name: "Hide password", exact: true }).click();
+  await page.getByRole("button", { name: "Show password confirmation" }).click();
+  check("the confirmation has its own show/hide", (await page.locator("#confirm-password").getAttribute("type")) === "text" && (await page.locator("#password").getAttribute("type")) === "password");
+  await page.getByRole("button", { name: "Hide password confirmation" }).click();
+  check(
+    "both password fields are new-password, for password managers",
+    (await page.locator("#password").getAttribute("autocomplete")) === "new-password" && (await page.locator("#confirm-password").getAttribute("autocomplete")) === "new-password",
+  );
+  // Keyboard: the password, its button, then the confirmation and its button, in that order.
+  await page.focus("#password");
+  await page.keyboard.press("Tab");
+  check("tab from the password reaches its show/hide", await page.evaluate(() => document.activeElement?.getAttribute("aria-label") === "Show password"));
+  await page.keyboard.press("Tab");
+  check("then the confirmation", await page.evaluate(() => document.activeElement?.id === "confirm-password"));
+  await page.keyboard.type("river-lamp-x");
+  const confirmation = page.getByTestId("password-confirmation");
+  check("a confirmation that can't match says so while it's typed", (await confirmation.textContent()) === "The passwords don't match." && (await page.locator("#confirm-password").getAttribute("aria-invalid")) === "true");
+  await page.getByRole("button", { name: "Create account" }).click();
+  check("mismatched passwords aren't sent", (await page.getByText("Check your email to verify your account.").count()) === 0 && (await lastLink(email, "signup")) === null);
+  await page.fill("#confirm-password", "river-lamp-42");
+  check("a matching confirmation says so", (await confirmation.textContent()) === "Passwords match." && (await page.locator("#confirm-password").getAttribute("aria-invalid")) === "false");
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByText("Check your email to verify your account.").waitFor({ timeout: 10000 });
   check("signup asks to verify the email", true);

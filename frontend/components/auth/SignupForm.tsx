@@ -6,15 +6,15 @@ import { useState, type FormEvent } from "react";
 import { AuthAlert } from "@/components/auth/AuthAlert";
 import { authLinkStyles } from "@/components/auth/AuthCard";
 import { AuthDivider, GoogleButton } from "@/components/auth/GoogleButton";
-import { PasswordInput } from "@/components/auth/PasswordInput";
+import { NewPasswordFields } from "@/components/auth/NewPasswordFields";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldErrorId } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { authErrorMessage, authRedirectUrl, candidateCompletePath, loginPath, splitFullName } from "@/lib/auth";
-import { MIN_PASSWORD, passwordProblem } from "@/lib/password";
+import { confirmationProblem, passwordProblem } from "@/lib/password";
 import { SUPABASE_CONFIGURED, createClient } from "@/lib/supabase";
 
-type Form = { fullName: string; email: string; password: string };
+type Form = { fullName: string; email: string; password: string; confirm: string };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -25,7 +25,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * they were applying for) or the portal. Nothing here ever creates an application.
  */
 export function SignupForm({ next }: { next: string | null }) {
-  const [form, setForm] = useState<Form>({ fullName: "", email: "", password: "" });
+  const [form, setForm] = useState<Form>({ fullName: "", email: "", password: "", confirm: "" });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -42,6 +42,7 @@ export function SignupForm({ next }: { next: string | null }) {
         : "Keep your first and last name under 100 characters each.",
     email: EMAIL.test(email) ? undefined : "Enter your email address, like you@example.com.",
     password: passwordProblem(form.password, email) ?? undefined,
+    confirm: confirmationProblem(form.password, form.confirm) ?? undefined,
   };
   const shown: Partial<typeof problems> = showProblems ? problems : {};
   const complete = candidateCompletePath(next);
@@ -156,23 +157,15 @@ export function SignupForm({ next }: { next: string | null }) {
             Applied before? Use the same email and your applications will be in your account.
           </p>
         )}
-        <Field label="Create password" htmlFor="password" error={shown.password}>
-          <PasswordInput
-            id="password"
-            autoComplete="new-password"
-            required
-            minLength={MIN_PASSWORD}
-            value={form.password}
-            onChange={update("password")}
-            aria-invalid={Boolean(shown.password)}
-            aria-describedby={shown.password ? fieldErrorId("password") : "password-rules"}
-          />
-        </Field>
-        {!shown.password && (
-          <p id="password-rules" className="-mt-2.5 text-xs text-stone">
-            At least {MIN_PASSWORD} characters, with letters and a number.
-          </p>
-        )}
+        <NewPasswordFields
+          password={form.password}
+          confirm={form.confirm}
+          onPasswordChange={(password) => setForm((current) => ({ ...current, password }))}
+          onConfirmChange={(confirm) => setForm((current) => ({ ...current, confirm }))}
+          passwordError={shown.password}
+          submitted={showProblems}
+          passwordLabel="Create password"
+        />
         <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
           {pending ? "Creating your account…" : "Create account"}
         </Button>

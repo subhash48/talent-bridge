@@ -1,18 +1,23 @@
 "use client";
 
-import { ExternalLink, Megaphone, Users } from "lucide-react";
+import { ExternalLink, ListChecks, Megaphone, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { QuestionsEditor, useQuestionLibrary } from "@/components/hire/QuestionsEditor";
 import { useWorkspace } from "@/components/recruiter/WorkspaceProvider";
 import { Button, buttonStyles } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toaster";
+import { refusalLines } from "@/lib/application-questions";
 import { pluralize } from "@/lib/format";
 import { jobFacts } from "@/lib/simple-hire";
 import { cn } from "@/lib/utils";
-import { errorMessage } from "@/services/api";
+import { ApiError, errorMessage } from "@/services/api";
+import { jobQuestions, saveJobQuestions } from "@/services/application-questions";
 import { closingDatePassed, jobBoardHref, setJobStatus } from "@/services/jobs";
+import type { QuestionItem, QuestionLibrary } from "@/types/application-questions";
 import type { ManagedJob } from "@/types/job";
 
 /**
@@ -21,6 +26,7 @@ import type { ManagedJob } from "@/types/job";
  */
 export function HireJobs() {
   const { jobs, candidates } = useWorkspace();
+  const library = useQuestionLibrary();
   const ordered = [...jobs].sort((a, b) => Number(a.status !== "open") - Number(b.status !== "open"));
 
   return (
@@ -47,7 +53,7 @@ export function HireJobs() {
       ) : (
         <ul className="mt-6 flex flex-col gap-3">
           {ordered.map((job) => (
-            <JobRow key={job.id} job={job} applicants={candidates.filter((each) => each.jobId === job.id).length} />
+            <JobRow key={job.id} job={job} applicants={candidates.filter((each) => each.jobId === job.id).length} library={library?.enabled ? library : null} />
           ))}
         </ul>
       )}
@@ -55,11 +61,12 @@ export function HireJobs() {
   );
 }
 
-function JobRow({ job, applicants }: { job: ManagedJob; applicants: number }) {
+function JobRow({ job, applicants, library }: { job: ManagedJob; applicants: number; library: QuestionLibrary | null }) {
   const router = useRouter();
   const { refresh } = useWorkspace();
   const toast = useToast();
   const [pending, setPending] = useState(false);
+  const [questionsOpen, setQuestionsOpen] = useState(false);
   // Open but past its closing date, a job has stopped taking applications on its own.
   const closedByDate = job.status === "open" && closingDatePassed(job);
   const open = job.status === "open" && !closedByDate;
@@ -129,12 +136,79 @@ function JobRow({ job, applicants }: { job: ManagedJob; applicants: number }) {
             See it on the job board <ExternalLink aria-hidden />
           </Link>
         )}
+        {library && (
+          <Button variant="secondary" size="md" onClick={() => setQuestionsOpen(true)}>
+            <ListChecks aria-hidden /> Application questions
+          </Button>
+        )}
         {job.status !== "draft" && (
           <Button variant="ghost" size="md" onClick={() => void toggle()} disabled={pending}>
             {pending ? "Saving…" : open ? "Stop taking applications" : "Take applications again"}
           </Button>
         )}
       </div>
+      {library && questionsOpen && <JobQuestions job={job} library={library} onClose={() => setQuestionsOpen(false)} />}
     </li>
+  );
+}
+
+/** A posted job's questions: changing them makes a new version, and applications already started keep theirs. */
+function JobQuestions({ job, library, onClose }: { job: ManagedJob; library: QuestionLibrary; onClose: () => void }) {
+  const toast = useToast();
+  const [items, setItems] = useState<QuestionItem[] | null>(null);
+  const [requirements, setRequirements] = useState<string[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [problems, setProblems] = useState<string[]>([]);
+
+  useEffect(() => {
+    let live = true;
+    jobQuestions(job.id)
+      .then((found) => {
+        if (!live) return;
+        setItems(found.questions);
+        setRequirements(found.requirements);
+      })
+      .catch((error) => live && setLoadError(errorMessage(error)));
+    return () => {
+      live = false;
+    };
+  }, [job.id]);
+
+  async function save() {
+    if (!items) return;
+    setSaving(true);
+    setProblems([]);
+    try {
+      const saved = await saveJobQuestions(job.id, items, requirements);
+      toast({
+        title: saved.questions.length ? `Questions saved for ${job.title}` : `${job.title} is back on the simple application form`,
+        description: saved.questions.length ? "New applicants answer these. Anyone who already started keeps the questions they started with." : undefined,
+        tone: "success",
+      });
+      onClose();
+    } catch (error) {
+      const lines = error instanceof ApiError && error.code === "questions_refused" ? refusalLines(error.details) : [];
+      setProblems(lines.length ? lines : [errorMessage(error)]);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title={`Application questions for ${job.title}`} description="Applicants answer each question in a short video. You read their answers; you watch a recording only if you shortlist them and they agree." className="max-w-2xl">
+      {items === null ? (
+        loadError ? <p role="alert" className="text-sm text-danger">{loadError}</p> : <p role="status" className="text-sm text-stone">Loading…</p>
+      ) : (
+        <QuestionsEditor library={library} value={items} onChange={setItems} job={{ title: job.title, requirements }} disabled={saving} />
+      )}
+      {problems.length > 0 && (
+        <ul role="alert" className="mt-3 flex flex-col gap-0.5 text-sm text-danger">{problems.map((line) => <li key={line}>{line}</li>)}</ul>
+      )}
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button onClick={() => void save()} loading={saving} disabled={items === null}>Save questions</Button>
+      </div>
+    </Modal>
   );
 }

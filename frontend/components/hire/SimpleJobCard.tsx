@@ -4,11 +4,13 @@ import { CircleCheck, ExternalLink, LoaderCircle, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { QuestionsEditor, useQuestionLibrary } from "@/components/hire/QuestionsEditor";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { fromDraft, toDraft } from "@/lib/application-questions";
 import { WEEKDAYS, dayLabel, type Weekday } from "@/lib/days";
 import { jobFacts } from "@/lib/simple-hire";
 import { cn } from "@/lib/utils";
@@ -35,6 +37,7 @@ export function SimpleJobCard({ card, onPost, onEdits, busy, superseded }: Props
   const [advanced, setAdvanced] = useState(false);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const library = useQuestionLibrary();
   const created = card.stage === "created";
   const closed = superseded || card.status === "cancelled" || card.status === "failed";
 
@@ -66,7 +69,12 @@ export function SimpleJobCard({ card, onPost, onEdits, busy, superseded }: Props
         {jobFacts(card.draft).length > 0 && (
           <p className="mt-0.5 text-[0.9375rem] text-charcoal">{jobFacts(card.draft).join(" · ")}</p>
         )}
-        <p className="mt-1 text-sm text-stone">It&apos;s on the Hirvello job board, taking applications.</p>
+        <p className="mt-1 text-sm text-stone">
+          It&apos;s on the Hirvello job board, taking applications
+          {card.draft.application_questions?.length
+            ? `: applicants answer your ${card.draft.application_questions.length === 1 ? "question" : `${card.draft.application_questions.length} questions`} on video.`
+            : "."}
+        </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {card.careers_href && (
             <Link
@@ -252,6 +260,18 @@ export function SimpleJobCard({ card, onPost, onEdits, busy, superseded }: Props
               More details
             </button>
           )}
+        </div>
+      )}
+
+      {library?.enabled && !closed && (
+        <div className="mt-4 border-t border-border pt-4">
+          <QuestionsEditor
+            library={library}
+            value={fromDraft(draft.application_questions)}
+            onChange={(items) => change({ application_questions: toDraft(items) })}
+            job={{ title: draft.title, requirements: draft.requirements, summary: draft.summary, shift: draft.shift ?? null, workDays: draft.work_days ?? [] }}
+            disabled={posting}
+          />
         </div>
       )}
 

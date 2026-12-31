@@ -1,5 +1,6 @@
 import type { Weekday } from "@/lib/days";
 import type { ApplicationStage } from "@/types/application";
+import type { DraftQuestion } from "@/types/application-questions";
 import type { CandidateMatch, InterviewState } from "@/types/matching";
 
 // Mirrors backend/app/schemas/assistant.py: the recruiter assistant, one action engine for typed and
@@ -188,6 +189,8 @@ export type JobDraft = {
   shift?: string | null;
   work_days?: Weekday[];
   openings?: number | null;
+  /** The questions applicants answer on video (saved with the job when video applications are on). */
+  application_questions?: DraftQuestion[];
 };
 
 /** A job drafted from what the recruiter said. Not a job until they approve it. */

@@ -337,6 +337,17 @@ class AccessDecisionIn(APIModel):
     sharing_consent: bool = False
 
 
+class SubmittedAnswerOut(APIModel):
+    """One of the employer's questions in an application made by answering them, as the candidate submitted it."""
+
+    id: str
+    prompt: str
+    transcript: str | None  # what they said, word for word
+    answer: str | None  # what was read from it
+    edited: str | None  # their own wording, when they changed what was read
+    written: str | None  # an answer they wrote, when they asked to write instead of record
+
+
 class SubmissionOut(APIModel):
     """GET /candidate/applications/{id}/submission: what they submitted, as frozen, and what has happened to their
     recording since."""
@@ -360,6 +371,8 @@ class SubmissionOut(APIModel):
     fixture: bool
     sharing_consent_version: str
     grant_days: int
+    mode: Literal["guided", "questions"] = "guided"
+    questions: list[SubmittedAnswerOut] = []
 
 
 class CareerProfileOut(APIModel):

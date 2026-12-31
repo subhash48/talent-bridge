@@ -46,6 +46,7 @@ from app.schemas.intake import (
     SubmissionOut,
     SubmitIn,
     SubmitResult,
+    SubmittedAnswerOut,
 )
 from app.services import audit, careers
 from app.services.activity_service import record_activity
@@ -343,7 +344,32 @@ async def view(session: AsyncSession, candidate: Candidate, application_id: uuid
         ),
         sharing_consent_version=drafts.SHARING_CONSENT_VERSION,
         grant_days=settings.media_grant_days,
+        mode="questions" if snapshot.get("mode") == "questions" else "guided",
+        questions=_answers_out(snapshot),
     )
+
+
+def _answers_out(snapshot: dict) -> list[SubmittedAnswerOut]:
+    """The employer's questions and the candidate's answers, from a snapshot of an application made by answering
+    them. Empty for every other application."""
+    if snapshot.get("mode") != "questions":
+        return []
+    answers = snapshot.get("answers") or {}
+    out = []
+    for question in snapshot.get("questions") or []:
+        answer = answers.get(question["id"]) or {}
+        extracted = answer.get("extracted") or {}
+        out.append(
+            SubmittedAnswerOut(
+                id=question["id"],
+                prompt=question["prompt"],
+                transcript=(answer.get("transcript") or {}).get("text") or None,
+                answer=extracted.get("answer") or None,
+                edited=(answer.get("edited") or {}).get("text") or None,
+                written=answer.get("written") or None,
+            )
+        )
+    return out
 
 
 async def _close_access(session: AsyncSession, application: Application, role: str, why: str) -> int:

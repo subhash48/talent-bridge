@@ -20,6 +20,8 @@ sessions
 headerDoors
 applicationDesktop
 applicationPhone
+videoQuestionsDesktop
+videoQuestionsPhone
 studio
 siteBuilder
 marketing

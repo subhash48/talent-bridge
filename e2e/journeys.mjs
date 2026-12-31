@@ -15,6 +15,7 @@ import { platformJourneys } from "./platform-journeys.mjs";
 import { routerJourneys } from "./router-journeys.mjs";
 import { siteBuilderJourneys } from "./site-builder-journeys.mjs";
 import { studioJourneys } from "./studio-journeys.mjs";
+import { videoQuestionJourneys } from "./video-questions-journeys.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
@@ -1349,7 +1350,9 @@ const builder = siteBuilderJourneys({ WEB, SHOTS, check });
 const cms = marketingJourneys({ WEB, SHOTS, check, shows });
 // Applications made by describing experience: a recorded answer, its evidence and the gate on the recording.
 const applications = applicationJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, shows, sql, signIn });
-const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, ...access, ...applications, boardSamples, billing, ...studioJourney, ...builder, ...cms };
+// Small Business video applications to the employer's own questions.
+const videoQuestions = videoQuestionJourneys({ WEB, AUTH, PASSWORD, SHOTS, check, shows, sql, signIn });
+const SCENARIOS = { website, candidateSignup, applyFirst, sophiaElsewhere, alex, sam, employerSignup, jobBoard, googleAuth, employerJobBoard, passwordReset, ...platform, ...access, ...applications, ...videoQuestions, boardSamples, billing, ...studioJourney, ...builder, ...cms };
 Object.assign(SCENARIOS, routerJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, check, shows, sql, signIn })); // the model router, against the AI stand-in
 // A mistyped name would otherwise run nothing and "pass" with 0/0 checks, which a CI gate would take for success.
 const unknown = [...only].filter((name) => !(name in SCENARIOS));

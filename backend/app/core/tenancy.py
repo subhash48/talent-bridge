@@ -71,6 +71,7 @@ from app.models import (
     EvidenceVerification,
     Interview,
     Job,
+    JobQuestionSet,
     MediaAccessGrant,
     Message,
     MessageDelivery,
@@ -184,6 +185,8 @@ def criteria(company_id: uuid.UUID) -> list[ExecutableOption]:
         with_loader_criteria(AuditEvent, AuditEvent.company_id == company_id),
         with_loader_criteria(DemoJobPosting, DemoJobPosting.job_id.in_(job_ids)),
         with_loader_criteria(ScreeningCriteriaVersion, ScreeningCriteriaVersion.job_id.in_(job_ids)),
+        # The questions a job's applicants answer on video (migration 033): that job's employer's own.
+        with_loader_criteria(JobQuestionSet, JobQuestionSet.job_id.in_(job_ids)),
         with_loader_criteria(DemoApplication, DemoApplication.job_id.in_(job_ids)),
         with_loader_criteria(DemoResume, DemoResume.demo_application_id.in_(demo_application_ids)),
         # An application in progress and a candidate's career profile are the candidate's alone: no workspace

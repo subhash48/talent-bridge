@@ -33,6 +33,7 @@ from app.models.invitation import WorkspaceInvitation
 from app.models.job import Job
 from app.models.job_source import ExternalJob, JobSource
 from app.models.message import Message
+from app.models.questions import JobQuestionSet
 from app.models.resume import CandidateResume
 from app.models.screening import (
     ClarificationRequest,
@@ -96,6 +97,7 @@ __all__ = [
     "Interview",
     "Job",
     "JobAlert",
+    "JobQuestionSet",
     "JobSource",
     "JobView",
     "MediaAccessGrant",

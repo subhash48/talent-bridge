@@ -1,12 +1,14 @@
 "use client";
 
-import { MessageCircle, Phone, Sparkles } from "lucide-react";
+import { ListChecks, MessageCircle, Phone, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { ApplicantSteps } from "@/components/hire/ApplicantSteps";
+import { useQuestionLibrary } from "@/components/hire/QuestionsEditor";
+import { VideoAnswers } from "@/components/hire/VideoAnswers";
 import { useWorkspace } from "@/components/recruiter/WorkspaceProvider";
-import { buttonStyles } from "@/components/ui/Button";
+import { Button, buttonStyles } from "@/components/ui/Button";
 import { daysLabel } from "@/lib/days";
 import { formatRelativeTime, pluralize } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -19,6 +21,7 @@ import type { PipelineCandidate } from "@/types/workspace";
  */
 export function HireApplicants({ initialJob }: { initialJob: string | null }) {
   const { candidates, jobs } = useWorkspace();
+  const library = useQuestionLibrary();
   const [job, setJob] = useState<string | null>(jobs.some((each) => each.id === initialJob) ? initialJob : null);
   const shown = useMemo(
     () =>
@@ -61,7 +64,7 @@ export function HireApplicants({ initialJob }: { initialJob: string | null }) {
       ) : (
         <ul className="mt-6 flex flex-col gap-3">
           {shown.map((candidate) => (
-            <ApplicantRow key={candidate.id} candidate={candidate} />
+            <ApplicantRow key={candidate.id} candidate={candidate} questions={Boolean(library?.enabled)} />
           ))}
         </ul>
       )}
@@ -79,8 +82,9 @@ export function HireApplicants({ initialJob }: { initialJob: string | null }) {
   );
 }
 
-function ApplicantRow({ candidate }: { candidate: PipelineCandidate }) {
+function ApplicantRow({ candidate, questions }: { candidate: PipelineCandidate; questions: boolean }) {
   const phone = candidate.applicationPhone;
+  const [answersOpen, setAnswersOpen] = useState(false);
   return (
     <li className="glass rounded-[18px] border border-border p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -116,7 +120,17 @@ function ApplicantRow({ candidate }: { candidate: PipelineCandidate }) {
         >
           <MessageCircle aria-hidden /> Message
         </Link>
+        {questions && (
+          <Button variant="secondary" size="lg" aria-expanded={answersOpen} onClick={() => setAnswersOpen(!answersOpen)}>
+            <ListChecks aria-hidden /> {answersOpen ? "Hide answers" : "Their answers"}
+          </Button>
+        )}
       </div>
+      {answersOpen && (
+        <div className="mt-4 border-t border-border pt-4">
+          <VideoAnswers applicationId={candidate.id} name={candidate.name} />
+        </div>
+      )}
       <ApplicantSteps candidate={candidate} />
     </li>
   );

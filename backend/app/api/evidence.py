@@ -110,12 +110,18 @@ async def recording(
     workspace: WorkspaceDep,
     storage: MediaStorageDep,
     byte_range: Annotated[str | None, Header(alias="Range")] = None,
+    media_id: Annotated[
+        UUID | None, Query(alias="media", description="One question's recording, in a video application")
+    ] = None,
 ) -> Response:
     """The recording's bytes, whole or by Range, if right now the applicant is shortlisted, the candidate's
     approval is in force and nothing has closed it. Otherwise 403 recording_not_available with the reason in
     `details.reason` (not_shortlisted, not_approved, revoked, expired, declined, withdrawn, archived,
-    blind_review, deleted). Opening it from its beginning is recorded as a view. Never cached."""
-    found, grant, store, application = await access.open_recording(session, storage, workspace, application_id)
+    blind_review, deleted). Opening it from its beginning is recorded as a view. Never cached. `media` picks one
+    question's recording of a video application (the same conditions, and it must be this application's)."""
+    found, grant, store, application = await access.open_recording(
+        session, storage, workspace, application_id, media_id
+    )
     served = await media.serve(store, found, byte_range)
     if served.start == 0:
         await access.viewed(session, workspace, application, grant, found.kind)

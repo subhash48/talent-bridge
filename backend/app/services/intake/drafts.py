@@ -316,12 +316,24 @@ async def media_of(session: AsyncSession, draft: ApplicationDraft) -> list[Appli
     )
 
 
+def answers_questions(draft: ApplicationDraft | None) -> bool:
+    """Whether the draft is an application made by answering the employer's questions one at a time
+    (services/video_apply), which these routes never open."""
+    return draft is not None and (draft.details or {}).get("mode") == "questions"
+
+
 async def own(
-    session: AsyncSession, candidate: Candidate, draft_id: uuid.UUID, *, open_only: bool = True
+    session: AsyncSession,
+    candidate: Candidate,
+    draft_id: uuid.UUID,
+    *,
+    open_only: bool = True,
+    questions: bool = False,
 ) -> ApplicationDraft:
-    """The candidate's own draft, or 404 as if it didn't exist. One already submitted can be read, not changed."""
+    """The candidate's own draft, or 404 as if it didn't exist. One already submitted can be read, not changed.
+    A draft answering the employer's questions is opened only by services/video_apply (`questions=True`)."""
     draft = await session.get(ApplicationDraft, draft_id)
-    if draft is None or draft.candidate_id != candidate.id:
+    if draft is None or draft.candidate_id != candidate.id or (answers_questions(draft) and not questions):
         raise NotFoundError("We couldn't find that application.", code="draft_not_found")
     if open_only and draft.status != "open":
         raise ConflictError("This application has already been submitted.", code="already_submitted")
@@ -364,7 +376,9 @@ async def state(session: AsyncSession, router: ModelRouter, candidate: Candidate
     profile = await session.scalar(
         select(CandidateCareerProfile).where(CandidateCareerProfile.candidate_id == candidate.id)
     )
-    on = offered(job)
+    on = offered(job) and not await _asks_questions(session, job)
+    if answers_questions(draft):
+        draft = None
     return IntakeState(
         offered=on,
         available=on and application is None,
@@ -384,6 +398,13 @@ async def state(session: AsyncSession, router: ModelRouter, candidate: Candidate
         work_days=[Weekday(day) for day in job.work_days or []],
         profile_examples=len(profile.experiences) if profile else 0,
     )
+
+
+async def _asks_questions(session: AsyncSession, job: Job) -> bool:
+    """A job whose employer set questions takes applications that answer them, not this single answer."""
+    from app.services.questions import sets
+
+    return await sets.offering(session, job) is not None
 
 
 def _consent(draft: ApplicationDraft, *, processing: bool, recording: bool) -> None:
@@ -410,7 +431,7 @@ async def start(
 ) -> DraftOut:
     """Begin, or pick up, the candidate's application to this job. Starting again never makes a second draft."""
     job = await careers._job_taking_applications(session, job_id)
-    if not offered(job):
+    if not offered(job) or await _asks_questions(session, job):
         raise GuidedUnavailable(NOT_OFFERED)
     await careers._lock_email(session, candidate.email)
     if await careers._application_of(session, candidate, job) is not None:
@@ -418,6 +439,8 @@ async def start(
     draft = await session.scalar(
         select(ApplicationDraft).where(ApplicationDraft.candidate_id == candidate.id, ApplicationDraft.job_id == job.id)
     )
+    if answers_questions(draft):
+        raise GuidedUnavailable(NOT_OFFERED)
     if draft is not None and draft.status != "open":
         raise ConflictError("You've already applied for this job.", code="already_applied")
     if draft is None:

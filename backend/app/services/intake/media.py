@@ -203,11 +203,14 @@ async def add_part(
     media_id: uuid.UUID,
     index: int,
     data: bytes,
+    *,
+    questions: bool = False,
 ) -> ApplicationMedia:
     """One part of the file. Parts arrive in order; sending one again (after a dropped connection) replaces it and
-    counts nothing twice. 409 part_out_of_order names the part that is expected next."""
+    counts nothing twice. 409 part_out_of_order names the part that is expected next. `questions`: the draft answers
+    an employer's questions (services/video_apply)."""
     storage = store(storage)
-    draft = await drafts.own(session, candidate, draft_id)
+    draft = await drafts.own(session, candidate, draft_id, questions=questions)
     media = await own(session, candidate, draft, media_id)
     if media.status != "uploading":
         raise ConflictError("That upload has already finished.", code="upload_closed")
@@ -249,13 +252,27 @@ async def _reject(session: AsyncSession, storage: MediaStorage, media: Applicati
     await session.commit()
 
 
+def limit_words(seconds: int) -> str:
+    """60 -> "60 seconds", 180 -> "3 minutes"."""
+    return f"{seconds} seconds" if seconds < 120 or seconds % 60 else f"{seconds // 60} minutes"
+
+
 async def complete(
-    session: AsyncSession, storage: MediaStorage | None, candidate: Candidate, draft_id: uuid.UUID, media_id: uuid.UUID
+    session: AsyncSession,
+    storage: MediaStorage | None,
+    candidate: Candidate,
+    draft_id: uuid.UUID,
+    media_id: uuid.UUID,
+    *,
+    max_seconds: int | None = None,
+    questions: bool = False,
 ) -> ApplicationMedia:
     """Every part has arrived: join them, check the whole file, and make the recording ready. Asking again once it
-    is ready changes nothing."""
+    is ready changes nothing. `max_seconds`: a shorter limit than the service's (one answer to one question);
+    `questions`: the draft answers an employer's questions (services/video_apply)."""
     storage = store(storage)
-    draft = await drafts.own(session, candidate, draft_id)
+    limit = max_seconds or settings.media_max_seconds
+    draft = await drafts.own(session, candidate, draft_id, questions=questions)
     media = await own(session, candidate, draft, media_id)
     if media.status == "ready":
         return media
@@ -281,12 +298,9 @@ async def complete(
         raise InvalidMedia(str(error)) from None
     length = media_check.length_of(container, data)
     duration = length.milliseconds if length.milliseconds is not None else media.declared_ms
-    if duration is not None and duration > settings.media_max_seconds * 1000 + DURATION_SLACK_MS:
+    if duration is not None and duration > limit * 1000 + DURATION_SLACK_MS:
         await _reject(session, storage, media, "The recording runs longer than the limit.")
-        raise InvalidMedia(
-            f"That recording is too long (the limit is {settings.media_max_seconds // 60} minutes).",
-            code="media_too_long",
-        )
+        raise InvalidMedia(f"That recording is too long (the limit is {limit_words(limit)}).", code="media_too_long")
     media.status = "ready"
     media.size_bytes = size
     media.sha256 = hashlib.sha256(data).hexdigest()

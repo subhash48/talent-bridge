@@ -320,10 +320,15 @@ async def state(session: AsyncSession, application: Application, job: Job) -> di
 
 
 async def open_recording(
-    session: AsyncSession, storage: MediaStorage | None, workspace: Workspace, application_id: uuid.UUID
+    session: AsyncSession,
+    storage: MediaStorage | None,
+    workspace: Workspace,
+    application_id: uuid.UUID,
+    media_id: uuid.UUID | None = None,
 ) -> tuple[ApplicationMedia, MediaAccessGrant, MediaStorage, Application]:
     """The recording, if every condition holds right now. Otherwise 403 recording_not_available with the reason's
-    code in details, and never a hint of the file itself."""
+    code in details, and never a hint of the file itself. `media_id`: one recording of a video application with a
+    recording per question (services/video_apply); the conditions are the same, and it must be this application's."""
     if not settings.guided_applications_on:
         raise NotFoundError(NOT_AVAILABLE, code="recording_not_available")
     application = await _application(session, application_id)
@@ -348,7 +353,8 @@ async def open_recording(
         raise refuse("not_approved", "The candidate hasn't agreed to share their recording.")
     if grant.status != "approved" or grant.expires_at is None or grant.expires_at <= utcnow():
         raise refuse(grant.status, "Access to this recording has ended.")
-    recording = _pick(await submit.recordings(session, application.id))
+    rows = await submit.recordings(session, application.id)
+    recording = _pick([item for item in rows if item.id == media_id] if media_id is not None else rows)
     if recording is None:
         raise refuse("deleted", "The recording is no longer available.")
     return recording, grant, media.store(storage), application

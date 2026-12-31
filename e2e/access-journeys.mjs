@@ -127,6 +127,7 @@ export function accessJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, BOOKING, ch
     await page.getByRole("button", { name: "Show password" }).click();
     check("login: show password", (await page.locator("#password").getAttribute("type")) === "text");
     await page.getByRole("button", { name: "Hide password" }).click();
+    check("login: the password is asked for once, with no confirmation", (await page.locator('input[type="password"]').count()) === 1 && (await page.getByTestId("password-confirmation").count()) === 0);
     check("login: Forgot password keeps who it's for", (await page.getByRole("link", { name: "Forgot password?" }).getAttribute("href")) === "/forgot-password?as=recruiter");
     check("login: Sign in", await page.getByRole("button", { name: "Sign in", exact: true }).isVisible());
     check("login (recruiter): Book a demo, no Create an account", (await page.getByRole("link", { name: /^Book a demo/ }).getAttribute("href")) === BOOKING && (await page.getByRole("link", { name: "Create an account" }).count()) === 0);
@@ -321,6 +322,15 @@ export function accessJourneys({ WEB, AUTH, PASSWORD, PYTHON, SHOTS, BOOKING, ch
     check("the invitation offers to make a sign-in for its address", (await shows(freshPage.getByRole("button", { name: "Create sign-in" }))) && (await freshPage.locator("#invite-email").inputValue()) === fresh);
     await freshPage.fill("#invite-name", "Riley Fox");
     await freshPage.fill("#invite-password", "Northwind-2026");
+    await freshPage.fill("#confirm-invite-password", "Northwind-2025");
+    await freshPage.getByRole("button", { name: "Create sign-in" }).click();
+    check(
+      "the invitation's sign-in asks for the password twice and won't go on until they match",
+      (await shows(freshPage.getByTestId("password-confirmation").getByText("The passwords don't match."))) && (await freshPage.getByText(/We sent a link to/).count()) === 0,
+    );
+    await freshPage.getByRole("button", { name: "Show password confirmation" }).click();
+    check("the invitation's confirmation shows on its own", (await freshPage.locator("#confirm-invite-password").getAttribute("type")) === "text" && (await freshPage.locator("#invite-password").getAttribute("type")) === "password");
+    await freshPage.fill("#confirm-invite-password", "Northwind-2026");
     await freshPage.getByRole("button", { name: "Create sign-in" }).click();
     check("asks to verify the address", await shows(freshPage.getByText(/We sent a link to/)));
     await freshPage.goto(await lastLink(fresh, "signup"));

@@ -7,13 +7,13 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { AuthAlert } from "@/components/auth/AuthAlert";
 import { AUDIENCE_EYEBROW, AuthCard, authLinkStyles } from "@/components/auth/AuthCard";
 import { AuthDivider, GoogleButton } from "@/components/auth/GoogleButton";
-import { PasswordInput } from "@/components/auth/PasswordInput";
+import { NewPasswordFields } from "@/components/auth/NewPasswordFields";
 import { SUPPORT_EMAIL } from "@/components/site/contact";
 import { Button } from "@/components/ui/Button";
 import { Field, fieldErrorId } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { authErrorMessage, authRedirectUrl, homePath, loginPath } from "@/lib/auth";
-import { MIN_PASSWORD, passwordProblem } from "@/lib/password";
+import { confirmationProblem, passwordProblem } from "@/lib/password";
 import { SUPABASE_CONFIGURED, createClient } from "@/lib/supabase";
 import { ApiError, errorMessage } from "@/services/api";
 import { acceptInvitation, previewInvitation } from "@/services/access";
@@ -201,6 +201,7 @@ export function InviteAccept({ token }: { token: string }) {
 function InviteSignup({ email, next, onSent }: { email: string; next: string; onSent: (email: string) => void }) {
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [taken, setTaken] = useState(false);
@@ -208,6 +209,7 @@ function InviteSignup({ email, next, onSent }: { email: string; next: string; on
   const problems = {
     fullName: fullName.trim() ? undefined : "Enter your name.",
     password: passwordProblem(password, email) ?? undefined,
+    confirm: confirmationProblem(password, confirm) ?? undefined,
   };
   const shown: Partial<typeof problems> = checked ? problems : {};
 
@@ -259,17 +261,17 @@ function InviteSignup({ email, next, onSent }: { email: string; next: string; on
           aria-describedby={shown.fullName ? fieldErrorId("invite-name") : undefined}
         />
       </Field>
-      <Field label="Choose a password" htmlFor="invite-password" error={shown.password}>
-        <PasswordInput
-          id="invite-password"
-          autoComplete="new-password"
-          minLength={MIN_PASSWORD}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          aria-invalid={Boolean(shown.password)}
-          aria-describedby={shown.password ? fieldErrorId("invite-password") : undefined}
-        />
-      </Field>
+      <NewPasswordFields
+        id="invite-password"
+        password={password}
+        confirm={confirm}
+        onPasswordChange={setPassword}
+        onConfirmChange={setConfirm}
+        passwordError={shown.password}
+        submitted={checked}
+        passwordLabel="Choose a password"
+        username={email}
+      />
       <Button type="submit" size="lg" loading={pending} className="w-full">
         {pending ? "Creating your sign-in…" : "Create sign-in"}
       </Button>

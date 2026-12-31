@@ -56,6 +56,34 @@ so the two kinds of account are never mixed. A wrong password, or an address wit
   to everyone in it at once, and its jobs leave the job board. One person's access is suspended with
   `users.disabled_at` (`403 account_disabled`).
 
+## Choosing a password
+
+Every form where someone chooses a new password asks for it twice, through one component,
+`components/auth/NewPasswordFields.tsx`:
+
+| Form | Page | Component |
+| --- | --- | --- |
+| Candidate sign-up | `/signup` | `SignupForm` |
+| Small business sign-up | `/signup/business` | `BusinessSignupForm` |
+| Recruiter or admin, from an invitation | `/invite/…` | `InviteAccept` (`InviteSignup`) |
+| Password reset | `/reset-password` | `ResetPasswordForm` |
+| A careers-site applicant's first password | `/welcome` | `ResetPasswordForm` |
+
+- The confirmation sits below the new password. Each field has its own show/hide button ("Show password", "Show
+  password confirmation").
+- As the confirmation is typed, it says "The passwords don't match." as soon as it can no longer match. A confirmation
+  that is still the start of the password waits until the person leaves the field or sends the form. A matching one
+  says "Passwords match."
+- The form refuses to send until the two are exactly the same (`confirmationProblem` in `lib/password.ts`).
+- Both fields are `autocomplete="new-password"`, so a password manager can make a password and fill both. Forms that
+  don't ask for the email (`/welcome`, invitations) carry a hidden `autocomplete="username"` field, so the manager files
+  the password under the right address.
+- The confirmation stays in the browser: only the password goes to Supabase Auth. It is never sent, stored or logged.
+- `/login` asks for the password once. Google sign-in has no password here.
+- There is no change-password page in the account settings yet. Someone who wants a new password uses Forgot password.
+- `frontend/tests/new-password-fields.test.mjs` fails if a form that sets a password with Supabase Auth doesn't use
+  the component.
+
 ## Invitation-only recruiter onboarding
 
 1. The organization books a demo (the existing Google Calendar booking page). Booking grants nothing.

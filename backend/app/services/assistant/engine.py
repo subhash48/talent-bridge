@@ -32,6 +32,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.enums import MANUAL_DRAFT, AssistantActionStatus, EmailStatus, WorkspaceMode
 from app.core.errors import AppError, ConflictError, NotFoundError
 from app.integrations.calendar import CalendarProvider, DisabledCalendar
@@ -68,6 +69,7 @@ from app.services.assistant import schedule as times
 from app.services.assistant.resolve import Resolution, resolve_candidate
 from app.services.assistant.understand import asks_for_top, policy_refusal, understand
 from app.services.communication import drafts
+from app.services.questions import sets as question_sets
 
 logger = logging.getLogger(__name__)
 
@@ -1038,6 +1040,9 @@ async def confirm(
     request = edits if isinstance(edits, ConfirmActionRequest) else ConfirmActionRequest(body=edits)
     plain = await _simple_hire(session, recruiter)  # before anything can roll back and expire the recruiter
     row = await _own(session, recruiter, action_id)
+    if request.job is not None and request.job.application_questions and settings.guided_applications_on:
+        # A question the safeguards refuse is a 422 before anything runs, and the proposal stays open to fix.
+        question_sets.validate(request.job.application_questions)
     claimed = await session.execute(
         update(AssistantAction)
         .where(
@@ -1106,7 +1111,14 @@ async def confirm(
         elif kind == "job":
             draft_card = JobDraftCard.model_validate(payload["card"])
             draft = request.job or draft_card.draft
+            # Video application questions are checked before the job exists, so a refused one posts nothing. With
+            # video applications switched off they aren't offered, and none are saved.
+            asked = draft.application_questions if settings.guided_applications_on else []
+            if asked:
+                question_sets.validate(asked)
             job = await jobs.create(session, draft)
+            if asked:
+                await question_sets.save(session, job, asked, draft.requirements or draft.skills, recruiter)
             card = draft_card.model_copy(
                 update={
                     "status": S.COMPLETED,

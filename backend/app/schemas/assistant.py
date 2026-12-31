@@ -27,6 +27,7 @@ from app.schemas.common import APIModel, OptionalText, OptionalURL, Timestamp
 from app.schemas.demo import EmploymentType, Items, Salary, Seniority, Skills, WorkArrangement, clean_list
 from app.schemas.matching import CandidateMatch, InterviewState, MatchFilter
 from app.schemas.portal import UTCOffset
+from app.schemas.questions import QuestionIn
 
 IntentAction = Literal[
     "who_needs_update",  # "Who needs an update today?"
@@ -214,6 +215,9 @@ class JobDraft(APIModel):
     shift: Annotated[str, Field(max_length=100)] | None = None
     work_days: Annotated[list[Weekday], Field(max_length=7)] = []
     openings: Annotated[int, Field(ge=1, le=500)] | None = None
+    # The questions applicants answer on video (migration 033), saved with the job when it's posted. Only used while
+    # video applications are switched on; empty: applicants send the résumé form.
+    application_questions: Annotated[list[QuestionIn], Field(max_length=20)] = []
 
 
 class OutreachRequest(APIModel):

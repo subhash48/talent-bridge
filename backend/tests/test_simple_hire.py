@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.seed import seed_id
 from app.db.seed_data import SAM, SAMS_KITCHEN
+from app.integrations.media_storage import LocalMediaStorage
 from app.models import CandidateActivity, Interview, Job, Message
 from tests.conftest import API, application_id, link
 
@@ -412,3 +413,49 @@ async def test_every_answer_sam_gets_is_in_plain_words(client: AsyncClient, sam:
     assert nobody["reply"] == "Tick the people first, in the list, or say who by name."
     assert "among the people who applied" in unknown["reply"]
     assert "It's in their Hirvello messages." in sent["reply"]
+
+
+async def test_a_job_posted_with_questions_takes_video_applications_to_them(
+    client: AsyncClient,
+    anonymous: AsyncClient,
+    sam: dict[str, str],
+    sessions: async_sessionmaker[AsyncSession],
+    guided: LocalMediaStorage,
+) -> None:
+    answer = await ask(client, sam, CASHIER)
+    [card] = answer["cards"]
+    questions = [
+        {"prompt": "Tell us about your most relevant experience for this role.", "source": "library"},
+        {"prompt": "Have you handled cash at a till before?", "source": "custom", "required": False},
+    ]
+    # A question an employer may not ask stops the posting, and nothing is posted.
+    refused = await client.post(
+        f"{API}/assistant/actions/{answer['id']}/confirm",
+        json={"job": {**card["draft"], "application_questions": [*questions, {"prompt": "How old are you?"}]}},
+        headers=sam,
+    )
+    assert refused.status_code == 422 and refused.json()["error"]["code"] == "questions_refused", refused.text
+    async with sessions() as session:
+        assert await session.scalar(select(Job.id).where(Job.title == "Cashier")) is None
+
+    await approve(client, sam, answer["id"], job={**card["draft"], "application_questions": questions})
+    listed = next(job for job in (await anonymous.get(f"{API}/careers/jobs")).json() if job["title"] == "Cashier")
+    state = (await anonymous.get(f"{API}/careers/jobs/{listed['id']}/video-application")).json()
+    assert state["offered"] is True
+    assert [(item["prompt"], item["required"]) for item in state["questions"]] == [
+        (questions[0]["prompt"], True),
+        (questions[1]["prompt"], False),
+    ]
+    saved = (await client.get(f"{API}/jobs/{listed['id']}/application-questions", headers=sam)).json()
+    assert saved["version"] == 1 and saved["questions"][0]["source"] == "library"
+
+
+async def test_with_video_applications_off_a_job_posts_without_its_questions(
+    client: AsyncClient, anonymous: AsyncClient, sam: dict[str, str]
+) -> None:
+    answer = await ask(client, sam, CASHIER)
+    [card] = answer["cards"]
+    questions = [{"prompt": "Tell us about your most relevant experience for this role."}]
+    await approve(client, sam, answer["id"], job={**card["draft"], "application_questions": questions})
+    listed = next(job for job in (await anonymous.get(f"{API}/careers/jobs")).json() if job["title"] == "Cashier")
+    assert (await anonymous.get(f"{API}/careers/jobs/{listed['id']}/video-application")).json()["offered"] is False

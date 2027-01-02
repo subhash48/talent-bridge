@@ -8,6 +8,7 @@ The recordings are synthetic (tests/media_support.py) and the model router is th
 tests/intake_support.py: these tests show what is kept and what is dropped, never that a hosted model works.
 """
 
+import json
 import uuid
 from collections.abc import Callable
 from typing import Any
@@ -20,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.integrations.media_storage import LocalMediaStorage
 from app.main import app
 from app.models import Application, ApplicationMedia, ApplicationSubmission, AuditEvent, Candidate
+from app.models.demographics import CandidateDemographics
 from app.services.ai.router import PROVIDER_FAILED, Task, Transcript, get_model_router
 from tests.conftest import ALEX_EMAIL, API, application_id, link
 from tests.intake_support import ALEX, FakeRouter, code, reason, requests_of, spoken
@@ -49,7 +51,9 @@ READ_2 = {
     "missing": ["Doesn't say which weekday evenings"],
     "facts": [{"kind": "availability", "value": "Weekends", "quote": "I can work weekends"}],
 }
-GUEST = {"full_name": "Jordan Rivera", "email": "jordan.rivera@example.net", "phone": "+1 512 555 0142"}
+GUEST = {
+    "first_name": "Jordan", "last_name": "Rivera", "email": "jordan.rivera@example.net", "phone": "+1 512 555 0142"
+}  # fmt: skip
 
 
 # --- helpers ---------------------------------------------------------------------------------------------------
@@ -161,7 +165,7 @@ class Applicant:
         response = await self.http.post(
             f"{self.path}/submit",
             headers=self.headers,
-            json={"revision": self.draft["revision"], "confirmed": True, **body},
+            json={"revision": self.draft["revision"], "confirmed": True, "terms_accepted": True, **body},
         )
         assert response.status_code == expect, response.text
         return response.json()
@@ -222,6 +226,7 @@ async def test_a_signed_in_candidate_answers_each_question_reviews_and_sends_onc
 
     me = await signed_in(client, job_id)
     assert me.draft["method"] == "video" and me.draft["contact"]["full_name"] == "Sophia Martinez"
+    assert (me.draft["contact"]["first_name"], me.draft["contact"]["last_name"]) == ("Sophia", "Martinez")
     assert me.draft["can_submit"] is False
     assert {"Answer question 1.", "Answer question 2."} <= set(me.draft["missing"])
     again = await signed_in(client, job_id)  # starting again picks up the same draft
@@ -270,6 +275,8 @@ async def test_a_signed_in_candidate_answers_each_question_reviews_and_sends_onc
     assert me.draft["can_submit"] is True, me.draft["missing"]
     unconfirmed = await me.submit(422, confirmed=False)
     assert unconfirmed["error"]["code"] == "confirmation_required"
+    no_terms = await me.submit(422, terms_accepted=False)
+    assert no_terms["error"]["code"] == "terms_required"
     sent = await me.submit()
     assert sent["status"] == "submitted" and sent["job_title"] == "Line Cook"
     assert (await me.submit())["status"] == "already_submitted"
@@ -282,6 +289,7 @@ async def test_a_signed_in_candidate_answers_each_question_reviews_and_sends_onc
             select(ApplicationSubmission.snapshot).where(ApplicationSubmission.application_id == application.id)
         )
         assert snapshot["mode"] == "questions" and snapshot["schema"] == 2
+        assert snapshot["consent"]["terms_version"] == "2026-10" and snapshot["consent"]["terms_at"]
         assert [item["prompt"] for item in snapshot["questions"]] == [Q1, Q2, Q3]
         assert snapshot["answers"]["q2"]["edited"]["material"] is True
         assert snapshot["answers"]["q3"]["media"] == {"video": None, "audio": None}
@@ -500,6 +508,11 @@ async def test_a_guest_applies_without_an_account_and_only_their_token_opens_the
         json={**GUEST, "phone": "", "processing_consent": True, "recording_consent": True},
     )
     assert missing_phone.status_code == 422
+    missing_last_name = await anonymous.post(
+        f"{API}/careers/jobs/{job_id}/video-application",
+        json={**GUEST, "last_name": "  ", "processing_consent": True, "recording_consent": True},
+    )
+    assert missing_last_name.status_code == 422
 
     me, token = await guest(anonymous, job_id)
     assert me.draft["guest"] is True and me.draft["contact"]["email"] == GUEST["email"]
@@ -515,11 +528,16 @@ async def test_a_guest_applies_without_an_account_and_only_their_token_opens_the
     assert bare.status_code == 404 and code(bare) == "draft_not_found"
     assert (await anonymous.get(me.path, headers={"X-Application-Token": "x" * 43})).status_code == 404
     assert (await client.get(f"{API}/candidate/video-applications/{me.draft['id']}")).status_code == 404
-    other, _ = await guest(anonymous, job_id, email="casey.lee@example.net", full_name="Casey Lee")
+    other, _ = await guest(anonymous, job_id, email="casey.lee@example.net", first_name="Casey", last_name="Lee")
     assert (await anonymous.get(other.path, headers=me.headers)).status_code == 404
 
-    await me.patch(full_name="Jordan A. Rivera")
-    assert me.draft["contact"]["full_name"] == "Jordan A. Rivera"
+    await me.patch(first_name="Jordan A.")
+    contact = me.draft["contact"]
+    assert (contact["first_name"], contact["last_name"], contact["full_name"]) == (
+        "Jordan A.",
+        "Rivera",
+        "Jordan A. Rivera",
+    )
     await me.record("q1")
     await me.record("q2")
     sent = await me.submit()
@@ -529,6 +547,68 @@ async def test_a_guest_applies_without_an_account_and_only_their_token_opens_the
         assert application is not None and application.phone is not None
     view = (await client.get(f"{API}/applications/{sent['application_id']}/video-answers", headers=ALEX)).json()
     assert view["questions"][0]["status"] == "evidence_provided"
+
+
+async def test_self_identification_is_kept_only_with_the_candidates_own_answers(
+    client: AsyncClient, anonymous: AsyncClient, guided: LocalMediaStorage, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Gender, veteran status and ethnicity are optional, and the employer never sees them: they go to the
+    candidate's own voluntary answers, never into the application, its snapshot, its audit event, the hiring team's
+    views or the assistant's context."""
+    job_id = await questions_job(client, optional_third=False)
+    reader(spoken(SAID_1), spoken(SAID_2), q1=READ_1, q2=READ_2)
+    me, _ = await guest(anonymous, job_id)
+    await me.record("q1")
+    await me.record("q2")
+    wrong = await me.submit(422, self_identification={"gender": "robot"})
+    assert wrong["error"]["code"] == "validation_error"
+    given = {"gender": "non_binary", "veteran_status": "protected_veteran", "race_ethnicity": "hispanic_latino"}
+    sent = await me.submit(self_identification=given)
+    application_id = sent["application_id"]
+
+    async with sessions() as session:
+        candidate = (await session.scalars(select(Candidate).where(Candidate.email == GUEST["email"]))).one()
+        row = await session.get(CandidateDemographics, candidate.id)
+        assert row is not None
+        assert (row.gender, row.veteran_status, row.race_ethnicity) == (
+            "non_binary",
+            "protected_veteran",
+            "hispanic_latino",
+        )
+        assert row.region is None and row.disability_status is None and row.sexual_orientation is None
+        (snapshot,) = await session.scalars(
+            select(ApplicationSubmission.snapshot).where(
+                ApplicationSubmission.application_id == uuid.UUID(application_id)
+            )
+        )
+        audits = list(
+            await session.scalars(
+                select(AuditEvent.details).where(AuditEvent.application_id == uuid.UUID(application_id))
+            )
+        )
+    seen = [json.dumps(snapshot), json.dumps(audits)]
+    for path in (
+        f"{API}/applications/{application_id}/video-answers",
+        f"{API}/applications/{application_id}/evidence",
+        f"{API}/candidates?job_id={job_id}",
+        f"{API}/candidates/{candidate.id}",
+    ):
+        response = await client.get(path, headers=ALEX)
+        assert response.status_code == 200, (path, response.text)
+        seen.append(response.text)
+    for text in seen:
+        for word in ("non_binary", "protected_veteran", "hispanic_latino", "veteran", "gender", "ethnicity"):
+            assert word not in text.lower(), word
+
+    # Answering again with fewer answers keeps the others; "prefer not to say" is an answer too.
+    async with sessions() as session:
+        from app.schemas.video_apply import SelfIdentificationIn
+        from app.services.video_apply import submit as sending
+
+        await sending._self_identify(session, candidate, SelfIdentificationIn(gender="prefer_not_to_say"))
+        await session.commit()
+        row = await session.get(CandidateDemographics, candidate.id)
+        assert row is not None and (row.gender, row.veteran_status) == ("prefer_not_to_say", "protected_veteran")
 
 
 async def test_a_guest_with_an_account_signs_in_and_staff_emails_are_refused(

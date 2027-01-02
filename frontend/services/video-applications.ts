@@ -3,6 +3,7 @@ import { ApiError, apiFetch, apiResponse } from "@/services/api";
 import type { Media, MediaKind } from "@/types/intake";
 import type {
   GuestStartInput,
+  SelfIdentification,
   StartInput,
   VideoChanges,
   VideoDraft,
@@ -98,8 +99,18 @@ export async function readAnswerAgain(who: Applicant, draftId: string, questionI
   return camelize(await apiFetch(`${draftPath(who, draftId)}/answers/${encodeURIComponent(questionId)}/process`, send(who, "POST")));
 }
 
-export async function submitVideoDraft(who: Applicant, draftId: string, revision: number): Promise<VideoSubmitResult> {
-  return camelize(await apiFetch(`${draftPath(who, draftId)}/submit`, send(who, "POST", { revision, confirmed: true })));
+/**
+ * Send the application. `agreed`: the one tick that they agree to the terms and the privacy policy and that their
+ * answers are accurate. The optional self-identification goes with it, to their own answers only.
+ */
+export async function submitVideoDraft(
+  who: Applicant,
+  draftId: string,
+  revision: number,
+  { agreed, selfIdentification }: { agreed: boolean; selfIdentification: SelfIdentification | null },
+): Promise<VideoSubmitResult> {
+  const body = { revision, confirmed: agreed, termsAccepted: agreed, ...(selfIdentification ? { selfIdentification } : {}) };
+  return camelize(await apiFetch(`${draftPath(who, draftId)}/submit`, send(who, "POST", body)));
 }
 
 /** Where one of this application's own recordings is read from, and the headers to read it with. */

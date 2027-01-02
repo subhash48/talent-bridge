@@ -1,28 +1,9 @@
-// Applying on video to an employer's questions: which step the page is at, what each answer's state means in words,
-// the labels the hiring team reads, and where a guest's token is kept. No network or camera here, so all of it runs
-// in `npm test` (tests/video-apply.test.mjs).
+// Applying on video to an employer's questions, on one page: the checks on the applicant's details, what each answer's
+// state means in words, the self-identification choices, the labels the hiring team reads, and where a guest's token
+// is kept. No network or camera here, so all of it runs in `npm test` (tests/video-apply.test.mjs).
 
 import type { Media, Quote } from "@/types/intake";
-import type { EvidenceStatus, VideoAnswer, VideoDraft } from "@/types/video-application";
-
-export type VideoStep = "details" | "record" | "review";
-
-/**
- * Where an application in progress opens: recording until every required question has an answer, then the review.
- * A page that holds no draft yet starts at the details.
- */
-export function stepOf(draft: VideoDraft | null): VideoStep {
-  if (!draft) return "details";
-  return draft.questions.some((answer) => answer.required && !answer.answered) ? "record" : "review";
-}
-
-/** The question to record next: the first required one without an answer, else the first without one, else the last. */
-export function nextQuestion(draft: VideoDraft): number {
-  const required = draft.questions.findIndex((answer) => answer.required && !answer.answered);
-  if (required >= 0) return required;
-  const any = draft.questions.findIndex((answer) => !answer.answered);
-  return any >= 0 ? any : Math.max(0, draft.questions.length - 1);
-}
+import type { EvidenceStatus, Gender, RaceEthnicity, SelfIdentification, VeteranStatus, VideoAnswer, VideoDraft } from "@/types/video-application";
 
 /** "2 of 4 answered". */
 export function progressLabel(draft: VideoDraft): string {
@@ -138,6 +119,66 @@ export function forgetToken(store: Store | null, jobId: string): void {
   } catch {
     // Nothing to do.
   }
+}
+
+export type Details = { firstName: string; lastName: string; email: string; phone: string };
+
+/**
+ * What's wrong with the applicant's details, by field, in words. Signed in, the name and email are the account's and
+ * aren't checked here. Empty: they can be used.
+ */
+export function detailsProblems(details: Details, signedIn: boolean): Partial<Record<keyof Details, string>> {
+  const found: Partial<Record<keyof Details, string>> = {};
+  if (!signedIn) {
+    if (!details.firstName.trim()) found.firstName = "Enter your first name.";
+    if (!details.lastName.trim()) found.lastName = "Enter your last name.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim())) found.email = "Enter your email address.";
+  }
+  const phone = phoneProblem(details.phone);
+  if (phone) found.phone = phone;
+  return found;
+}
+
+// Voluntary self-identification: every question optional, each with "I don't wish to answer". The words follow the
+// US equal employment opportunity forms. An unanswered question ("") is not sent at all.
+
+export const GENDER_OPTIONS: [Gender, string][] = [
+  ["female", "Female"],
+  ["male", "Male"],
+  ["non_binary", "Non-binary"],
+  ["another_identity", "Another gender identity"],
+  ["prefer_not_to_say", "I don't wish to answer"],
+];
+
+export const VETERAN_OPTIONS: [VeteranStatus, string][] = [
+  ["protected_veteran", "I am a protected veteran"],
+  ["not_protected_veteran", "I am not a protected veteran"],
+  ["prefer_not_to_say", "I don't wish to answer"],
+];
+
+export const ETHNICITY_OPTIONS: [RaceEthnicity, string][] = [
+  ["american_indian_alaska_native", "American Indian or Alaska Native"],
+  ["asian", "Asian"],
+  ["black", "Black or African American"],
+  ["hispanic_latino", "Hispanic or Latino"],
+  ["middle_eastern_north_african", "Middle Eastern or North African"],
+  ["native_hawaiian_pacific_islander", "Native Hawaiian or Other Pacific Islander"],
+  ["white", "White"],
+  ["multiracial", "Two or more races"],
+  ["another_identity", "Another identity"],
+  ["prefer_not_to_say", "I don't wish to answer"],
+];
+
+/** The answers given, or null when none was: only a known value is ever sent. */
+export function selfIdentificationOf(values: { gender: string; veteranStatus: string; raceEthnicity: string }): SelfIdentification | null {
+  const known = <T extends string>(value: string, options: [T, string][]): T | undefined => options.find(([key]) => key === value)?.[0];
+  const given: SelfIdentification = {
+    gender: known(values.gender, GENDER_OPTIONS),
+    veteranStatus: known(values.veteranStatus, VETERAN_OPTIONS),
+    raceEthnicity: known(values.raceEthnicity, ETHNICITY_OPTIONS),
+  };
+  const kept = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined)) as SelfIdentification;
+  return Object.keys(kept).length ? kept : null;
 }
 
 /** A phone number the API will take: 7 to 15 digits, with spaces, dashes, dots, brackets and a leading +. */

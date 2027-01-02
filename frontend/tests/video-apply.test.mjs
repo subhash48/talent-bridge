@@ -1,5 +1,5 @@
-// Applying on video to an employer's questions, and editing those questions: which step an application opens at,
-// what an answer's state says, where a guest's token is kept, the employer editor's checks, and what the services
+// Applying on video to an employer's questions, and editing those questions: the checks on the applicant's details,
+// the self-identification that is sent, what an answer's state says, where a guest's token is kept, the employer editor's checks, and what the services
 // send (lib/video-apply.ts, lib/application-questions.ts, services/video-applications.ts). Run with `npm test`.
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
@@ -7,18 +7,21 @@ import { afterEach, test } from "node:test";
 import { addQuestion, countAdvice, fromDraft, localIssues, move, refusalLines, toDraft } from "../lib/application-questions.ts";
 import {
   answerState,
+  detailsProblems,
+  ETHNICITY_OPTIONS,
   EVIDENCE_LABELS,
   forgetToken,
+  GENDER_OPTIONS,
   keepToken,
-  nextQuestion,
   phoneProblem,
   progressLabel,
   readyMedia,
   savedToken,
   secondsLeft,
   seekFor,
-  stepOf,
+  selfIdentificationOf,
   stillReading,
+  VETERAN_OPTIONS,
 } from "../lib/video-apply.ts";
 import { saveJobQuestions, questionRecordingPath } from "../services/application-questions.ts";
 import { answerRecording, readVideoDraft, sendAnswerPart, startAsGuest, submitVideoDraft, videoState } from "../services/video-applications.ts";
@@ -35,18 +38,30 @@ const answer = (extra = {}) => ({
 });
 const draft = (questions, extra = {}) => ({ id: "d1", method: "video", questions, revision: 3, ...extra });
 
-test("an application opens at the details, then recording, then the review once every required answer is in", () => {
-  assert.equal(stepOf(null), "details");
-  assert.equal(stepOf(draft([answer(), answer({ id: "q2", required: false })])), "record");
-  assert.equal(stepOf(draft([answer({ answered: true }), answer({ id: "q2", required: false })])), "review");
+test("a guest's first name, last name, email and phone are each checked; signed in, only the phone", () => {
+  const filled = { firstName: "Jordan", lastName: "Rivera", email: "jordan@example.net", phone: "+1 512 555 0142" };
+  assert.deepEqual(detailsProblems(filled, false), {});
+  assert.deepEqual(detailsProblems({ firstName: " ", lastName: "", email: "jordan@", phone: "" }, false), {
+    firstName: "Enter your first name.",
+    lastName: "Enter your last name.",
+    email: "Enter your email address.",
+    phone: "Enter your phone number.",
+  });
+  assert.deepEqual(detailsProblems({ firstName: "", lastName: "", email: "", phone: "+1 512 555 0142" }, true), {});
+  const questions = [answer({ answered: true }), answer({ id: "q2", required: false }), answer({ id: "q3" })];
+  assert.equal(progressLabel(draft(questions)), "1 of 3 answered");
 });
 
-test("the next question is the first required one still unanswered", () => {
-  const questions = [answer({ answered: true }), answer({ id: "q2", required: false }), answer({ id: "q3" })];
-  assert.equal(nextQuestion(draft(questions)), 2);
-  assert.equal(nextQuestion(draft([answer({ answered: true }), answer({ id: "q2", required: false })])), 1);
-  assert.equal(nextQuestion(draft([answer({ answered: true })])), 0);
-  assert.equal(progressLabel(draft(questions)), "1 of 3 answered");
+test("self-identification sends only what was chosen, and every question can be declined", () => {
+  assert.equal(selfIdentificationOf({ gender: "", veteranStatus: "", raceEthnicity: "" }), null);
+  assert.deepEqual(selfIdentificationOf({ gender: "non_binary", veteranStatus: "", raceEthnicity: "prefer_not_to_say" }), {
+    gender: "non_binary",
+    raceEthnicity: "prefer_not_to_say",
+  });
+  assert.equal(selfIdentificationOf({ gender: "robot", veteranStatus: "", raceEthnicity: "" }), null, "only known values");
+  for (const options of [GENDER_OPTIONS, VETERAN_OPTIONS, ETHNICITY_OPTIONS]) {
+    assert.deepEqual(options.at(-1), ["prefer_not_to_say", "I don't wish to answer"]);
+  }
 });
 
 test("an answer's state says whether it is uploading, being read, read, or needs a look", () => {
@@ -135,10 +150,10 @@ function capture(response = {}, status = 200) {
 
 test("a guest's calls carry their token and go to the careers routes; signed-in calls go to the portal's", async () => {
   let calls = capture({ draft: { id: "d1", job_id: "j1" }, token: "tok" });
-  const started = await startAsGuest("j1", { fullName: "Jordan Rivera", email: "j@example.net", phone: "+1 512 555 0142", processingConsent: true, recordingConsent: true, availability: [] });
+  const started = await startAsGuest("j1", { firstName: "Jordan", lastName: "Rivera", email: "j@example.net", phone: "+1 512 555 0142", processingConsent: true, recordingConsent: true, availability: [] });
   assert.equal(started.token, "tok");
   assert.match(calls[0].url, /\/careers\/jobs\/j1\/video-application$/);
-  assert.deepEqual(JSON.parse(calls[0].init.body), { full_name: "Jordan Rivera", email: "j@example.net", phone: "+1 512 555 0142", processing_consent: true, recording_consent: true, availability: [] });
+  assert.deepEqual(JSON.parse(calls[0].init.body), { first_name: "Jordan", last_name: "Rivera", email: "j@example.net", phone: "+1 512 555 0142", processing_consent: true, recording_consent: true, availability: [] });
 
   calls = capture({ id: "d1" });
   await readVideoDraft({ kind: "guest", token: "tok" }, "d1");
@@ -152,10 +167,18 @@ test("a guest's calls carry their token and go to the careers routes; signed-in 
   assert.equal(sent.get("Content-Type"), "application/octet-stream");
 
   calls = capture({ status: "submitted" });
-  await submitVideoDraft({ kind: "candidate" }, "d1", 7);
+  await submitVideoDraft({ kind: "candidate" }, "d1", 7, { agreed: true, selfIdentification: { veteranStatus: "prefer_not_to_say" } });
   assert.match(calls[0].url, /\/candidate\/video-applications\/d1\/submit$/);
   assert.equal(new Headers(calls[0].init.headers).get("X-Application-Token"), null);
-  assert.deepEqual(JSON.parse(calls[0].init.body), { revision: 7, confirmed: true });
+  assert.deepEqual(JSON.parse(calls[0].init.body), {
+    revision: 7,
+    confirmed: true,
+    terms_accepted: true,
+    self_identification: { veteran_status: "prefer_not_to_say" },
+  });
+  calls = capture({ status: "submitted" });
+  await submitVideoDraft({ kind: "guest", token: "tok" }, "d1", 8, { agreed: true, selfIdentification: null });
+  assert.deepEqual(JSON.parse(calls[0].init.body), { revision: 8, confirmed: true, terms_accepted: true }, "nothing chosen, nothing sent");
 
   assert.deepEqual(answerRecording({ kind: "guest", token: "tok" }, "d1", "m1"), { path: "/careers/video-applications/d1/media/m1", headers: { "X-Application-Token": "tok" } });
   assert.equal(questionRecordingPath("a1", "m1"), "/applications/a1/recording?media=m1");

@@ -4,15 +4,14 @@ import { Camera, Circle, Mic, RotateCcw, Square, Trash2, Upload } from "lucide-r
 import { useEffect, useRef, useState } from "react";
 
 import { AuthAlert } from "@/components/auth/AuthAlert";
-import { RecordingLoader } from "@/components/media/RecordingLoader";
 import { RecordingPlayer } from "@/components/media/RecordingPlayer";
 import { Button } from "@/components/ui/Button";
 import { useRecorder, type Recorded } from "@/hooks/useRecorder";
 import { baseType, clock, megabytes, retryable, sendParts, UploadStopped, type UploadFailure } from "@/lib/recording";
 import { cn } from "@/lib/utils";
-import { readyMedia, secondsLeft } from "@/lib/video-apply";
+import { secondsLeft } from "@/lib/video-apply";
 import { ApiError, errorMessage } from "@/services/api";
-import { announceAnswer, answerRecording, completeAnswer, deleteAnswer, sendAnswerPart, type Applicant } from "@/services/video-applications";
+import { announceAnswer, completeAnswer, sendAnswerPart, type Applicant } from "@/services/video-applications";
 import type { Media, MediaKind } from "@/types/intake";
 import type { VideoAnswer, VideoDraft } from "@/types/video-application";
 
@@ -22,8 +21,12 @@ type Props = {
   answer: VideoAnswer;
   number: number;
   onDraft: (draft: VideoDraft) => void;
-  /** The answer is up: move on. */
+  /** The answer is up: show it back. */
   onDone: () => void;
+  /** Close the recorder without a new answer (an earlier one stays). */
+  onCancel: () => void;
+  /** Ask for the camera and microphone straight away: the applicant has just chosen to record. */
+  autoOpen?: boolean;
 };
 
 type Item = { kind: MediaKind; blob: Blob; media: Media | null; sent: number; done: boolean };
@@ -37,21 +40,27 @@ function failureOf(error: unknown): UploadFailure {
 
 /**
  * One question's answer, recorded live: the camera and microphone preview, a 3-2-1 countdown, the time left, stop,
- * watch it back, record again, delete, or use it. Nothing is sent until "Use this answer", and then it goes up in
- * parts, so a dropped connection costs one part. There is no way to upload a file recorded somewhere else.
+ * watch it back, record again as often as they like, or use it. Nothing is sent until "Use this answer", and then it
+ * goes up in parts, so a dropped connection costs one part. There is no way to upload a file recorded somewhere else.
+ * Once it is up, the page shows it back with what was read from it (components/apply/VideoReview.tsx).
  */
-export function QuestionRecorder({ who, draft, answer, number, onDraft, onDone }: Props) {
+export function QuestionRecorder({ who, draft, answer, number, onDraft, onDone, onCancel, autoOpen = false }: Props) {
   const wanted = draft.method === "voice" ? "voice" : "video";
   const limit = draft.limits.answerSeconds;
   const recorder = useRecorder({ wanted, maxSeconds: limit, videoTypes: draft.limits.videoTypes, audioTypes: draft.limits.audioTypes });
   const [countdown, setCountdown] = useState<number | null>(null);
   const [upload, setUpload] = useState<Upload>({ phase: "none" });
-  const [retaking, setRetaking] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const preview = useRef<HTMLVideoElement>(null);
   const job = useRef<{ controller: AbortController; items: Item[]; running: boolean } | null>(null);
-  const attached = readyMedia(answer);
+  const opened = useRef(false);
+  const openRecorder = recorder.open;
+
+  useEffect(() => {
+    if (!autoOpen || opened.current) return;
+    opened.current = true;
+    void openRecorder();
+  }, [autoOpen, openRecorder]);
 
   useEffect(() => {
     if (preview.current) preview.current.srcObject = recorder.stream;
@@ -124,37 +133,27 @@ export function QuestionRecorder({ who, draft, answer, number, onDraft, onDone }
     }
     job.current = null;
     setUpload({ phase: "none" });
-    setRetaking(false);
     recorder.discard();
     if (latest) onDraft(latest);
     onDone();
-  }
-
-  async function remove() {
-    setBusy(true);
-    setNotice(null);
-    try {
-      onDraft(await deleteAnswer(who, draft.id, answer.id));
-    } catch (error) {
-      setNotice(errorMessage(error));
-    } finally {
-      setBusy(false);
-    }
   }
 
   function retake() {
     job.current?.controller.abort();
     job.current = null;
     setUpload({ phase: "none" });
-    setRetaking(true);
     void recorder.open();
   }
 
   function cancel() {
+    job.current?.controller.abort();
+    job.current = null;
     setCountdown(null);
     recorder.discard();
-    setRetaking(false);
+    onCancel();
   }
+
+  const cancelLabel = answer.answered ? "Keep my earlier answer" : "Cancel";
 
   // An upload under way, or one that stopped.
   if (upload.phase !== "none") {
@@ -180,25 +179,6 @@ export function QuestionRecorder({ who, draft, answer, number, onDraft, onDone }
     );
   }
 
-  // Already answered, and not recording another take.
-  if (attached && !retaking && recorder.state === "idle") {
-    const recording = answerRecording(who, draft.id, attached.id);
-    return (
-      <div className="flex flex-col gap-4">
-        <p className="text-sm text-ink">
-          You&apos;ve answered this question{answer.durationMs ? ` (${clock(answer.durationMs)})` : ""}.
-        </p>
-        {notice && <AuthAlert>{notice}</AuthAlert>}
-        <RecordingLoader path={recording.path} headers={recording.headers} kind={attached.kind} action="Watch it back" label={`Your answer to question ${number}`} />
-        <div className="flex flex-wrap gap-3">
-          <Button size="lg" onClick={onDone} className="w-full sm:w-auto">Next</Button>
-          <Button variant="secondary" size="lg" onClick={retake} className="w-full sm:w-auto"><RotateCcw aria-hidden /> Record again</Button>
-          <Button variant="ghost" size="lg" loading={busy} onClick={() => void remove()} className="w-full sm:w-auto"><Trash2 aria-hidden /> Delete</Button>
-        </div>
-      </div>
-    );
-  }
-
   const { state, problem } = recorder;
   const left = secondsLeft(recorder.elapsedMs, limit);
   return (
@@ -215,7 +195,7 @@ export function QuestionRecorder({ who, draft, answer, number, onDraft, onDone }
             <Button size="lg" onClick={() => void recorder.open()} className="w-full sm:w-auto">
               {wanted === "video" ? <Camera aria-hidden /> : <Mic aria-hidden />} {wanted === "video" ? "Turn on camera and microphone" : "Turn on microphone"}
             </Button>
-            {retaking && <Button variant="secondary" size="lg" onClick={cancel} className="w-full sm:w-auto">Keep my earlier answer</Button>}
+            <Button variant="secondary" size="lg" onClick={cancel} className="w-full sm:w-auto">{cancelLabel}</Button>
           </div>
         </>
       )}
@@ -255,7 +235,7 @@ export function QuestionRecorder({ who, draft, answer, number, onDraft, onDone }
             ) : (
               <Button size="lg" onClick={recorder.stop} className="w-full sm:w-auto"><Square aria-hidden className="fill-current" /> Stop</Button>
             )}
-            <Button variant="secondary" size="lg" onClick={cancel} className="w-full sm:w-auto">Cancel</Button>
+            <Button variant="secondary" size="lg" onClick={cancel} className="w-full sm:w-auto">{cancelLabel}</Button>
           </div>
         </>
       )}
@@ -277,11 +257,14 @@ export function QuestionRecorder({ who, draft, answer, number, onDraft, onDone }
           <div role="alert" className="rounded-[12px] border border-danger/25 bg-danger/[0.07] px-3.5 py-3">
             <p className="text-sm font-medium text-ink">{problem.title}</p>
             <p className="mt-1 text-[13px] leading-relaxed text-charcoal">{problem.message}</p>
-            <p className="mt-1 text-[13px] leading-relaxed text-charcoal">If you can&apos;t record, ask for an adjustment above: answer by voice only, or in writing.</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-charcoal">If you can&apos;t record, choose &ldquo;Need an adjustment?&rdquo; above: answer by voice only, or in writing.</p>
           </div>
-          {problem.code !== "unsupported" && problem.code !== "insecure" && (
-            <div><Button size="lg" onClick={() => void recorder.open()} className="w-full sm:w-auto">Try again</Button></div>
-          )}
+          <div className="flex flex-wrap gap-3">
+            {problem.code !== "unsupported" && problem.code !== "insecure" && (
+              <Button size="lg" onClick={() => void recorder.open()} className="w-full sm:w-auto">Try again</Button>
+            )}
+            <Button variant="secondary" size="lg" onClick={cancel} className="w-full sm:w-auto">{cancelLabel}</Button>
+          </div>
         </>
       )}
     </div>

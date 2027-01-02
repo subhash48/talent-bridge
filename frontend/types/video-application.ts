@@ -73,7 +73,14 @@ export type VideoDraft = {
   consentVersion: string | null;
   recordingConsent: boolean;
   processingConsent: boolean;
-  contact: { fullName: string | null; email: string | null; phone: string | null; availability: Weekday[] };
+  contact: {
+    fullName: string | null;
+    firstName: string | null;
+    lastName: string | null;
+    email: string | null;
+    phone: string | null;
+    availability: Weekday[];
+  };
   questionVersion: number;
   questions: VideoAnswer[];
   limits: VideoLimits;
@@ -96,7 +103,7 @@ export type VideoState = {
   limits: VideoLimits;
   consentVersion: string;
   workDays: Weekday[];
-  applicant: { fullName: string; email: string; phone: string | null } | null;
+  applicant: { fullName: string; firstName: string | null; lastName: string | null; email: string; phone: string | null } | null;
   applied: boolean;
   applicationId: string | null;
   draft: VideoDraft | null;
@@ -111,7 +118,7 @@ export type StartInput = {
   accommodation?: { types: AccommodationType[]; note: string | null };
 };
 
-export type GuestStartInput = StartInput & { fullName: string; email: string };
+export type GuestStartInput = StartInput & { firstName: string; lastName: string; email: string };
 
 export type AnswerChange = {
   id: string;
@@ -123,13 +130,32 @@ export type AnswerChange = {
 };
 
 export type VideoChanges = {
-  fullName?: string;
+  firstName?: string;
+  lastName?: string;
   phone?: string;
   availability?: Weekday[];
   answers?: AnswerChange[];
   accommodation?: { types: AccommodationType[]; note: string | null };
   recordingConsent?: boolean;
 };
+
+// Voluntary self-identification, sent once with the application. It goes to the candidate's own answers, never to
+// the employer: no view, order, score or AI context reads it (backend: services/video_apply/submit.py).
+
+export type Gender = "female" | "male" | "non_binary" | "another_identity" | "prefer_not_to_say";
+export type VeteranStatus = "protected_veteran" | "not_protected_veteran" | "prefer_not_to_say";
+export type RaceEthnicity =
+  | "american_indian_alaska_native"
+  | "asian"
+  | "black"
+  | "hispanic_latino"
+  | "middle_eastern_north_african"
+  | "native_hawaiian_pacific_islander"
+  | "white"
+  | "multiracial"
+  | "another_identity"
+  | "prefer_not_to_say";
+export type SelfIdentification = { gender?: Gender; veteranStatus?: VeteranStatus; raceEthnicity?: RaceEthnicity };
 
 export type VideoSubmitResult = {
   status: "submitted" | "already_submitted";

@@ -277,10 +277,12 @@ class Region(StrEnum):
 
 
 class RaceEthnicity(StrEnum):
+    AMERICAN_INDIAN_ALASKA_NATIVE = "american_indian_alaska_native"  # migration 034
     ASIAN = "asian"
     BLACK = "black"
     HISPANIC_LATINO = "hispanic_latino"
     MIDDLE_EASTERN_NORTH_AFRICAN = "middle_eastern_north_african"
+    NATIVE_HAWAIIAN_PACIFIC_ISLANDER = "native_hawaiian_pacific_islander"  # migration 034
     WHITE = "white"
     MULTIRACIAL = "multiracial"
     ANOTHER_IDENTITY = "another_identity"
@@ -290,6 +292,24 @@ class RaceEthnicity(StrEnum):
 class DisabilityStatus(StrEnum):
     YES = "yes"
     NO = "no"
+    PREFER_NOT_TO_SAY = "prefer_not_to_say"
+
+
+class Gender(StrEnum):
+    """Voluntary self-identification on a video application (migration 034)."""
+
+    FEMALE = "female"
+    MALE = "male"
+    NON_BINARY = "non_binary"
+    ANOTHER_IDENTITY = "another_identity"
+    PREFER_NOT_TO_SAY = "prefer_not_to_say"
+
+
+class VeteranStatus(StrEnum):
+    """Voluntary self-identification on a video application (migration 034)."""
+
+    PROTECTED_VETERAN = "protected_veteran"
+    NOT_PROTECTED_VETERAN = "not_protected_veteran"
     PREFER_NOT_TO_SAY = "prefer_not_to_say"
 
 

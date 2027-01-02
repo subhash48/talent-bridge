@@ -10,6 +10,26 @@ employer's own questions".
 **Off in production**, like the rest of video applications, until `VIDEO_APPLICATIONS_ENABLED=true`. With the flag
 off nothing reads the new table, every job shows the résumé form, and Simple Hire shows no questions editor.
 
+## Follow-up: one page (2027-01-01)
+
+The owner asked for the whole application on one page, in this order: first and last name, email, phone, the video
+answers, optional veteran status, gender and ethnicity, the terms and conditions, then Submit; and for each answer to
+be shown back, corrected or recorded again right after it is recorded, as often as the applicant likes. Done:
+
+- `VideoApply` is one page. Each question is a card: "Record your answer" opens the camera for that question (the
+  first one also starts the application), and once the answer is up the card shows it back with "Correct or add to
+  how it reads", "Record it again" and "Delete this answer". The stepped details → record → review flow, the
+  "Continue to the questions" button and the work-days picker are gone.
+- First and last name are asked for apart (`first_name`, `last_name` on the guest start and the draft's contact;
+  drafts saved with a full name still read).
+- Voluntary self-identification: gender, veteran status, race or ethnicity, each optional with "I don't wish to
+  answer". It goes only to the candidate's own demographic answers. Migration
+  `034_application_self_identification.sql` adds `gender` and `veteran_status` and two US EEO categories to
+  `race_ethnicity` (a wider check, a `migration-review` line). It is never in the snapshot, the audit event, an
+  employer view or AI context.
+- The terms: one tick sends `terms_accepted` and `confirmed`; the snapshot records `TERMS_VERSION` and when.
+- 034 on production is the owner's decision, and must be applied before the flag goes on.
+
 ## Gap analysis (what existed, what was missing)
 
 | Area | Before | Now |
@@ -17,7 +37,7 @@ off nothing reads the new table, every job shows the résumé form, and Simple H
 | Questions | None: one open "describe your experience" prompt per job | Library (22), Bobby's suggestions, the owner's own; edit, reorder, required/optional, preview; 3 to 5 recommended |
 | Safeguards | Follow-up questions only were checked | Every question, whoever wrote it, against protected characteristics and data no application should collect, with a lawful way to ask instead |
 | Versions | — | `job_application_question_sets` (033); each application keeps the version and a copy of the questions it answered |
-| Applicant form | The careers form (contact details, LinkedIn, résumé, an experience note), or one recorded answer | Name, email, phone required; questions shown first; no résumé, LinkedIn or experience box on a job with questions |
+| Applicant form | The careers form (contact details, LinkedIn, résumé, an experience note), or one recorded answer | One page: first and last name, email, phone, the answers, optional self-identification, the terms; no résumé, LinkedIn or experience box on a job with questions |
 | Recording | One answer of up to 3 minutes | One live recording per question, 60 s (120 s with more time), countdown, timer, replay, re-record, delete; no file upload |
 | Guests | Video applications were signed-in only | Guests too, with a per-draft token (only its hash stored); account emails must sign in |
 | Accommodations | — | More time, voice without camera, written answers, or something else, with a note; the employer sees what was asked |

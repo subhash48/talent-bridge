@@ -16,12 +16,12 @@ recordings, retention), `backend/app/services/evidence/support.py` (how a statem
 `components/screening/{EvidenceReview,CompareView,GuidedSwitch}.tsx`, `components/candidate/{SubmissionCard,
 CareerExamples}.tsx`, `lib/{intake,recording,evidence-review}.ts`. Migration `032_guided_applications.sql`.
 
-Small Business jobs can instead ask applicants **the employer's own questions**, answered one at a time on video
+Small Business jobs can instead ask applicants **the employer's own questions**, answered on video on one page
 (below, "Small Business: the employer's own questions"): `backend/app/services/questions/` (library, safeguards,
 versions, Bobby's suggestions), `backend/app/services/video_apply/`, `backend/app/api/{application_questions,
 video_apply}.py`; `frontend/components/apply/{VideoApply,QuestionRecorder,VideoReview}.tsx`,
-`components/hire/{QuestionsEditor,VideoAnswers}.tsx`, `lib/{video-apply,application-questions}.ts`. Migration
-`033_application_questions.sql`.
+`components/hire/{QuestionsEditor,VideoAnswers}.tsx`, `lib/{video-apply,application-questions}.ts`. Migrations
+`033_application_questions.sql` and `034_application_self_identification.sql`.
 
 ## Switching it on
 
@@ -50,8 +50,9 @@ the application never depends on a model.
 
 ### Going live (the owner's decisions, in this order)
 
-1. Migration 031 (the router's ledger), then 032, then 033 (application questions), on the environment's database.
-   033 must be in place before the flag goes on: with the flag off nothing reads its table.
+1. Migration 031 (the router's ledger), then 032, then 033 (application questions), then 034 (self-identification),
+   on the environment's database. Both must be in place before the flag goes on. With the flag off nothing reads
+   033's table, and the only code that touches the demographic answers 034 widens is a video application's submit.
 2. `MEDIA_STORAGE=supabase` and `python -m app.db.media ensure-bucket` (creates the bucket, private).
 3. A provider for transcription and for structured reading, approved for applicant data
    (`AI_CANDIDATE_DATA_PROVIDERS`), with a live quality measurement recorded (`docs/ai-router.md`, live-test checklist).
@@ -222,19 +223,23 @@ versions are kept. An application records the version and a copy of the question
 questions later never changes what an applicant was asked. Saving an empty list puts the job back on the résumé
 form. Reads are filtered by the company (`core/tenancy.py`); another company's job is 404.
 
-**Applying** (`VideoApply`), signed in or as a guest:
+**Applying** (`VideoApply`), signed in or as a guest, all on one page, in this order:
 
-1. **Details.** All the questions first, then full name, email and phone (all required; a signed-in candidate's name
-   and email come from their account), the days the job needs, and the two consents (reading with the help of an AI
-   service; being recorded). "Write my answers instead" is offered here, without the recording consent. No résumé,
-   no LinkedIn, no typed experience box.
-2. **One question at a time.** The camera and microphone start only when asked. A muted preview, a 3-second
-   countdown, the time left against 60 seconds, stop, watch it back, record again, delete the take, "Use this
-   answer". Nothing is uploaded before that. There is no file picker: answers are recorded live. Progress shows
-   which questions are answered; optional ones can be skipped.
-3. **Adjustments** ("Need an adjustment?", at any point): more time (2 minutes per answer), answering by voice
-   without the camera, writing the answers, or something else, with an optional note. The employer sees what was
-   asked for; it never changes how the answers are read.
+1. **Your details.** First name, last name, email and phone number, all required (a signed-in candidate's name and
+   email come from their account). No résumé, no LinkedIn, no typed experience box. A guest's email is fixed once the
+   application starts (it is saved under it); a change to the name or phone afterwards is saved when the field is
+   left, and again just before sending.
+2. **Your video answers.** The questions as cards, with the two consents above them until the application starts
+   (reading with the help of an AI service; being recorded). "Record your answer" on any card checks the details and
+   consents, starts the application the first time, and opens the camera and microphone for that question only: a
+   muted preview, a 3-second countdown, the time left against 60 seconds, stop, watch the take back, record again,
+   delete the take, "Use this answer". Nothing is uploaded before that, and there is no file picker. As soon as the
+   answer is up, the same card shows it back (below, "Review") with "Record it again" (as often as they like; "Keep
+   my earlier answer" closes the camera without a change) and "Delete this answer". One camera at a time: the other
+   cards wait while one records. Optional questions can be left.
+3. **Adjustments** ("Need an adjustment?", before or after starting): more time (2 minutes per answer), answering by
+   voice without the camera, writing the answers, or something else, with an optional note. The employer sees what
+   was asked for; it never changes how the answers are read.
 4. **Reading** (`services/video_apply/reading.py`), per answer, in the background: the recording becomes text with
    word timings (`application.transcription`), then one model call reads what it says in answer to that question
    (`application.extraction`): a short answer, the passage it rests on, facts by kind (experience, skills,
@@ -242,15 +247,25 @@ form. Reads are filtered by the company (`core/tenancy.py`); another company's j
    word for word, and anything that doesn't is dropped; nothing is invented to fill a gap. A failed transcription or
    reading is retried, then the applicant is told and can try again, record again, or write the answer in their
    own words. A network drop during an upload retries the part; offline is said plainly.
-5. **Review** (`VideoReview`). For each question: the recording, "What you said, word for word", "What we read
-   from it" (facts can be left out and put back), and what the answer leaves out. The applicant can re-record one
-   answer, try the reading again, or change how it reads. Their own wording is kept apart from the transcript and
-   from what was read: a change that adds something the recording doesn't say is labelled **"Your clarification"**
-   (the employer sees "Candidate-provided clarification"); a rewording is "Your wording". An edit is never shown as
-   a quote.
-6. **Send.** A tick that they checked their answers, then one application, however many times it is sent. The
-   snapshot (schema 2) freezes the questions, transcripts, readings, edits, the accommodation and the version; the
-   candidate portal shows it question by question.
+5. **Review**, in each card (`AnswerReview` in `VideoReview.tsx`): the recording, "What you said, word for word",
+   "What we read from it" (facts can be left out and put back), and what the answer leaves out. The applicant can
+   try the reading again or change how it reads. Their own wording is kept apart from the transcript and from what
+   was read: a change that adds something the recording doesn't say is labelled **"Your clarification"** (the
+   employer sees "Candidate-provided clarification"); a rewording is "Your wording". An edit is never shown as a
+   quote.
+6. **Voluntary self-identification (optional).** Gender, veteran status, and race or ethnicity, each a choice with
+   "I don't wish to answer", each one skippable. What is chosen is sent with the application but goes only to the
+   candidate's own voluntary answers (`candidate_demographics`, migrations 014 and 034), replacing an earlier answer
+   to the same question. It is not in the snapshot, the audit event or the logs, and nothing the employer sees, no
+   search, sort, filter, score, ranking or AI context reads it (`tests/test_demographics.py`,
+   `tests/test_video_apply.py`). No endpoint reads it back.
+7. **Terms and conditions, then Submit.** One tick: they agree to the Terms and Conditions and the Privacy Policy
+   (opened in a new tab) and confirm their answers are their own and accurate (`terms_accepted` and `confirmed`;
+   without it, `terms_required` or `confirmation_required`). Submitting an incomplete page lists what's missing and
+   marks the fields. One application, however many times it is sent. The snapshot (schema 2) freezes the questions,
+   transcripts, readings, edits, the accommodation, the question version and the terms version agreed to
+   (`TERMS_VERSION`, with the time); the candidate portal shows it question by question. The work-days picker of the
+   earlier, stepped page is gone: a job's work days are no longer asked for on a video application.
 
 **Guests.** Starting as a guest creates (or reuses) a candidate without an account and returns a random token once;
 only its SHA-256 is stored. The page keeps it in the tab's session storage and sends it as `X-Application-Token`;
@@ -288,7 +303,9 @@ its answers, media parts, processing and submit). All of it answers 503 or "not 
 - Questions mode: `tests/test_application_questions.py`, `tests/test_video_apply.py`, two cases in
   `tests/test_simple_hire.py`; frontend `tests/video-apply.test.mjs`; browser `bash e2e/run.sh videoQuestionsDesktop
   videoQuestionsPhone` (`e2e/video-questions-journeys.mjs`): Sam writes, checks, reorders and previews questions and
-  posts; a guest records, reviews, clarifies and sends; Sam reads the statuses; on a phone, a signed-in candidate
+  posts; a guest fills the one page (details, each answer recorded and shown back in place, one recorded again,
+  a clarification, self-identification, the terms) and submits; the self-identification lands only in the
+  candidate's own answers; Sam reads the statuses and never sees it; on a phone, a signed-in candidate
   asks for a voice-only adjustment, then the recording gate opens and plays from a passage; another company and a
   missing guest token are refused. Stand-in AI and Chrome's test camera.
 - Browser: `bash e2e/run.sh applicationDesktop applicationPhone` (`e2e/application-journeys.mjs`), against the AI

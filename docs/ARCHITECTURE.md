@@ -1803,8 +1803,11 @@ It never raises. A failed delivery gives its lease back and is retried on the ne
 ## 22. Candidate portal analytics and voluntary demographics
 
 > **Removed in the refocus (section 24).** Portal activity is no longer recorded, portal analytics, AI insights
-> and the demographics aggregate are gone, and no form collects demographic answers. The tables keep the rows
-> written before; nothing writes or reads them. Kept here as a record of what existed.
+> and the demographics aggregate are gone. The tables keep the rows written before. Kept here as a record of what
+> existed. Since 2027-01-01 one form writes `candidate_demographics` again: the optional self-identification on a
+> Small Business video application (gender, veteran status, race or ethnicity; migration 034,
+> `services/video_apply/submit.py`, [video-applications.md](video-applications.md)). Nothing reads the table: no
+> endpoint, aggregate, recruiter view, search, sort, score or AI context.
 
 Recruiters see how candidates use the Candidate Portal, in aggregate, to improve the experience (`/recruiter/analytics`). It measures the experience, never the candidate: the responses carry no candidate ids, names or emails, and nothing here feeds ranking, search order, AI evaluation or any stage change.
 

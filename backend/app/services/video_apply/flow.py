@@ -292,8 +292,10 @@ def missing(draft: ApplicationDraft, job: Job, rows: list[ApplicationMedia]) -> 
     details = draft.details or {}
     contact = draft.contact or {}
     needs: list[str] = []
-    if not (contact.get("full_name") or "").strip():
-        needs.append("Enter your full name.")
+    if not (contact.get("first_name") or contact.get("full_name") or "").strip():
+        needs.append("Enter your first name.")
+    if details.get("guest") and "first_name" in contact and not (contact.get("last_name") or "").strip():
+        needs.append("Enter your last name.")
     if not (contact.get("phone") or "").strip():
         needs.append("Enter your phone number.")
     if draft.processing_consent_at is None:
@@ -310,8 +312,6 @@ def missing(draft: ApplicationDraft, job: Job, rows: list[ApplicationMedia]) -> 
             needs.append(f"Answer question {number}.")
     if any(running(answer) for answer in answers.values()):
         needs.append("Wait until your answers have been read.")
-    if job.work_days and not contact.get("availability"):
-        needs.append("Choose the days you can work.")
     return needs
 
 
@@ -374,6 +374,8 @@ def view(
         processing_consent=draft.processing_consent_at is not None,
         contact=ContactOut(
             full_name=contact.get("full_name"),
+            first_name=contact.get("first_name", names_of(contact.get("full_name"))[0]),
+            last_name=contact.get("last_name", names_of(contact.get("full_name"))[1]),
             email=contact.get("email"),
             phone=contact.get("phone"),
             availability=[Weekday(day) for day in contact.get("availability") or []],
@@ -412,6 +414,17 @@ def full_name(candidate: Candidate) -> str:
     return " ".join(part for part in (candidate.first_name, candidate.last_name) if part).strip()
 
 
+def names_of(full: str | None) -> tuple[str, str]:
+    """A full name as first and last, for drafts saved before the two were asked for apart."""
+    first, _, rest = " ".join((full or "").split()).partition(" ")
+    return first[:100], rest[:100]
+
+
+def named(contact: dict[str, Any], first: str, last: str) -> None:
+    contact["first_name"], contact["last_name"] = first, last
+    contact["full_name"] = " ".join(part for part in (first, last) if part)
+
+
 async def state(
     session: AsyncSession, router: ModelRouter | None, candidate: Candidate | None, job_id: uuid.UUID
 ) -> VideoState:
@@ -441,7 +454,13 @@ async def state(
     if draft is not None and draft.status == "open" and is_questions(draft):
         current = view(draft, job, await drafts.media_of(session, draft), router)
         base.limits = current.limits
-    base.applicant = Applicant(full_name=full_name(candidate), email=candidate.email, phone=candidate.phone)
+    base.applicant = Applicant(
+        full_name=full_name(candidate),
+        first_name=candidate.first_name,
+        last_name=candidate.last_name,
+        email=candidate.email,
+        phone=candidate.phone,
+    )
     base.applied = application is not None
     base.application_id = application.id if application else None
     base.draft = current
@@ -547,6 +566,8 @@ async def start(
     await careers._lock_email(session, candidate.email)
     contact = {
         "full_name": full_name(candidate) or candidate.email,
+        "first_name": candidate.first_name or "",
+        "last_name": candidate.last_name or "",
         "email": candidate.email,
         "phone": body.phone,
         "availability": [day.value for day in body.availability],
@@ -599,8 +620,12 @@ async def update(
     details = copy.deepcopy(draft.details or {})
     contact = dict(draft.contact or {})
     reread: list[str] = []
-    if body.full_name is not None and details.get("guest"):
-        contact["full_name"] = " ".join(body.full_name.split())  # signed in, the name is the account's
+    if (body.first_name is not None or body.last_name is not None) and details.get("guest"):
+        # Signed in, the name is the account's.
+        before = (contact.get("first_name"), contact.get("last_name"))
+        if before == (None, None):
+            before = names_of(contact.get("full_name"))
+        named(contact, body.first_name or before[0] or "", body.last_name or before[1] or "")
     if body.phone is not None:
         contact["phone"] = body.phone
     if body.availability is not None:

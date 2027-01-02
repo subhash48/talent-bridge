@@ -9,7 +9,7 @@ from uuid import UUID
 
 from pydantic import EmailStr, Field, field_validator
 
-from app.core.enums import Weekday
+from app.core.enums import Gender, RaceEthnicity, VeteranStatus, Weekday
 from app.schemas.careers import _PHONE
 from app.schemas.common import APIModel, Timestamp
 from app.schemas.intake import AIAvailability, MediaOut, SegmentOut
@@ -32,6 +32,18 @@ def _phone(value: str | None) -> str | None:
     if not _PHONE.match(value) or not 7 <= digits <= 15:
         raise ValueError("enter a phone number, like +1 415 555 0100")
     return value
+
+
+Name = Annotated[str, Field(min_length=1, max_length=100)]
+
+
+def _name(value: str | None, which: str) -> str | None:
+    if value is None:
+        return None
+    name = " ".join(value.split())
+    if not name:
+        raise ValueError(f"enter your {which} name")
+    return name
 
 
 class QuestionPreview(APIModel):
@@ -58,6 +70,8 @@ class VideoLimits(APIModel):
 
 class Applicant(APIModel):
     full_name: str
+    first_name: str | None = None
+    last_name: str | None = None
     email: str
     phone: str | None = None
 
@@ -134,6 +148,8 @@ class AccommodationOut(APIModel):
 
 class ContactOut(APIModel):
     full_name: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
     email: str | None = None
     phone: str | None = None
     availability: list[Weekday] = []
@@ -211,7 +227,8 @@ class GuestStartIn(StartIn):
     """Starting without an account: who the application is from. The candidate portal link goes to this email once
     it is sent."""
 
-    full_name: Annotated[str, Field(min_length=1, max_length=200)]
+    first_name: Name
+    last_name: Name
     email: EmailStr
 
     @field_validator("email")
@@ -219,13 +236,15 @@ class GuestStartIn(StartIn):
     def _lowercase(cls, value: str) -> str:
         return value.lower()
 
-    @field_validator("full_name")
+    @field_validator("first_name")
     @classmethod
-    def _name(cls, value: str) -> str:
-        name = " ".join(value.split())
-        if not name:
-            raise ValueError("enter your full name")
-        return name
+    def _first(cls, value: str) -> str | None:
+        return _name(value, "first")
+
+    @field_validator("last_name")
+    @classmethod
+    def _last(cls, value: str) -> str | None:
+        return _name(value, "last")
 
 
 class GuestStartOut(APIModel):
@@ -248,8 +267,11 @@ class AnswerPatch(APIModel):
 
 
 class DraftPatch(APIModel):
+    """A guest's name can change while they apply (signed in, it is the account's); the email can't."""
+
     revision: int
-    full_name: Annotated[str, Field(min_length=1, max_length=200)] | None = None
+    first_name: Name | None = None
+    last_name: Name | None = None
     phone: str | None = None
     availability: Annotated[list[Weekday], Field(max_length=7)] | None = None
     answers: Annotated[list[AnswerPatch], Field(max_length=20)] = []
@@ -261,10 +283,35 @@ class DraftPatch(APIModel):
     def _check_phone(cls, value: str | None) -> str | None:
         return _phone(value)
 
+    @field_validator("first_name")
+    @classmethod
+    def _first(cls, value: str | None) -> str | None:
+        return _name(value, "first")
+
+    @field_validator("last_name")
+    @classmethod
+    def _last(cls, value: str | None) -> str | None:
+        return _name(value, "last")
+
+
+class SelfIdentificationIn(APIModel):
+    """Voluntary, every answer optional, each with its own "prefer not to say". Kept with the candidate's own
+    demographic answers (migration 034), never with the application: the employer never sees them, and nothing that
+    reads, orders or describes an applicant uses them."""
+
+    gender: Gender | None = None
+    veteran_status: VeteranStatus | None = None
+    race_ethnicity: RaceEthnicity | None = None
+
 
 class SubmitIn(APIModel):
+    """`confirmed`: they checked their answers; `terms_accepted`: they agree to the terms and the privacy policy. Both
+    are needed (the page asks for them in one tick)."""
+
     revision: int
     confirmed: bool = False
+    terms_accepted: bool = False
+    self_identification: SelfIdentificationIn | None = None
 
 
 class SubmitOut(APIModel):

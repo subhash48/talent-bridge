@@ -41,11 +41,6 @@ def digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def split_name(full_name: str) -> tuple[str, str]:
-    first, _, rest = " ".join(full_name.split()).partition(" ")
-    return first[:100], rest[:100]
-
-
 async def start(
     session: AsyncSession, router: ModelRouter | None, storage: object, job_id: uuid.UUID, body: GuestStartIn
 ) -> GuestStartOut:
@@ -60,10 +55,9 @@ async def start(
     await careers._lock_email(session, email)
     candidate = await session.scalar(select(Candidate).where(Candidate.email == email))
     if candidate is None:
-        first, last = split_name(body.full_name)
         candidate = Candidate(
-            first_name=first,
-            last_name=last,
+            first_name=body.first_name,
+            last_name=body.last_name,
             email=email,
             phone=body.phone,
             portal_status=PortalAccountStatus.PENDING_INVITATION,
@@ -84,11 +78,11 @@ async def start(
         raise SignInRequired("You started this application signed in. Sign in to carry on.")
     token = secrets.token_urlsafe(32)
     contact = {
-        "full_name": body.full_name,
         "email": email,
         "phone": body.phone,
         "availability": [day.value for day in body.availability],
     }
+    flow.named(contact, body.first_name, body.last_name)
     draft = await flow.begin(
         session,
         storage,

@@ -8,13 +8,17 @@ asked (the version the draft started from), any accommodation, and the statuses 
 
 Sending twice (two tabs, a double click, a retry) makes one application. A guest is emailed their candidate portal
 link afterwards, exactly as with the résumé form.
+
+The optional self-identification (gender, veteran status, ethnicity) sent with it goes only to the candidate's own
+voluntary answers (candidate_demographics). It is not in the snapshot, the audit event or the log, and nothing an
+employer sees, nor any search, sort, score or AI context, reads it.
 """
 
 import copy
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.exc import IntegrityError
@@ -28,7 +32,8 @@ from app.integrations.media_storage import MediaStorage
 from app.integrations.supabase_admin import SupabaseAdmin
 from app.models import ApplicationDraft, ApplicationMedia, ApplicationSubmission, Candidate, Job
 from app.models.base import utcnow
-from app.schemas.video_apply import SubmitIn, SubmitOut
+from app.models.demographics import CandidateDemographics
+from app.schemas.video_apply import SelfIdentificationIn, SubmitIn, SubmitOut
 from app.services import audit, careers
 from app.services.intake import drafts, media
 from app.services.intake.submit import digest
@@ -39,6 +44,8 @@ logger = logging.getLogger(__name__)
 
 SNAPSHOT_SCHEMA = 2
 KEPT = {"video": ("video", "audio"), "voice": ("audio",), "text": ()}
+# The Terms and Privacy Policy an applicant agrees to: frontend/app/terms/page.tsx and privacy/page.tsx, "October 2026".
+TERMS_VERSION = "2026-10"
 
 
 @dataclass
@@ -52,7 +59,9 @@ class _Answers:
     experience_note: str | None = None
 
 
-def snapshot_of(draft: ApplicationDraft, job: Job, kept: list[ApplicationMedia]) -> dict[str, Any]:
+def snapshot_of(
+    draft: ApplicationDraft, job: Job, kept: list[ApplicationMedia], terms_at: datetime | None = None
+) -> dict[str, Any]:
     details = copy.deepcopy(draft.details or {})
     kept_ids = {str(item.id): item for item in kept}
     answers: dict[str, Any] = {}
@@ -88,6 +97,8 @@ def snapshot_of(draft: ApplicationDraft, job: Job, kept: list[ApplicationMedia])
             "version": draft.consent_version,
             "processing_at": draft.processing_consent_at.isoformat() if draft.processing_consent_at else None,
             "recording_at": draft.recording_consent_at.isoformat() if draft.recording_consent_at else None,
+            "terms_version": TERMS_VERSION if terms_at else None,
+            "terms_at": terms_at.isoformat() if terms_at else None,
         },
         "guest": bool(details.get("guest")),
         "media": [
@@ -113,6 +124,19 @@ def snapshot_of(draft: ApplicationDraft, job: Job, kept: list[ApplicationMedia])
     }
     snapshot["evidence"] = evidence.summary(snapshot)
     return snapshot
+
+
+async def _self_identify(session: AsyncSession, candidate: Candidate, given: SelfIdentificationIn | None) -> None:
+    """The candidate's own voluntary answers: only those given replace what was there."""
+    answers = {key: value.value for key, value in (given or SelfIdentificationIn()) if value is not None}
+    if not answers:
+        return
+    row = await session.get(CandidateDemographics, candidate.id)
+    if row is None:
+        row = CandidateDemographics(candidate_id=candidate.id)
+        session.add(row)
+    for key, value in answers.items():
+        setattr(row, key, value)
 
 
 def _result(status: str, draft: ApplicationDraft, job: Job) -> SubmitOut:
@@ -141,6 +165,8 @@ async def submit(
         return _result("already_submitted", draft, job)
     if not body.confirmed:
         raise UnprocessableError("Tick that you've checked your answers.", code="confirmation_required")
+    if not body.terms_accepted:
+        raise UnprocessableError("Agree to the Terms and Conditions to send your application.", code="terms_required")
     await careers._lock_email(session, candidate.email)
     draft = await flow.locked(session, draft_id)
     if draft.status == "submitted" and draft.application_id:
@@ -163,7 +189,8 @@ async def submit(
         phone=contact.get("phone"),
         availability=[Weekday(day) for day in contact.get("availability") or []],
     )
-    careers._check_availability(job, answers.availability)
+    if answers.availability:  # only asked for where the page offers days to choose
+        careers._check_availability(job, answers.availability)
 
     now = utcnow()
     application = await careers._create_application(
@@ -185,7 +212,8 @@ async def submit(
             kept.append(item)
         else:
             await media.erase(session, storage, item, "not_submitted")
-    snapshot = snapshot_of(draft, job, kept)
+    snapshot = snapshot_of(draft, job, kept, terms_at=now)
+    await _self_identify(session, candidate, body.self_identification)
     row = ApplicationSubmission(
         id=uuid.uuid4(),
         application_id=application.id,

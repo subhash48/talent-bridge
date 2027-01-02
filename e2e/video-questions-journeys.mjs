@@ -3,14 +3,17 @@
 //
 //   videoQuestionsDesktop  1280 px. Sam posts a job from Simple Hire with application questions: one from the
 //                          library, one of his own, one the safeguards refuse until he takes it out; he reorders,
-//                          makes one optional and previews what applicants see. A guest applies without an account:
-//                          details, consent, each question recorded live with Chrome's test camera, the review (what
-//                          they said, what was read, a detail the stand-in made up dropped, their own clarification
-//                          labelled as theirs), then sends. Sam reads the answers without watching anything.
-//   videoQuestionsPhone    390 px, by touch, signed in. Sophia applies, records one answer on camera, asks for an
-//                          adjustment (voice only) and records the next by voice, and sends. Sam shortlists and asks;
-//                          she agrees; Sam then plays an answer from the passage's moment. Another company and a
-//                          missing guest token are refused. Accessibility and overflow are checked on the way.
+//                          makes one optional and previews what applicants see. A guest applies without an account,
+//                          all on one page: first and last name, email and phone; each question recorded live with
+//                          Chrome's test camera and shown back in place (what they said, what was read, a detail the
+//                          stand-in made up dropped), one recorded again, their own clarification labelled as theirs;
+//                          the optional self-identification; the terms; Submit. Sam reads the answers without
+//                          watching anything, and never sees the self-identification.
+//   videoQuestionsPhone    390 px, by touch, signed in. Sophia applies on the same single page, records one answer on
+//                          camera, asks for an adjustment (voice only) and records the next by voice, and submits.
+//                          Sam shortlists and asks; she agrees; Sam then plays an answer from the passage's moment.
+//                          Another company and a missing guest token are refused. Accessibility and overflow are
+//                          checked on the way.
 //
 // Every AI answer comes from the stand-in (fake-ai.mjs), so every check's name says "stand-in AI". The camera and
 // microphone are Chrome's test devices: nobody is recorded, and every person and company is made up.
@@ -55,9 +58,10 @@ const READ_2 = {
 };
 const CLARIFIED = "Weekends, and I have cash handling experience from the diner.";
 
-const RULES = [
-  // Plain text: the stand-in times each word (fake-ai.mjs).
-  { kind: "transcription", times: 1, transcript: SAID_1 },
+// Plain text: the stand-in times each word (fake-ai.mjs). Recordings are read in the order they're made: `firsts`
+// recordings of question 1 (the guest records it twice), then question 2.
+const rulesFor = (firsts) => [
+  { kind: "transcription", times: firsts, transcript: SAID_1 },
   { kind: "transcription", transcript: SAID_2 },
   { kind: "text", match: Q_LIBRARY, json: READ_1 },
   { kind: "text", match: Q_OWN, json: READ_2 },
@@ -118,14 +122,19 @@ export function videoQuestionJourneys({ WEB, AUTH, PASSWORD, SHOTS, check, shows
     });
   }
 
-  /** Record the current question's answer with the test camera (or microphone): about three seconds, then use it. */
-  async function record(page, { voice = false } = {}) {
-    await page.getByRole("button", { name: voice ? "Turn on microphone" : "Turn on camera and microphone" }).click();
-    await page.getByRole("button", { name: "Start recording" }).click();
-    await page.getByRole("button", { name: "Stop" }).waitFor({ timeout: 15000 }); // after the 3-2-1
-    await page.waitForTimeout(2800);
-    await page.getByRole("button", { name: "Stop" }).click();
-    await page.getByRole("button", { name: "Use this answer" }).click();
+  /** One question's card on the application page. */
+  const cardOf = (page, prompt) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: prompt, exact: true }) });
+
+  /**
+   * Record one answer in its card with the test camera (or microphone): the recorder opens itself when the applicant
+   * chooses to record, then about three seconds, then use it.
+   */
+  async function record(card) {
+    await card.getByRole("button", { name: "Start recording" }).click({ timeout: 20000 });
+    await card.getByRole("button", { name: "Stop" }).waitFor({ timeout: 15000 }); // after the 3-2-1
+    await card.page().waitForTimeout(2800);
+    await card.getByRole("button", { name: "Stop" }).click();
+    await card.getByRole("button", { name: "Use this answer" }).click();
   }
 
   async function answersOf(jobId) {
@@ -142,7 +151,7 @@ export function videoQuestionJourneys({ WEB, AUTH, PASSWORD, SHOTS, check, shows
   async function videoQuestionsDesktop() {
     const say = (name, ok, detail = "") => check(`video questions, desktop (stand-in AI): ${name}`, ok, detail);
     const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `video-questions-desktop-${name}.png`), fullPage: true });
-    await rules(RULES);
+    await rules(rulesFor(2));
     const title = `Line Cook ${Date.now().toString(36).slice(-4)}`;
     await withBrowser("video-questions-desktop", async (browser) => {
       // Sam: a job described in words, with its questions.
@@ -198,46 +207,85 @@ export function videoQuestionJourneys({ WEB, AUTH, PASSWORD, SHOTS, check, shows
       const page = await visitor.newPage();
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`${WEB}/jobs/${job.id}/apply`);
-      say("the guest sees the questions before anything is recorded", (await shows(page.getByText(`Sam's Cafe asks 3 questions`))) && (await shows(page.getByText(Q_OWN))));
       const form = page.locator("main");
+      const card1 = cardOf(page, Q_LIBRARY);
+      const card2 = cardOf(page, Q_OWN);
+      await card1.waitFor({ timeout: 30000 });
+      say("the guest sees the questions before anything is recorded", (await shows(page.getByText(`Sam's Cafe asks 3 questions`))) && (await shows(card2)));
+      say(
+        "name, email, phone, the video answers, self-identification and the terms are all on one page",
+        (await shows(page.getByLabel("First name"))) && (await shows(page.getByLabel("Last name"))) && (await shows(page.getByLabel("Email"))) &&
+          (await shows(page.getByLabel("Phone number"))) && (await shows(page.getByRole("heading", { name: "Your video answers" }))) &&
+          (await shows(page.getByLabel("Gender"))) && (await shows(page.getByLabel("Veteran status"))) && (await shows(page.getByLabel("Race or ethnicity"))) &&
+          (await shows(page.getByRole("heading", { name: "Terms and conditions" }))) && (await shows(page.getByRole("button", { name: "Submit application" }))),
+      );
       say("and no résumé, LinkedIn or written-experience box", (await form.count()) === 1 && (await form.locator('input[type="file"], textarea').count()) === 0 && (await form.getByText(/LinkedIn|résumé|resume/i).count()) === 0);
-      await page.getByRole("button", { name: "Continue to the questions" }).click();
-      say("name, email, phone and both consents are required", (await shows(page.getByText("Enter your full name."))) && (await shows(page.getByText("Enter your phone number."))));
-      await page.getByLabel("Full name").fill("Jordan Rivera");
+      await page.getByRole("button", { name: "Submit application" }).click();
+      say(
+        "submitting an empty page says what's missing, field by field",
+        (await shows(page.getByText("Enter your first name."))) && (await shows(page.getByText("Enter your last name."))) && (await shows(page.getByText("Enter your phone number."))) &&
+          (await shows(page.getByText("Record your answers to the questions."))) && (await shows(page.getByText("Tick this box to submit your application."))),
+      );
+      await card1.getByRole("button", { name: "Record your answer" }).click();
+      say("recording needs the details and both agreements first", (await shows(card1.getByText("Fill in your details and tick the boxes above first."))) && (await shows(page.getByText("Tick this box to record your answers."))));
+      await page.getByLabel("First name").fill("Jordan");
+      await page.getByLabel("Last name").fill("Rivera");
       await page.getByLabel("Email").fill(`jordan.${Date.now().toString(36)}@example.net`);
-      await page.getByLabel("Phone").fill("+1 512 555 0142");
-      const days = page.getByRole("group").filter({ hasText: "Which of these days can you work?" });
-      if (await days.count()) await days.locator("label").first().click();
+      await page.getByLabel("Phone number").fill("+1 512 555 0142");
       await page.getByLabel(/I agree that Hirvello turns my answers into text/).check();
       await page.getByLabel(/I agree to be recorded/).check();
-      await page.getByRole("button", { name: "Continue to the questions" }).click();
-      await page.getByRole("heading", { name: Q_LIBRARY }).waitFor({ timeout: 20000 });
-      say("one question at a time, with its limit", await shows(page.getByText("Up to 60 seconds")));
-      say("the guest's token isn't in the address bar", !page.url().includes("token"));
-      await record(page);
-      await page.getByRole("heading", { name: Q_OWN }).waitFor({ timeout: 30000 });
-      say("after the first answer the next question opens", true);
-      await record(page);
-      await page.getByRole("heading", { name: Q_OPTIONAL }).waitFor({ timeout: 30000 });
-      await page.getByRole("button", { name: "Skip this question" }).click();
-      await page.getByRole("heading", { name: "Check your application" }).waitFor({ timeout: 20000 });
-      await page.getByText("Two years as a line cook at Rosie's Diner").waitFor({ timeout: 30000 });
-      await page.getByText("Weekends and most evenings after five", { exact: true }).waitFor({ timeout: 30000 });
-      say("the review shows what they said, word for word", await shows(page.getByText(SAID_2, { exact: true })));
-      say("and what was read from it", await shows(page.getByText("Two years as a line cook at Rosie's Diner")));
+      const address = page.url();
+      await card1.getByRole("button", { name: "Record your answer" }).click();
+      say("each question has its limit", await shows(card1.getByText("Up to 60 seconds")));
+      await record(card1);
+      await card1.getByText("Two years as a line cook at Rosie's Diner").waitFor({ timeout: 30000 });
+      say("right after recording, the answer is shown back in its own card", (await shows(card1.getByText(SAID_1, { exact: true }))) && (await shows(card1.getByRole("button", { name: /Watch your answer/ }))));
+      say("with what was read from it, to correct, record again or delete", (await shows(card1.getByRole("button", { name: "Correct or add to how it reads" }))) && (await shows(card1.getByRole("button", { name: "Record it again" }))) && (await shows(card1.getByRole("button", { name: "Delete this answer" }))));
       say("a detail the stand-in made up is dropped", (await page.getByText("Food hygiene certificate").count()) === 0);
-      await page.getByRole("button", { name: "Correct or add to how it reads" }).nth(1).click();
-      await page.getByLabel("Your answer, in your own words").fill(CLARIFIED);
-      await page.getByRole("button", { name: "Keep this wording" }).click();
-      say("their added detail is labelled as their clarification, not a quote", await shows(page.getByRole("heading", { name: "Your clarification" })));
-      say("what they said stays as they said it", await shows(page.getByText(SAID_2, { exact: true })));
-      await shot(page, "01-guest-review");
-      await page.getByLabel(/I've checked my answers/).check();
-      await page.getByRole("button", { name: "Send my application" }).click();
+      say("everything stays on the same page", page.url() === address && !page.url().includes("token"));
+      say("the guest's name and email are saved as given", (await page.getByLabel("Email").isDisabled()) && (await page.getByLabel("First name").inputValue()) === "Jordan");
+
+      // Record it again: as often as they like, and "keep my earlier answer" changes nothing.
+      const firstTake = (await answersOf(job.id)).find((row) => row.email.startsWith("jordan."))?.details.answers.q1.media.video;
+      await card1.getByRole("button", { name: "Record it again" }).click();
+      await card1.getByRole("button", { name: "Keep my earlier answer" }).click({ timeout: 20000 });
+      say("keeping the earlier answer shows it back unchanged", await shows(card1.getByText(SAID_1, { exact: true })));
+      await card1.getByRole("button", { name: "Record it again" }).click();
+      await record(card1);
+      await card1.getByText("Two years as a line cook at Rosie's Diner").waitFor({ timeout: 30000 });
+      const secondTake = (await answersOf(job.id)).find((row) => row.email.startsWith("jordan."))?.details.answers.q1.media.video;
+      say("recording again replaces the answer with the new take", Boolean(firstTake) && Boolean(secondTake) && firstTake !== secondTake, `${firstTake} → ${secondTake}`);
+
+      await card2.getByRole("button", { name: "Record your answer" }).click();
+      await record(card2);
+      await card2.getByText("Weekends and most evenings after five", { exact: true }).waitFor({ timeout: 30000 });
+      say("the next answer is shown back in its card, word for word", await shows(card2.getByText(SAID_2, { exact: true })));
+      await card2.getByRole("button", { name: "Correct or add to how it reads" }).click();
+      await card2.getByLabel("Your answer, in your own words").fill(CLARIFIED);
+      await card2.getByRole("button", { name: "Keep this wording" }).click();
+      say("their added detail is labelled as their clarification, not a quote", await shows(card2.getByRole("heading", { name: "Your clarification" })));
+      say("what they said stays as they said it", await shows(card2.getByText(SAID_2, { exact: true })));
+      say("the optional question can stay unanswered", await shows(cardOf(page, Q_OPTIONAL).getByText("Optional: you can leave this one.")));
+
+      await page.getByLabel("Gender").selectOption("non_binary");
+      await page.getByLabel("Veteran status").selectOption("not_protected_veteran");
+      await shot(page, "01-guest-single-page");
+      await page.getByRole("button", { name: "Submit application" }).click();
+      say("the terms must be agreed to", await shows(page.getByText("Tick this box to submit your application.")));
+      await page.getByLabel(/I agree to the Terms and Conditions/).check();
+      await page.getByRole("button", { name: "Submit application" }).click();
       say("the application is sent", await shows(page.getByRole("heading", { name: "Application sent" })));
       const [draft] = (await answersOf(job.id)).filter((row) => row.email.startsWith("jordan."));
       say("as a submitted video application to the employer's questions", draft?.status === "submitted" && draft.details.mode === "questions");
       const [application] = await sql("select a.id from applications a join candidates c on c.id = a.candidate_id where a.job_id = $1 and c.email like 'jordan.%'", [job.id]);
+      const [identity] = await sql(
+        "select d.gender, d.veteran_status, d.race_ethnicity from candidate_demographics d join candidates c on c.id = d.candidate_id where c.email = $1",
+        [draft?.email],
+      );
+      say("the self-identification is kept with the candidate's own answers, the skipped one empty", identity?.gender === "non_binary" && identity.veteran_status === "not_protected_veteran" && identity.race_ethnicity === null, JSON.stringify(identity));
+      const [frozen] = application ? await sql("select snapshot::text as text from application_submissions where application_id = $1", [application.id]) : [];
+      say("and is not in what the employer receives", Boolean(frozen) && !/non_binary|veteran|gender/i.test(frozen.text));
+      say("the terms they agreed to are recorded with it", Boolean(frozen) && JSON.parse(frozen.text).consent.terms_version === "2026-10");
 
       // Sam reads it without watching anything.
       await hire.goto(`${WEB}/hire/applicants?job=${job.id}`);
@@ -247,6 +295,7 @@ export function videoQuestionJourneys({ WEB, AUTH, PASSWORD, SHOTS, check, shows
       say("the passage and when it was said", await shows(row.getByText(/at 0:00/)));
       say("the candidate's added detail is marked as their clarification", await shows(row.getByText("Candidate-provided clarification")));
       say("and nothing claims it was checked", await shows(row.getByText(/None of it has been checked/)));
+      say("Sam never sees the self-identification", (await row.getByText(/veteran|non-binary|gender|ethnicity/i).count()) === 0);
       say("the recordings stay closed until he shortlists and asks", (await shows(row.getByText(/Shortlist this applicant/))) && (await shows(row.getByRole("button", { name: "Shortlist" }))) && (await row.locator("video").count()) === 0);
       await shot(hire, "02-sam-reads-answers");
       say("no page errors", errors.length === 0, errors.join(" | "));
@@ -263,7 +312,7 @@ export function videoQuestionJourneys({ WEB, AUTH, PASSWORD, SHOTS, check, shows
   async function videoQuestionsPhone() {
     const say = (name, ok, detail = "") => check(`video questions, phone (stand-in AI): ${name}`, ok, detail);
     const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `video-questions-phone-${name}.png`), fullPage: true });
-    await rules(RULES);
+    await rules(rulesFor(1));
     const sam = await token(SAM);
     const title = `Grill Cook ${Date.now().toString(36).slice(-4)}`;
     const created = await api(sam, "POST", "/jobs", { title, status: "open", location: "Portland, OR", description: "Grill work on weekends." });
@@ -280,18 +329,19 @@ export function videoQuestionJourneys({ WEB, AUTH, PASSWORD, SHOTS, check, shows
       await signIn(page, SOPHIA, "candidate");
       await page.waitForURL(/\/candidate/, { timeout: 30000 });
       await page.goto(`${WEB}/jobs/${jobId}/apply`);
-      await page.getByRole("button", { name: "Continue to the questions" }).waitFor({ timeout: 30000 });
-      say("signed in, the name and email are the account's", (await page.getByLabel("Email").isDisabled()) && (await page.getByLabel("Email").inputValue()) === SOPHIA);
-      say("the details page fits a phone", (await overflow(page)) <= 1);
+      const card1 = cardOf(page, Q_LIBRARY);
+      const card2 = cardOf(page, Q_OWN);
+      await card1.getByRole("button", { name: "Record your answer" }).waitFor({ timeout: 30000 });
+      say("signed in, the name and email are the account's", (await page.getByLabel("Email").isDisabled()) && (await page.getByLabel("Email").inputValue()) === SOPHIA && (await page.getByLabel("First name").inputValue()) === "Sophia");
+      say("the application page fits a phone", (await overflow(page)) <= 1);
       const first = await axe(page);
-      say("the details page has no serious accessibility problems", first.length === 0, first.join(" | "));
-      await page.getByLabel("Phone").fill("+1 503 555 0199");
+      say("the application page has no serious accessibility problems", first.length === 0, first.join(" | "));
+      await page.getByLabel("Phone number").fill("+1 503 555 0199");
       await page.getByLabel(/I agree that Hirvello turns my answers into text/).check();
       await page.getByLabel(/I agree to be recorded/).check();
-      await page.getByRole("button", { name: "Continue to the questions" }).click();
-      await page.getByRole("heading", { name: Q_LIBRARY }).waitFor({ timeout: 20000 });
-      await record(page);
-      await page.getByRole("heading", { name: Q_OWN }).waitFor({ timeout: 30000 });
+      await card1.getByRole("button", { name: "Record your answer" }).click();
+      await record(card1);
+      await card1.getByText("Two years as a line cook at Rosie's Diner").waitFor({ timeout: 30000 });
 
       // An adjustment: the next answer by voice only.
       await page.getByRole("button", { name: "Need an adjustment?" }).click();
@@ -300,21 +350,24 @@ export function videoQuestionJourneys({ WEB, AUTH, PASSWORD, SHOTS, check, shows
       await dialog.getByLabel(/Anything you'd like the employer to know/).fill("My camera doesn't work well.");
       await dialog.getByRole("button", { name: "Save" }).click();
       say("the adjustment is shown, and the employer will see it", await shows(page.getByText(/Adjustment: Answer by voice, without the camera/)));
-      await record(page, { voice: true });
-      await page.getByRole("heading", { name: "Check your application" }).waitFor({ timeout: 30000 });
-      await page.getByText("Weekends and most evenings after five", { exact: true }).waitFor({ timeout: 30000 });
-      say("the review fits a phone", (await overflow(page)) <= 1);
+      await card2.getByRole("button", { name: "Record your answer" }).click();
+      await record(card2);
+      await card2.getByText("Weekends and most evenings after five", { exact: true }).waitFor({ timeout: 30000 });
+      say("with both answers shown back, the page still fits a phone", (await overflow(page)) <= 1);
       const review = await axe(page);
-      say("the review has no serious accessibility problems", review.length === 0, review.join(" | "));
-      await shot(page, "00-review");
-      await page.getByLabel(/I've checked my answers/).check();
-      await page.getByRole("button", { name: "Send my application" }).click();
+      say("and has no serious accessibility problems", review.length === 0, review.join(" | "));
+      await page.getByLabel("Race or ethnicity").selectOption("prefer_not_to_say");
+      await shot(page, "00-single-page");
+      await page.getByLabel(/I agree to the Terms and Conditions/).check();
+      await page.getByRole("button", { name: "Submit application" }).click();
       say("the application is sent", await shows(page.getByRole("heading", { name: "Application sent" })));
       const [draft] = (await answersOf(jobId)).filter((row) => row.email === SOPHIA);
       const [application] = await sql("select a.id from applications a join candidates c on c.id = a.candidate_id where a.job_id = $1 and c.email = $2", [jobId, SOPHIA]);
       const [sent] = application ? await sql("select snapshot from application_submissions where application_id = $1", [application.id]) : [];
       const kept = sent?.snapshot.answers ?? {};
       say("after asking for voice only, every answer goes as sound only, the one first recorded on camera too", draft?.method === "voice" && Boolean(draft.details.answers.q1.media.video) && kept.q1?.media.video === null && Boolean(kept.q1?.media.audio) && kept.q2?.media.video === null && Boolean(kept.q2?.media.audio));
+      const [declined] = await sql("select d.race_ethnicity from candidate_demographics d join candidates c on c.id = d.candidate_id where c.email = $1", [SOPHIA]);
+      say("\"I don't wish to answer\" is kept as her answer", declined?.race_ethnicity === "prefer_not_to_say");
       say("and the picture isn't kept", (await sql("select status, deleted_reason from application_media where id = $1", [draft.details.answers.q1.media.video]))[0]?.deleted_reason === "not_submitted");
       await page.getByRole("link", { name: "View your application" }).click();
       say("her portal shows what she sent, question by question", await shows(page.getByText("Your answers to the employer's 2 questions")));

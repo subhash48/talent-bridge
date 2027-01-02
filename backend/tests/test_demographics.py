@@ -1,6 +1,7 @@
-"""Voluntary demographic information. Hirvello no longer collects or shows it: no form or endpoint
-asks for it, and no page reports it. Answers given before stay in their own table, untouched, and are
-never part of anything that ranks, filters, evaluates or describes a person."""
+"""Voluntary demographic information. The only place that asks for it is the optional self-identification on a
+video application (gender, veteran status, ethnicity; tests/test_video_apply.py), which sends it to the candidate's
+own answers; no endpoint of its own reads or changes them, and no page reports them. They stay in their own table and
+are never part of anything that ranks, filters, evaluates or describes a person."""
 
 import json
 import re
@@ -27,6 +28,8 @@ ANSWERS = {
     "sexual_orientation": "bisexual",
 }
 SENSITIVE_VALUES = ("asian", "bisexual", "prefer_not_to_say", "india")
+# Asked only by the video application's self-identification (migration 034).
+SELF_IDENTIFIED = {"gender": "non_binary", "veteran_status": "protected_veteran"}
 
 
 async def answer_for_many(sessions: async_sessionmaker[AsyncSession], answers: list[dict[str, Any]]) -> None:
@@ -38,7 +41,7 @@ async def answer_for_many(sessions: async_sessionmaker[AsyncSession], answers: l
         await session.commit()
 
 
-# Nothing collects them any more
+# No endpoint of their own
 
 
 async def test_no_endpoint_or_form_collects_answers(
@@ -60,7 +63,7 @@ async def test_no_recruiter_view_of_a_person_carries_their_answers(
 ) -> None:
     """Candidate list, search, detail, interviews, messages and the AI's context: none of them."""
     async with sessions() as session:
-        session.add(CandidateDemographics(candidate_id=uuid.UUID(SOPHIA), **ANSWERS))
+        session.add(CandidateDemographics(candidate_id=uuid.UUID(SOPHIA), **ANSWERS, **SELF_IDENTIFIED))
         await session.commit()
     responses = [
         await client.get(f"{API}/candidates"),
@@ -73,7 +76,9 @@ async def test_no_recruiter_view_of_a_person_carries_their_answers(
     for response in responses:
         assert response.status_code == 200
         text = json.dumps(response.json()).lower()
-        assert not re.search(r"\b(race|ethnicity|disability|orientation|demographic\w*)\b", text), response.url
+        assert not re.search(
+            r"\b(race|ethnicity|disability|orientation|gender|veteran|non_binary|demographic\w*)\b", text
+        ), response.url
     # Search doesn't match on answers: nobody seeded is "bisexual" by name, job, skill or location.
     assert (await client.get(f"{API}/candidates", params={"search": "bisexual"})).json()["total"] == 0
 
@@ -86,6 +91,7 @@ async def test_no_recruiter_view_of_a_person_carries_their_answers(
         )
     prompt = context.to_prompt().lower()
     assert "bisexual" not in prompt and "asian" not in prompt and "disab" not in prompt
+    assert "veteran" not in prompt and "non_binary" not in prompt and "gender" not in prompt
 
 
 async def test_answers_never_change_the_pipeline_order(
@@ -95,7 +101,7 @@ async def test_answers_never_change_the_pipeline_order(
         item["application_id"]
         for item in (await client.get(f"{API}/candidates", params={"limit": 200})).json()["items"]
     ]
-    await answer_for_many(sessions, [ANSWERS] * 20 + [{"race_ethnicity": "white"}] * 12)
+    await answer_for_many(sessions, [{**ANSWERS, **SELF_IDENTIFIED}] * 20 + [{"race_ethnicity": "white"}] * 12)
     after = [
         item["application_id"]
         for item in (await client.get(f"{API}/candidates", params={"limit": 200})).json()["items"]
